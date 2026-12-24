@@ -12,6 +12,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
@@ -163,10 +164,13 @@ public class SigilOfMagnetism extends EnergyItems implements ArmourUpgrade, IHol
         List<EntityItem> entities = world.getEntitiesWithinAABB(EntityItem.class, area);
         List<EntityXPOrb> xpOrbs = world.getEntitiesWithinAABB(EntityXPOrb.class, area);
 
+        //What the player would pick up without the sigil is his, the rest is not pulled out of a foreign claim
+        AxisAlignedBB reach = player.boundingBox.expand(1.0D, 0.5D, 1.0D);
+
         //What another player has taken in this tick is still in the world, but dead
         for (EntityItem entity : entities)
         {
-            if (!entity.isDead)
+            if (!entity.isDead && (reach.intersectsWith(entity.boundingBox) || ClaimQuestions.ITEMS.mayTouch(player, world, MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.posY), MathHelper.floor_double(entity.posZ))))
             {
                 entity.onCollideWithPlayer(player);
             }

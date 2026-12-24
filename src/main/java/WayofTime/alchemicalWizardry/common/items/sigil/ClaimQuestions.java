@@ -22,6 +22,11 @@ public final class ClaimQuestions
     /** Suppression and Ice Cloak */
     public static final ClaimQuestions LIQUIDS = new ClaimQuestions(100, 20, 40);
 
+    /** Grass and flowers that bone meal spreads around the clicked block */
+    public static final ClaimQuestions GRASS = new ClaimQuestions(100, 20, 200);
+    /** Items pulled by Magnetism */
+    public static final ClaimQuestions ITEMS = new ClaimQuestions(100, 20, 40);
+
     private static final int REFUSED_TICKS = 600;
     private static final int MAX_CELLS = 4096;
 

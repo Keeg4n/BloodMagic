@@ -28,6 +28,7 @@ import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockStem;
 
 import java.util.List;
+import java.util.Random;
 
 public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
 {
@@ -242,7 +243,13 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
                 {
                     if (igrowable.func_149852_a(p_150919_1_, p_150919_1_.rand, p_150919_2_, p_150919_3_, p_150919_4_))
                     {
-                        igrowable.func_149853_b(p_150919_1_, p_150919_1_.rand, p_150919_2_, p_150919_3_, p_150919_4_);
+                        if (block == Blocks.grass)
+                        {
+                            growGrass(p_150919_1_, p_150919_2_, p_150919_3_, p_150919_4_, player);
+                        } else
+                        {
+                            igrowable.func_149853_b(p_150919_1_, p_150919_1_.rand, p_150919_2_, p_150919_3_, p_150919_4_);
+                        }
                     }
 
 
@@ -253,6 +260,41 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
         }
 
         return false;
+    }
+
+    /** Bone meal on grass as in BlockGrass, but every plant asks for its own place: it goes up to seven blocks away from the click. */
+    private static void growGrass(World world, int x, int y, int z, EntityPlayer player)
+    {
+        Random rand = world.rand;
+
+        for (int i = 0; i < 128; i++)
+        {
+            int px = x;
+            int py = y + 1;
+            int pz = z;
+            boolean onGrass = true;
+
+            for (int step = 0; step < i / 16 && onGrass; step++)
+            {
+                px += rand.nextInt(3) - 1;
+                py += (rand.nextInt(3) - 1) * rand.nextInt(3) / 2;
+                pz += rand.nextInt(3) - 1;
+                onGrass = world.getBlock(px, py - 1, pz) == Blocks.grass && !world.getBlock(px, py, pz).isNormalCube();
+            }
+
+            if (!onGrass || !world.isAirBlock(px, py, pz) || !ClaimQuestions.GRASS.mayTouch(player, world, px, py, pz))
+            {
+                continue;
+            }
+
+            if (rand.nextInt(8) == 0)
+            {
+                world.getBiomeGenForCoords(px, pz).plantFlower(world, rand, px, py, pz);
+            } else if (Blocks.tallgrass.canBlockStay(world, px, py, pz))
+            {
+                world.setBlock(px, py, pz, Blocks.tallgrass, 1, 3);
+            }
+        }
     }
 
     @Override
