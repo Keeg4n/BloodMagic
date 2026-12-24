@@ -7,7 +7,7 @@ import WayofTime.alchemicalWizardry.api.Int3;
 
 public class OmegaStructureHandler 
 {
-	public static final OmegaStructureParameters emptyParam = new OmegaStructureParameters(0, 0, 0);
+	public static final OmegaStructureParameters emptyParam = new OmegaStructureParameters(0, 0, 0, 0);
 	
 	public static boolean isStructureIntact(World world, int x, int y, int z)
 	{
@@ -156,6 +156,7 @@ public class OmegaStructureHandler
         int tally = 0;
         int enchantability = 0;
         int enchantmentLevel = 0;
+        int stabilityGlyphs = 0;
         
         for (int i = 0; i < 2 * range + 1; i++)
         {
@@ -210,6 +211,7 @@ public class OmegaStructureHandler
                     	enchantmentLevel += ((IEnchantmentGlyph)block).getEnchantmentLevel(world, x-range+i, y-range+j, z-range+k, meta);
                     }else if(block instanceof IStabilityGlyph)
                     {
+                    	stabilityGlyphs++;
                     	tally += ((IStabilityGlyph)block).getAdditionalStabilityForFaceCount(world, x-range+i, y-range+j, z-range+k, meta, indTally);
                     }else
                     {
@@ -219,7 +221,7 @@ public class OmegaStructureHandler
             }
         }
 	
-		return new OmegaStructureParameters(tally, enchantability, enchantmentLevel);
+		return new OmegaStructureParameters(tally, enchantability, enchantmentLevel, stabilityGlyphs);
 	}
 	
 	public static OmegaStructureParameters getStructureStabilityFactor(World world, int x, int y, int z, int expLim)

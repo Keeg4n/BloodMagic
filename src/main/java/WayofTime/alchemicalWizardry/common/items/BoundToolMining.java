@@ -1,136 +1,175 @@
 package WayofTime.alchemicalWizardry.common.items;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLeavesBase;
 import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
-import WayofTime.alchemicalWizardry.common.ItemType;
+import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.Cooldown;
+import WayofTime.alchemicalWizardry.api.protection.DropPile;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
-import com.google.common.collect.HashMultiset;
-import com.google.common.collect.Multiset;
-
-/** The right click of the bound pickaxe, axe and shovel: everything the tool digs well in a cube around the player. */
+/**
+ * The right click of the bound pickaxe, axe and shovel: everything the tool digs well in a cube around the player. The best orb of the owner
+ * decides about the size, every block is paid.
+ */
 public final class BoundToolMining
 {
-    private static final int RANGE = 5;
+    private static final int COOLDOWN = 20;
+    private static final int LP_PER_SMELTED_ITEM = 10;
+    /** After so many refused blocks the tool stops asking: every question is an event for the region plugins. */
+    private static final int MAX_REFUSALS = 128;
 
-    private BoundToolMining()
+    private final ItemStack tool;
+    private final World world;
+    private final EntityPlayer player;
+    private final boolean leaves;
+    private final BoundToolUpgrade upgrade;
+    private final DropPile drops = new DropPile();
+    private int lpLeft;
+    private int lpSpent;
+    private int refusalsLeft = MAX_REFUSALS;
+
+    private BoundToolMining(ItemStack tool, World world, EntityPlayer player, boolean leaves)
     {
+        this.tool = tool;
+        this.world = world;
+        this.player = player;
+        this.leaves = leaves;
+        this.upgrade = BoundToolUpgrade.of(tool);
+        this.lpLeft = player.capabilities.isCreativeMode ? Integer.MAX_VALUE : SoulNetworkHandler.getCurrentEssence(SoulNetworkHandler.getOwnerName(tool));
     }
 
     /**
-     * @param minY   lowest layer of the cube relative to the player
+     * @param below  true if the player stands in the middle of the cube, false if on its floor
      * @param leaves true if the tool takes leaves too
-     * @param cost   LP for the whole cube, taken when the first block is allowed to go
      */
-    public static void mineAround(ItemStack tool, World world, EntityPlayer player, int minY, boolean leaves, int cost)
+    public static void mineAround(ItemStack tool, World world, EntityPlayer player, boolean below, boolean leaves)
     {
-        Vec3 blockVec = SpellHelper.getEntityBlockVector(player);
-        int posX = (int) blockVec.xCoord;
-        int posY = (int) blockVec.yCoord;
-        int posZ = (int) blockVec.zCoord;
-        boolean silkTouch = EnchantmentHelper.getSilkTouchModifier(player);
-        int fortuneLvl = EnchantmentHelper.getFortuneModifier(player);
+        if (!Cooldown.BOUND_TOOL.tryStart(player, COOLDOWN))
+        {
+            return;
+        }
 
-        HashMultiset<ItemType> dropMultiset = HashMultiset.create();
-        boolean paid = false;
+        int radius = getRadius(tool);
+        if (radius == 0)
+        {
+            player.addChatMessage(new ChatComponentTranslation("message.boundtool.orb"));
+            return;
+        }
+        new BoundToolMining(tool, world, player, leaves).mine(radius, below ? -radius : 0);
+    }
+
+    private static int getRadius(ItemStack tool)
+    {
+        int orb = SoulNetworkHandler.getCurrentMaxOrb(SoulNetworkHandler.getOwnerName(tool));
+        if (orb >= 6 && BoundToolUpgrade.of(tool) == BoundToolUpgrade.EARTH)
+        {
+            return 5;
+        }
+        return Math.max(0, Math.min(orb, 6) - 3);
+    }
+
+    private void mine(int radius, int minY)
+    {
+        Vec3 centre = SpellHelper.getEntityBlockVector(this.player);
+        int posX = (int) centre.xCoord;
+        int posY = (int) centre.yCoord;
+        int posZ = (int) centre.zCoord;
+
+        if (this.upgrade == BoundToolUpgrade.AIR)
+        {
+            this.drops.useMagnet();
+        }
 
         try
         {
-            for (int x = posX - RANGE; x <= posX + RANGE; x++)
+            for (int[] at : SpellArea.nearestFirst(-radius, radius, minY, minY + 2 * radius, -radius, radius))
             {
-                for (int y = posY + minY; y <= posY + minY + 2 * RANGE; y++)
+                if (this.refusalsLeft <= 0 || this.lpLeft < AlchemicalWizardry.boundToolCost)
                 {
-                    for (int z = posZ - RANGE; z <= posZ + RANGE; z++)
-                    {
-                        Block block = world.getBlock(x, y, z);
-
-                        if (!isMinable(tool, world, block, x, y, z, leaves) || !ClaimGuard.canBreak(player, world, x, y, z))
-                        {
-                            continue;
-                        }
-                        if (!paid && !EnergyItems.syphonBatteries(tool, player, cost))
-                        {
-                            return;
-                        }
-                        paid = true;
-
-                        collectDrops(dropMultiset, world, player, block, x, y, z, silkTouch, fortuneLvl);
-                        world.setBlockToAir(x, y, z);
-                    }
+                    break;
                 }
+                this.mineBlock(posX + at[0], posY + at[1], posZ + at[2]);
             }
         } finally
         {
-            //Whatever goes wrong with one block, the player gets the drops of the blocks that are already gone
-            dropMultisetStacks(dropMultiset, world, posX, posY + player.getEyeHeight(), posZ);
+            //Whatever goes wrong with one block, the blocks that are already gone are paid and the player gets their drops
+            SoulNetworkHandler.syphonPassively(this.tool, this.player, this.lpSpent);
+            this.drops.give(this.player, this.world, posX + 0.5D, posY + this.player.getEyeHeight(), posZ + 0.5D);
         }
     }
 
-    private static boolean isMinable(ItemStack tool, World world, Block block, int x, int y, int z, boolean leaves)
+    private void mineBlock(int x, int y, int z)
     {
-        if (block.isAir(world, x, y, z) || block.getBlockHardness(world, x, y, z) < 0)
+        Block block = this.world.getBlock(x, y, z);
+        boolean liquid = SpellHelper.isBlockFluid(block);
+        if (liquid ? this.upgrade != BoundToolUpgrade.WATER : !this.isMinable(block, x, y, z))
+        {
+            return;
+        }
+        if (liquid ? !ClaimGuard.canPlace(this.player, this.world, x, y, z) : !ClaimGuard.canBreak(this.player, this.world, x, y, z))
+        {
+            this.refusalsLeft--;
+            return;
+        }
+
+        this.spend(AlchemicalWizardry.boundToolCost);
+        if (!liquid)
+        {
+            this.collectDrops(block, x, y, z);
+        }
+        this.world.setBlockToAir(x, y, z);
+    }
+
+    private boolean isMinable(Block block, int x, int y, int z)
+    {
+        if (block.isAir(this.world, x, y, z) || block.getBlockHardness(this.world, x, y, z) < 0)
         {
             return false;
         }
-        return tool.getItem().func_150893_a(tool, block) > 1.1f || leaves && block instanceof BlockLeavesBase;
+        return this.tool.getItem().func_150893_a(this.tool, block) > 1.1f || this.leaves && block instanceof BlockLeavesBase;
     }
 
-    private static void collectDrops(Multiset<ItemType> dropMultiset, World world, EntityPlayer player, Block block, int x, int y, int z, boolean silkTouch, int fortuneLvl)
+    private void collectDrops(Block block, int x, int y, int z)
     {
-        int meta = world.getBlockMetadata(x, y, z);
-
-        if (silkTouch && block.canSilkHarvest(world, player, x, y, z, meta))
-        {
-            ItemStack stack = APISpellHelper.createStackedBlock(block, meta);
-
-            if (stack != null)
-            {
-                dropMultiset.add(ItemType.fromStack(stack), stack.stackSize);
-                return;
-            }
-        }
-
-        List<ItemStack> itemDropList = block.getDrops(world, x, y, z, meta, fortuneLvl);
-
-        if (itemDropList != null)
-        {
-            for (ItemStack stack : itemDropList)
-            {
-                ItemType type = ItemType.fromStack(stack);
-
-                if (type != null && stack.stackSize > 0)
-                {
-                    dropMultiset.add(type, stack.stackSize);
-                }
-            }
-        }
+        boolean silkTouch = EnchantmentHelper.getSilkTouchModifier(this.player);
+        int fortune = EnchantmentHelper.getFortuneModifier(this.player);
+        List<ItemStack> items = APISpellHelper.getItemsFromBlock(this.world, block, x, y, z, this.world.getBlockMetadata(x, y, z), silkTouch, fortune);
+        this.drops.add(this.upgrade == BoundToolUpgrade.FIRE ? this.smelt(items) : items);
     }
 
-    public static void dropMultisetStacks(Multiset<ItemType> dropMultiset, World world, double x, double y, double z)
+    private List<ItemStack> smelt(List<ItemStack> items)
     {
-        for (Multiset.Entry<ItemType> entry : dropMultiset.entrySet())
+        List<ItemStack> result = new ArrayList<ItemStack>();
+        for (ItemStack item : items)
         {
-            int count = entry.getCount();
-            ItemType type = entry.getElement();
-            int maxStackSize = Math.max(1, type.item.getItemStackLimit(type.createStack(1)));
-
-            //Drop in groups of maximum size
-            while (count > 0)
-            {
-                int size = Math.min(count, maxStackSize);
-                world.spawnEntityInWorld(new EntityItem(world, x, y, z, type.createStack(size)));
-                count -= size;
-            }
+            ItemStack smelted = SpellHelper.getSmelted(item);
+            result.add(smelted != null && this.spend(LP_PER_SMELTED_ITEM * item.stackSize) ? smelted : item);
         }
+        return result;
+    }
+
+    /** False if the network has not so much. Everything is taken from it at the end at once. */
+    private boolean spend(int lp)
+    {
+        if (this.lpLeft < lp)
+        {
+            return false;
+        }
+        this.lpLeft -= lp;
+        this.lpSpent += lp;
+        return true;
     }
 }

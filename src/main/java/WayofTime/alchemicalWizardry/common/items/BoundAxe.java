@@ -56,6 +56,7 @@ public class BoundAxe extends ItemAxe implements IBindable
     public void addInformation(ItemStack par1ItemStack, EntityPlayer par2EntityPlayer, List par3List, boolean par4)
     {
         par3List.add(StatCollector.translateToLocal("tooltip.boundaxe.desc"));
+        BoundToolUpgrade.addInformation(par1ItemStack, par3List);
 
         if (!(par1ItemStack.getTagCompound() == null))
         {
@@ -137,7 +138,7 @@ public class BoundAxe extends ItemAxe implements IBindable
             return par1ItemStack;
         }
 
-        BoundToolMining.mineAround(par1ItemStack, par2World, par3EntityPlayer, 0, true, 10000);
+        BoundToolMining.mineAround(par1ItemStack, par2World, par3EntityPlayer, false, true);
 
         return par1ItemStack;
     }

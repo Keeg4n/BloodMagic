@@ -1,12 +1,12 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.ItemManipulator;
 import java.util.LinkedList;
 import java.util.List;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.FurnaceRecipes;
 
 public class ToolDefaultFire extends ItemManipulator
 {
@@ -23,17 +23,8 @@ public class ToolDefaultFire extends ItemManipulator
 
         for (ItemStack item : itemList)
         {
-            ItemStack smelted = item == null ? null : FurnaceRecipes.smelting().getSmeltingResult(item);
-            if (smelted != null && SpellGuard.charge(price * item.stackSize))
-            {
-                smelted = smelted.copy();
-                smelted.stackSize *= item.stackSize;
-                newList.add(smelted);
-            }
-            else
-            {
-                newList.add(item);
-            }
+            ItemStack smelted = SpellHelper.getSmelted(item);
+            newList.add(smelted != null && SpellGuard.charge(price * item.stackSize) ? smelted : item);
         }
         return newList;
     }

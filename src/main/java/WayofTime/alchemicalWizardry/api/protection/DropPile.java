@@ -8,18 +8,19 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
-/** What one cast has dug out, merged into full stacks. */
-final class SpellDrops
+/** What one cast of a spell or one use of a tool has dug out, merged into full stacks. */
+public final class DropPile
 {
     private final List<ItemStack> stacks = new ArrayList<ItemStack>();
     private boolean magnet;
 
-    void useMagnet()
+    /** The drops go to the player instead of the ground. */
+    public void useMagnet()
     {
         this.magnet = true;
     }
 
-    void add(List<ItemStack> items)
+    public void add(List<ItemStack> items)
     {
         if (items == null)
         {
@@ -52,7 +53,7 @@ final class SpellDrops
         this.stacks.add(item);
     }
 
-    void give(EntityPlayer player, World world, double x, double y, double z)
+    public void give(EntityPlayer player, World world, double x, double y, double z)
     {
         for (ItemStack stack : this.stacks)
         {

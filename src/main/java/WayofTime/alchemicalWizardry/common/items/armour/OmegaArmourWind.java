@@ -20,6 +20,10 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 public class OmegaArmourWind extends OmegaArmour
 {
+	/** Together the four pieces give at most +120% health and +70% damage. */
+	private static final float MAX_HEALTH_BOOST = 0.1f;
+	private static final float MAX_DAMAGE_BOOST = 0.0475f;
+	
 	@SideOnly(Side.CLIENT)
 	private IIcon helmetIcon;
 	@SideOnly(Side.CLIENT)
@@ -122,11 +126,11 @@ public class OmegaArmourWind extends OmegaArmour
 	
 	public float getHealthBoostModifierForLevel(int yLevel)
 	{
-		return 0.05f * ((((float)Math.min(yLevel, 255))/64f) * 1.5f - 1);
+		return Math.min(MAX_HEALTH_BOOST, 0.05f * (yLevel / 64f * 1.5f - 1));
 	}
 	
 	public float getDamageModifierForLevel(int yLevel)
 	{
-		return 0.02f * ((((float)Math.min(yLevel, 255))/64f) * 1.5f - 1);
+		return Math.min(MAX_DAMAGE_BOOST, 0.02f * (yLevel / 64f * 1.5f - 1));
 	}
 }

@@ -5,6 +5,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderBlockOverlayEvent;
 import net.minecraftforge.client.event.sound.SoundEvent;
+import WayofTime.alchemicalWizardry.common.MessageKeyPressed;
+import WayofTime.alchemicalWizardry.common.ClientToServerPacketHandler;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.client.renderer.RenderHelper;
@@ -49,12 +51,10 @@ public class ClientEventHandler
     @SubscribeEvent
     public void onKeyInput(InputEvent.KeyInputEvent event) 
     {
-//        if(KeyBindings.omegaTest.isPressed())
-//        {
-//            System.out.println("ping");
-////            NewPacketHandler.INSTANCE.sendToServer(NewPacketHandler.getKeyboardPressPacket((byte)2));
-//            ClientToServerPacketHandler.INSTANCE.sendToServer(new MessageKeyPressed(MessageKeyPressed.Key.OMEGA_ACTIVE));
-//        }
+        if (KeyBindings.OMEGA.isPressed())
+        {
+            ClientToServerPacketHandler.INSTANCE.sendToServer(new MessageKeyPressed(MessageKeyPressed.Key.OMEGA_ACTIVE));
+        }
     }
     
     @SubscribeEvent

@@ -90,6 +90,19 @@ public class SpellHelper
         }
     }
 
+    /** The whole stack as it comes out of the furnace, null if it can not be smelted. */
+    public static ItemStack getSmelted(ItemStack stack)
+    {
+        ItemStack result = stack == null ? null : FurnaceRecipes.smelting().getSmeltingResult(stack);
+        if (result == null)
+        {
+            return null;
+        }
+        ItemStack smelted = result.copy();
+        smelted.stackSize *= stack.stackSize;
+        return smelted;
+    }
+
     public static boolean canPlayerSeeAlchemy(EntityPlayer player)
     {
         if (player != null)

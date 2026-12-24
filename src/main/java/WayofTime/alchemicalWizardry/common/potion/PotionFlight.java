@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.potion;
 
+import WayofTime.alchemicalWizardry.common.omega.OmegaFlight;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellFlight;
 import net.minecraft.entity.player.EntityPlayer;
@@ -40,6 +41,7 @@ public class PotionFlight extends Potion
             player.getEntityData().removeTag(FLIGHT_BEFORE);
             player.removePotionEffect(AlchemicalWizardry.customPotionFlight.id);
             SpellFlight.stop(player);
+            OmegaFlight.refuse(player);
         } else if (!active && started)
         {
             boolean before = player.getEntityData().getBoolean(FLIGHT_BEFORE);
@@ -48,6 +50,15 @@ public class PotionFlight extends Potion
             {
                 setFlight(player, false);
             }
+        }
+    }
+
+    /** The game itself takes the flight away when a player joins. That is not a refusal, so the effect may give it again. */
+    public static void onJoin(EntityPlayer player)
+    {
+        if (!player.capabilities.allowFlying)
+        {
+            player.getEntityData().removeTag(FLIGHT_BEFORE);
         }
     }
 

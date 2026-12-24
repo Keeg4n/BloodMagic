@@ -13,7 +13,7 @@ public final class SpellCast
 
     private final EntityPlayer caster;
     private final String payer;
-    private final SpellDrops drops = new SpellDrops();
+    private final DropPile drops = new DropPile();
     private int blocksLeft;
     private int refusalsLeft = MAX_REFUSALS;
     private double owed;
@@ -55,7 +55,7 @@ public final class SpellCast
         return this.payer;
     }
 
-    SpellDrops getDrops()
+    DropPile getDrops()
     {
         return this.drops;
     }

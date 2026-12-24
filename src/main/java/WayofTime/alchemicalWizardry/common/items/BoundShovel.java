@@ -62,6 +62,7 @@ public class BoundShovel extends ItemSpade implements IBindable
     public void addInformation(ItemStack par1ItemStack, EntityPlayer par2EntityPlayer, List par3List, boolean par4)
     {
         par3List.add(StatCollector.translateToLocal("tooltip.boundshovel.desc"));
+        BoundToolUpgrade.addInformation(par1ItemStack, par3List);
 
         if (!(par1ItemStack.getTagCompound() == null))
         {
@@ -143,7 +144,7 @@ public class BoundShovel extends ItemSpade implements IBindable
             return par1ItemStack;
         }
 
-        BoundToolMining.mineAround(par1ItemStack, par2World, par3EntityPlayer, 0, false, 10000);
+        BoundToolMining.mineAround(par1ItemStack, par2World, par3EntityPlayer, false, false);
 
         return par1ItemStack;
     }

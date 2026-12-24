@@ -59,16 +59,11 @@ public class OmegaParadigmWater extends OmegaParadigm
 		return true;
 	}
 	
+	/** Water around the wearer, in which others drown. */
 	@Override
-	public void onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
+	protected boolean onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
 	{
 		World world = player.worldObj;
-		
-		if(world.isRemote || getCharge(player) <= AlchemicalWizardry.omegaWaterKeyCharge)
-		{
-			return;
-		}
-		
 		int x = (int) Math.round(player.posX);
 		int y = (int) Math.round(player.posY);
 		int z = (int) Math.round(player.posZ);
@@ -98,10 +93,7 @@ public class OmegaParadigmWater extends OmegaParadigm
 			}
 		}
 		
-		if(placed)
-		{
-			drainCharge(player, AlchemicalWizardry.omegaWaterKeyCharge);
-		}
+		return placed;
 	}
 
 	/** Air or the player's own water. Water of another player goes away in its own time. */

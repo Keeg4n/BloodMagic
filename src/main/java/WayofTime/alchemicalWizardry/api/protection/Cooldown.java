@@ -14,6 +14,8 @@ public final class Cooldown
     public static final Cooldown SPELL = new Cooldown();
     /** Between two areas dug by the spell tool, only the hit block itself is dug before that. */
     public static final Cooldown AREA_DIG = new Cooldown();
+    /** Between two cubes dug by a bound tool. */
+    public static final Cooldown BOUND_TOOL = new Cooldown();
 
     private static final int MAX_PLAYERS = 1024;
     private final Map<UUID, Integer> readyAt = new HashMap<UUID, Integer>();

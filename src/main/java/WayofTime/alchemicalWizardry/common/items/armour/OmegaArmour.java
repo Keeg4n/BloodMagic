@@ -166,6 +166,21 @@ public abstract class OmegaArmour extends BoundArmour
 		return AlchemicalWizardry.omegaCharge / 4f * getChargeFactor(stack);
 	}
 	
+	/** The full set flies if its chest piece was made with stability glyphs. */
+	public static boolean hasFlight(ItemStack stack)
+	{
+		return stack.hasTagCompound() && stack.getTagCompound().getBoolean("OmegaFlight");
+	}
+	
+	public static void setFlight(ItemStack stack)
+	{
+		if(!stack.hasTagCompound())
+		{
+			stack.setTagCompound(new NBTTagCompound());
+		}
+		stack.getTagCompound().setBoolean("OmegaFlight", true);
+	}
+	
 	/** The better the ritual was built, the more the armour holds: from 1 on. */
 	public static float getChargeFactor(ItemStack stack)
 	{
@@ -198,6 +213,10 @@ public abstract class OmegaArmour extends BoundArmour
 	{
 		super.addInformation(stack, player, list, advanced);
 		list.add(StatCollector.translateToLocalFormatted("tooltip.omegaarmour.charge", (int)getCharge(stack), (int)getMaxCharge(stack)));
+		if(hasFlight(stack))
+		{
+			list.add(StatCollector.translateToLocal("tooltip.omegaarmour.flight"));
+		}
 		if(isAsleep(stack))
 		{
 			list.add(StatCollector.translateToLocal("tooltip.omegaarmour.asleep"));
@@ -464,7 +483,7 @@ public abstract class OmegaArmour extends BoundArmour
     {
     	if(paradigm != null)
     	{
-    		paradigm.onOmegaKeyPressed(player, stack);
+    		paradigm.useKey(player, stack);
     	}
     }
     

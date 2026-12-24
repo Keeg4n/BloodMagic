@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry;
 
+import java.util.Arrays;
 import java.io.File;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -128,7 +129,9 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.omegaLPPerDamage = Math.max(1, config.get("Armour", "omegaLPPerDamage", 75, "LP for one point of the charge, that is for one point of damage (half a heart) that Omega Armour has taken.").getInt(75));
 		AlchemicalWizardry.omegaRegenPause = Math.max(0, config.get("Armour", "omegaRegenPause", 400, "Ticks without a hit before the charge and the additional health of Omega Armour start to grow back.").getInt(400));
 		AlchemicalWizardry.omegaKeyCooldown = Math.max(20, config.get("Armour", "omegaKeyCooldown", 100, "Ticks between two uses of the Omega Armour key.").getInt(100));
-		AlchemicalWizardry.omegaWaterKeyCharge = Math.max(0, config.get("Armour", "omegaWaterKeyCharge", 20, "How much of the charge one use of the Omega Water key takes.").getInt(20));
+		AlchemicalWizardry.omegaKeyCharge = Math.max(0, config.get("Armour", "omegaKeyCharge", 20, "How much of the charge one use of the Omega Armour key takes.").getInt(20));
+		AlchemicalWizardry.omegaFlightGlyphs = Math.max(0, config.get("Armour", "omegaFlightGlyphs", 16, "Stability glyphs in the walls around the ritual Symmetry of the Omega that make the armour fly.").getInt(16));
+		AlchemicalWizardry.boundToolCost = Math.max(0, config.get("Bound Tools", "lpPerBlock", 8, "LP for every block taken by the right click of the bound pickaxe, axe and shovel.").getInt(8));
 
 		AlchemicalWizardry.ritualDisabledWater = config.get("Ritual Blacklist", "Ritual of the Full Spring", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledLava = config.get("Ritual Blacklist", "Serenade of the Nether", false).getBoolean(false);
@@ -304,7 +307,7 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.ritualCostVeilOfEvil = config.get(lpCosts, "Veil of Evil", new int[]{150000, 20}).getIntList();
 		AlchemicalWizardry.ritualCostFullStomach = config.get(lpCosts, "Requiem of the Satiated Stomach", new int[]{100000, 100}).getIntList();
 		AlchemicalWizardry.ritualCostConvocation = config.get(lpCosts, "Convocation of the Damned", new int[]{15000000, 0}).getIntList();
-		AlchemicalWizardry.ritualCostSymmetry = config.get(lpCosts, "Symmetry of the Omega", new int[]{15000000, 0}).getIntList();
+		AlchemicalWizardry.ritualCostSymmetry = Arrays.copyOf(config.get(lpCosts, "Symmetry of the Omega (start, refresh, armour)", new int[]{2000000, 0, 13000000}, "The third number is taken only when a set of armour is made or gets another element.").getIntList(), 3);
 		AlchemicalWizardry.ritualCostStalling = config.get(lpCosts, "Duet of the Fused Souls", new int[]{15000000, 5000}).getIntList();
 		AlchemicalWizardry.ritualCostCrafting = config.get(lpCosts, "Rhythm of the Beating Anvil", new int[]{15000, 10}).getIntList();
 		AlchemicalWizardry.ritualCostPhantomHands = config.get(lpCosts, "Orchestra of the Phantom Hands", new int[]{10000, 0}).getIntList();

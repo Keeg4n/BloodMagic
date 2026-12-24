@@ -6,11 +6,15 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
+import net.minecraft.util.Vec3;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 
 public class OmegaParadigmWind extends OmegaParadigm
 {
+	private static final double DASH_SPEED = 2;
+	
 	public OmegaParadigmWind(OmegaArmour helmet, OmegaArmour chestPiece, OmegaArmour leggings, OmegaArmour boots) 
 	{
 		super(ReagentRegistry.aetherReagent,  helmet, chestPiece, leggings, boots, new ReagentRegenConfiguration(50, 1, 1));
@@ -45,9 +49,13 @@ public class OmegaParadigmWind extends OmegaParadigm
 		return true;
 	}
 	
+	/** A dash along the look. */
 	@Override
-	public void onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
+	protected boolean onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
 	{
-
+		Vec3 look = player.getLookVec();
+		SpellHelper.setPlayerSpeedFromServer(player, look.xCoord * DASH_SPEED, Math.max(0.3, look.yCoord * DASH_SPEED), look.zCoord * DASH_SPEED);
+		SpellHelper.showParticles(player.worldObj, "cloud", player.posX, player.posY + 1, player.posZ, 20, 0.4, 0.05);
+		return true;
 	}
 }

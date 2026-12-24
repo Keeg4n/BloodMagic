@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common;
 
+import WayofTime.alchemicalWizardry.common.omega.OmegaFlight;
 import WayofTime.alchemicalWizardry.common.potion.PotionFlight;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellFlight;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SurfaceWalk;
@@ -59,6 +60,7 @@ import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
 import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.api.protection.HarmlessEffects;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.eventhandler.Event.Result;
@@ -144,7 +146,8 @@ public class AlchemicalWizardryEventHooks
 		//Taken here and not by the wear of the armour: hybrid servers do not wear it for magic, falls and other damage that ignores armour
 		if(event.source != DamageSource.outOfWorld)
 		{
-			event.ammount -= OmegaParadigm.drainCharge(player, event.ammount * AlchemicalWizardry.omegaDamageAbsorption);
+			float cost = getChargeCost(player);
+			event.ammount -= OmegaParadigm.drainCharge(player, event.ammount * AlchemicalWizardry.omegaDamageAbsorption * cost) / cost;
 			if(event.ammount <= 0)
 			{
 				return;
@@ -310,6 +313,13 @@ public class AlchemicalWizardryEventHooks
 				OmegaArmour.setCharge(stack, OmegaArmour.getCharge(stack) + added);
 			}
 		}
+	}
+
+	/** Resistance works on what the game applies to the health, so for the charge it is counted here: a fifth less per level. */
+	private static float getChargeCost(EntityPlayer player)
+	{
+		PotionEffect resistance = player.getActivePotionEffect(Potion.resistance);
+		return resistance == null ? 1 : Math.max(0.2f, 0.8f - 0.2f * resistance.getAmplifier());
 	}
 
 	/** Counts down the pause after a hit, faster with Soul Harden and slower with Soul Fray. */
@@ -526,6 +536,12 @@ public class AlchemicalWizardryEventHooks
 		}
 	}
 
+	@SubscribeEvent
+	public void onPlayerJoin(PlayerLoggedInEvent event)
+	{
+		PotionFlight.onJoin(event.player);
+	}
+
 	/** Marks what has dropped from a mob, for the spell that collects only the loot of its caster. */
 	@SubscribeEvent
 	public void onLivingDrops(LivingDropsEvent event)
@@ -716,6 +732,7 @@ public class AlchemicalWizardryEventHooks
 			if (!player.worldObj.isRemote)
 			{
 				SpellFlight.tick(player);
+				OmegaFlight.update(player);
 			}
 			PotionFlight.update(player);
 		}

@@ -7,6 +7,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
+import net.minecraft.entity.EntityLivingBase;
+import java.util.List;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 
@@ -63,9 +66,16 @@ public class OmegaParadigmFire extends OmegaParadigm
 		return true;
 	}
 	
+	/** Sets the enemies around on fire. */
 	@Override
-	public void onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
+	protected boolean onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
 	{
-
+		List<EntityLivingBase> enemies = getEnemies(player, 5);
+		for(EntityLivingBase enemy : enemies)
+		{
+			enemy.setFire(enemy instanceof EntityPlayer ? 3 : 8);
+		}
+		SpellHelper.showParticles(player.worldObj, "flame", player.posX, player.posY + 1, player.posZ, 60, 2, 0.05);
+		return !enemies.isEmpty();
 	}
 }

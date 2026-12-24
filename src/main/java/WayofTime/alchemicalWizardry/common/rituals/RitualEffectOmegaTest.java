@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChatComponentTranslation;
+import WayofTime.alchemicalWizardry.common.items.BoundToolUpgrade;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
@@ -29,15 +31,11 @@ import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RitualEffectOmegaTest extends RitualEffect
 {
-	public static final boolean isTesting = false;
 	public static final int drainTotal = 32 * 1000;
 	
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
     {
-        String owner = ritualStone.getOwner();
-
-        int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
         int x = ritualStone.getXCoord();
         int y = ritualStone.getYCoord();
@@ -49,111 +47,116 @@ public class RitualEffectOmegaTest extends RitualEffect
         }
 
         OmegaStructureParameters param = OmegaStructureHandler.getStructureStabilityFactor(world, x, y, z, 5, new Int3(0,1,0));
-        int stab = param.stability;
-        int enchantability = param.enchantability;
-        int enchantmentLevel = param.enchantmentLevel;
-        
-        if(stab <= 0)
+        Reagent reagent = param.stability <= 0 ? null : this.findReagent(world, x, y, z);
+        if(reagent == null)
         {
-        	return;
+            return;
         }
-        
-//        System.out.println("Stability: " + stab + ", Enchantability: " + enchantability + ", Enchantment Level: " + enchantmentLevel);
-        
-        double range = 0.5;
 
+        double range = 0.5;
         List<EntityPlayer> playerList = SpellHelper.getPlayersInRange(world, x + 0.5, y + 1.5, z + 0.5, range, range);
-        
-        Reagent reagent = null;
-        
-        Map<Reagent, Integer> reagentMap = new HashMap();
-    	for(int i=0; i<4; i++)
-    	{
-    		Int3 jarLoc = this.getJarLocation(i);
-    		TileEntity tile = world.getTileEntity(x + jarLoc.xCoord, y + jarLoc.yCoord, z + jarLoc.zCoord);
-    		if(tile instanceof IReagentHandler)
-    		{
-    			IReagentHandler container = (IReagentHandler)tile;
-    			ReagentContainerInfo[] containerInfoArray = container.getContainerInfo(ForgeDirection.UP);
-    			if(containerInfoArray == null)
-    			{
-    				continue;
-    			}
-    			
-    			for(ReagentContainerInfo containerInfo : containerInfoArray)
-    			{
-    				ReagentStack containedReagent = containerInfo.reagent;
-    				if(containedReagent == null)
-    				{
-    					continue;
-    				}
-    				Reagent rea = containedReagent.reagent;
-    				int amt = containedReagent.amount;
-    				if(reagentMap.containsKey(rea))
-    				{
-        				reagentMap.put(rea, reagentMap.get(rea) + amt);
-    				}else
-    				{
-        				reagentMap.put(rea, amt);
-    				}
-    			}
-    		}
-    	}
-    	
-    	for(Entry<Reagent, Integer> entry : reagentMap.entrySet())
-    	{
-    		if(entry.getValue() >= drainTotal)
-    		{
-        		reagent = entry.getKey();
-        		break;
-    		}
-    	}
-    	
-    	if(reagent == null)
-    	{
-    		return;
-    	}
-    	
-    	
-    	int affinity = 0;
-        
         for(EntityPlayer player : playerList)
-        {        	
-        	OmegaParadigm waterParadigm = OmegaRegistry.getParadigmForReagent(reagent);
-        	if(waterParadigm != null && waterParadigm.convertPlayerArmour(player, x, y, z, stab, affinity, enchantability, enchantmentLevel))
-        	{
-            	APISpellHelper.setCurrentAdditionalMaxHP(player, waterParadigm.getMaxAdditionalHealth());
-    			
-    			if(!isTesting)
-    			{
-    				int drainLeft = this.drainTotal;
-    				for(int i = 0; i < 4; i++)
-    				{
-    					if(drainLeft <= 0)
-    					{
-    						break;
-    					}
-    					Int3 jarLoc = this.getJarLocation(i);
-    		    		TileEntity tile = world.getTileEntity(x + jarLoc.xCoord, y + jarLoc.yCoord, z + jarLoc.zCoord);
-    		    		if(tile instanceof IReagentHandler)
-    		    		{
-    		    			IReagentHandler container = (IReagentHandler)tile;
-    		    			ReagentStack drained = container.drain(ForgeDirection.UP, new ReagentStack(reagent, drainLeft), true);
-    		    			if(drained != null)
-    		    			{
-        		    			drainLeft -= drained.amount;
-        		    			world.markBlockForUpdate(x + jarLoc.xCoord, y + jarLoc.yCoord, z + jarLoc.zCoord);
-        		    			RitualAccess.showLightning(world, x + jarLoc.xCoord, y + jarLoc.yCoord, z + jarLoc.zCoord);
-    		    			}
-    		    		}
-    				}
-    				
-    				ritualStone.setActive(false);
-    			}
-    			
-    			break;
-        	}
+        {
+            if(this.upgradeTool(player, reagent) || this.changeArmour(ritualStone, player, reagent, param))
+            {
+                this.drainJars(world, x, y, z, reagent);
+                ritualStone.setActive(false);
+                return;
+            }
         }
+    }
+
+    /** A bound tool in the hand comes before the armour. */
+    private boolean upgradeTool(EntityPlayer player, Reagent reagent)
+    {
+        ItemStack held = player.getHeldItem();
+        BoundToolUpgrade upgrade = BoundToolUpgrade.forReagent(reagent);
+        return upgrade != null && BoundToolUpgrade.isBoundTool(held) && upgrade.install(held);
+    }
+
+    /** Making a set or changing its element costs extra LP, charging a finished one or giving it the flight does not. */
+    private boolean changeArmour(IMasterRitualStone ritualStone, EntityPlayer player, Reagent reagent, OmegaStructureParameters param)
+    {
+        OmegaParadigm paradigm = OmegaRegistry.getParadigmForReagent(reagent);
+        if(paradigm == null || !OmegaParadigm.isPlayerWearingBoundSet(player))
+        {
+            return false;
+        }
+
+        String owner = ritualStone.getOwner();
+        int cost = paradigm.isPlayerWearingFullSet(player) ? 0 : AlchemicalWizardry.ritualCostSymmetry[2];
+        if(SoulNetworkHandler.getCurrentEssence(owner) < cost)
+        {
+            player.addChatMessage(new ChatComponentTranslation("message.omegaarmour.nolp", cost));
+            return false;
+        }
+
+        boolean changed = paradigm.convertPlayerArmour(player, ritualStone.getXCoord(), ritualStone.getYCoord(), ritualStone.getZCoord(), param.stability, 0, param.enchantability, param.enchantmentLevel);
+        if(param.stabilityGlyphs >= AlchemicalWizardry.omegaFlightGlyphs)
+        {
+            changed |= paradigm.grantFlight(player);
+        }
+        if(changed)
+        {
+            SoulNetworkHandler.syphonFromNetwork(owner, cost);
+            APISpellHelper.setCurrentAdditionalMaxHP(player, paradigm.getMaxAdditionalHealth());
+        }
+        return changed;
+    }
+
+    /** The reagent of which the four jars together have enough. */
+    private Reagent findReagent(World world, int x, int y, int z)
+    {
+        Map<Reagent, Integer> amounts = new HashMap<Reagent, Integer>();
+        for(int i = 0; i < 4; i++)
+        {
+            IReagentHandler jar = this.getJar(world, x, y, z, i);
+            ReagentContainerInfo[] tanks = jar == null ? null : jar.getContainerInfo(ForgeDirection.UP);
+            if(tanks == null)
+            {
+                continue;
+            }
+
+            for(ReagentContainerInfo tank : tanks)
+            {
+                if(tank.reagent == null)
+                {
+                    continue;
+                }
+                Integer known = amounts.get(tank.reagent.reagent);
+                int amount = tank.reagent.amount + (known == null ? 0 : known);
+                amounts.put(tank.reagent.reagent, amount);
+                if(amount >= drainTotal)
+                {
+                    return tank.reagent.reagent;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void drainJars(World world, int x, int y, int z, Reagent reagent)
+    {
+        int left = drainTotal;
+        for(int i = 0; i < 4 && left > 0; i++)
+        {
+            IReagentHandler jar = this.getJar(world, x, y, z, i);
+            ReagentStack drained = jar == null ? null : jar.drain(ForgeDirection.UP, new ReagentStack(reagent, left), true);
+            if(drained != null)
+            {
+                Int3 at = this.getJarLocation(i);
+                left -= drained.amount;
+                world.markBlockForUpdate(x + at.xCoord, y + at.yCoord, z + at.zCoord);
+                RitualAccess.showLightning(world, x + at.xCoord, y + at.yCoord, z + at.zCoord);
+            }
+        }
+    }
+
+    private IReagentHandler getJar(World world, int x, int y, int z, int i)
+    {
+        Int3 at = this.getJarLocation(i);
+        TileEntity tile = world.getTileEntity(x + at.xCoord, y + at.yCoord, z + at.zCoord);
+        return tile instanceof IReagentHandler ? (IReagentHandler) tile : null;
     }
 
     @Override

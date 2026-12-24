@@ -58,6 +58,7 @@ public class BoundPickaxe extends ItemPickaxe implements IBindable
     {
         par3List.add(StatCollector.translateToLocal("tooltip.boundpickaxe.desc1"));
         par3List.add(StatCollector.translateToLocal("tooltip.boundpickaxe.desc2"));
+        BoundToolUpgrade.addInformation(par1ItemStack, par3List);
 
         if (!(par1ItemStack.getTagCompound() == null))
         {
@@ -139,7 +140,7 @@ public class BoundPickaxe extends ItemPickaxe implements IBindable
             return par1ItemStack;
         }
 
-        BoundToolMining.mineAround(par1ItemStack, par2World, par3EntityPlayer, -5, false, 10000);
+        BoundToolMining.mineAround(par1ItemStack, par2World, par3EntityPlayer, true, false);
 
         return par1ItemStack;
     }

@@ -7,6 +7,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
+import net.minecraft.entity.EntityLivingBase;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
@@ -51,9 +52,15 @@ public class OmegaParadigmEarth extends OmegaParadigm
 		return true;
 	}
 	
+	/** Five seconds of protection for the wearer, the enemies around are slowed down. */
 	@Override
-	public void onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
+	protected boolean onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
 	{
-
+		player.addPotionEffect(new PotionEffect(Potion.resistance.id, 100, 2, true));
+		for(EntityLivingBase enemy : getEnemies(player, 5))
+		{
+			enemy.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 100, enemy instanceof EntityPlayer ? 0 : 2));
+		}
+		return true;
 	}
 }
