@@ -10,6 +10,7 @@ import WayofTime.alchemicalWizardry.common.tileEntity.TETeleposer;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEWritingTable;
 import WayofTime.alchemicalWizardry.common.tileEntity.container.ContainerTeleposer;
 import WayofTime.alchemicalWizardry.common.tileEntity.container.ContainerWritingTable;
+import WayofTime.alchemicalWizardry.common.items.sigil.holding.SigilOfHolding;
 import cpw.mods.fml.common.network.IGuiHandler;
 
 public class GuiHandler implements IGuiHandler
@@ -43,6 +44,11 @@ public class GuiHandler implements IGuiHandler
                 break;
 
             case 3:
+                if (!(player.getHeldItem() != null && player.getHeldItem().getItem() instanceof SigilOfHolding))
+                {
+                    return null;
+                }
+
                 return new ContainerHolding(player, new InventoryHolding(player.getHeldItem()));
         }
 
@@ -81,6 +87,11 @@ public class GuiHandler implements IGuiHandler
 
 
             case 3:
+                if (!(player.getHeldItem() != null && player.getHeldItem().getItem() instanceof SigilOfHolding))
+                {
+                    return null;
+                }
+
                 return new GuiHolding(player, new InventoryHolding(player.getHeldItem()));
         }
 

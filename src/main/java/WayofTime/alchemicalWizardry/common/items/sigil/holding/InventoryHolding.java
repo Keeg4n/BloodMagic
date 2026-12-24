@@ -27,36 +27,12 @@ public class InventoryHolding implements IInventory
         readFromNBT(itemStack.getTagCompound());
     }
 
-    public void onGuiSaved(EntityPlayer entityPlayer)
+    /** Is it the very sigil this inventory was opened from. */
+    public boolean isParent(ItemStack itemStack)
     {
-        parentItemStack = findParentItemStack(entityPlayer);
-
-        if (parentItemStack != null)
-        {
-            save();
-        }
-    }
-
-    public ItemStack findParentItemStack(EntityPlayer entityPlayer)
-    {
-        if (hasUUID(parentItemStack))
-        {
-            UUID parentItemStackUUID = new UUID(parentItemStack.getTagCompound().getLong(NBT_MOST_SIG), parentItemStack.getTagCompound().getLong(NBT_LEAST_SIG));
-            for (int i = 0; i < entityPlayer.inventory.getSizeInventory(); i++)
-            {
-                ItemStack itemStack = entityPlayer.inventory.getStackInSlot(i);
-
-                if (hasUUID(itemStack))
-                {
-                    if (itemStack.getTagCompound().getLong(NBT_MOST_SIG) == parentItemStackUUID.getMostSignificantBits() && itemStack.getTagCompound().getLong(NBT_LEAST_SIG) == parentItemStackUUID.getLeastSignificantBits())
-                    {
-                        return itemStack;
-                    }
-                }
-            }
-        }
-
-        return null;
+        return hasUUID(itemStack) && hasUUID(parentItemStack)
+                && itemStack.getTagCompound().getLong(NBT_MOST_SIG) == parentItemStack.getTagCompound().getLong(NBT_MOST_SIG)
+                && itemStack.getTagCompound().getLong(NBT_LEAST_SIG) == parentItemStack.getTagCompound().getLong(NBT_LEAST_SIG);
     }
 
     public void save()

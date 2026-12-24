@@ -17,12 +17,14 @@ public class ContainerHolding extends Container
 
     private final EntityPlayer player;
     public final InventoryHolding inventoryHolding;
+    private final int parentSlot;
 
     public ContainerHolding(EntityPlayer player, InventoryHolding inventoryHolding)
     {
         this.player = player;
         this.inventoryHolding = inventoryHolding;
         int currentSlotHeldIn = player.inventory.currentItem;
+        this.parentSlot = currentSlotHeldIn;
 
         for (int columnIndex = 0; columnIndex < inventoryColumns; ++columnIndex)
         {
@@ -53,7 +55,26 @@ public class ContainerHolding extends Container
     @Override
     public boolean canInteractWith(EntityPlayer entityPlayer)
     {
-        return true;
+        return entityPlayer.worldObj.isRemote || getParent() != null;
+    }
+
+    /** The open sigil, null as soon as it is not in the slot it was opened from: its contents must not be touched any more. */
+    private ItemStack getParent()
+    {
+        ItemStack stack = player.inventory.getStackInSlot(parentSlot);
+        return inventoryHolding.isParent(stack) ? stack : null;
+    }
+
+    @Override
+    public ItemStack slotClick(int slotIndex, int button, int mode, EntityPlayer entityPlayer)
+    {
+        //The number keys would swap the open sigil out of its blocked slot
+        if (mode == 2 && button == parentSlot || !canInteractWith(entityPlayer))
+        {
+            return null;
+        }
+
+        return super.slotClick(slotIndex, button, mode, entityPlayer);
     }
 
     @Override
@@ -140,7 +161,13 @@ public class ContainerHolding extends Container
 
     public void saveInventory(EntityPlayer entityPlayer)
     {
-        inventoryHolding.onGuiSaved(entityPlayer);
+        ItemStack parent = getParent();
+
+        if (parent != null)
+        {
+            inventoryHolding.parentItemStack = parent;
+            inventoryHolding.save();
+        }
     }
 
     private class SlotHolding extends Slot

@@ -331,6 +331,14 @@ public class SigilOfHolding extends EnergyItems
             return;
         }
 
+        //The open window holds its own copy of the contents and would write over the changes
+        if (par3Entity instanceof EntityPlayer && ((EntityPlayer) par3Entity).openContainer instanceof ContainerHolding)
+        {
+            return;
+        }
+
+        boolean changed = false;
+
         for (int i = 0; i < invSize; i++)
         {
             if (inv[i] == null)
@@ -338,7 +346,14 @@ public class SigilOfHolding extends EnergyItems
                 continue;
             }
 
+            ItemStack before = inv[i].copy();
             inv[i].getItem().onUpdate(inv[i], par2World, par3Entity, par4, par5);
+            changed |= !ItemStack.areItemStacksEqual(before, inv[i]);
+        }
+
+        if (changed && !par2World.isRemote)
+        {
+            saveInventory(par1ItemStack, inv);
         }
     }
 }
