@@ -18,11 +18,14 @@ import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.common.omega.OmegaParadigm;
 import WayofTime.alchemicalWizardry.common.omega.OmegaRegistry;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class TEMimicBlock extends TileEntity
 {
     private ItemStack[] inv;
     public Reagent reagent;
+    /** The player whose armour made it, empty if nobody did */
+    public String owner = "";
 
     private int ticksRemaining;
 
@@ -67,6 +70,7 @@ public class TEMimicBlock extends TileEntity
 
         ticksRemaining = par1NBTTagCompound.getInteger("ticksRemaining");
         reagent = ReagentRegistry.getReagentForKey(par1NBTTagCompound.getString("reagent"));
+        owner = par1NBTTagCompound.getString("ownerName");
     }
 
     @Override
@@ -89,6 +93,7 @@ public class TEMimicBlock extends TileEntity
         par1NBTTagCompound.setTag("Inventory", itemList);
         par1NBTTagCompound.setInteger("ticksRemaining", ticksRemaining);
         par1NBTTagCompound.setString("reagent", ReagentRegistry.getKeyForReagent(reagent));
+        par1NBTTagCompound.setString("ownerName", owner);
     }
 
     @Override
@@ -217,6 +222,11 @@ public class TEMimicBlock extends TileEntity
 			OmegaParadigm paradigm = OmegaRegistry.getParadigmForReagent(reagent);
 			if(paradigm != null)
 			{
+				//Neither the owner nor anyone the owner may not fight
+				if(worldObj.isRemote || !owner.equals("") && (entity.getCommandSenderName().equals(owner) || !ClaimGuard.canHarm(worldObj, owner, entity)))
+				{
+					return true;
+				}
 				return paradigm.getBlockEffectWhileInside(entity, x, y, z);
 			}
 		}

@@ -8,10 +8,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
+import net.minecraft.tileentity.TileEntity;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMimicBlock;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 
 public class OmegaParadigmWater extends OmegaParadigm
 {
@@ -61,12 +64,20 @@ public class OmegaParadigmWater extends OmegaParadigm
 	public void onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
 	{
 		World world = player.worldObj;
+		float charge = APISpellHelper.getPlayerCurrentReagentAmount(player);
+		
+		if(world.isRemote || charge <= AlchemicalWizardry.omegaWaterKeyCost)
+		{
+			return;
+		}
 		
 		int x = (int) Math.round(player.posX);
 		int y = (int) Math.round(player.posY);
 		int z = (int) Math.round(player.posZ);
 
 		int range = 3;
+		int refused = 0;
+		boolean placed = false;
 		
 		for(int i=-range; i<=range; i++)
 		{
@@ -74,9 +85,41 @@ public class OmegaParadigmWater extends OmegaParadigm
 			{
 				for(int k=-range; k<=range; k++)
 				{
+					TileEntity tile = world.getTileEntity(x+i, y+j, z+k);
+					if(tile instanceof TEMimicBlock)
+					{
+						//Water of another player goes away in its own time
+						if(!player.getCommandSenderName().equals(((TEMimicBlock)tile).owner))
+						{
+							continue;
+						}
+					}else if(!world.isAirBlock(x+i, y+j, z+k))
+					{
+						continue;
+					}else if(refused >= 10)
+					{
+						//Deep in a foreign claim, no need to ask about the rest
+						continue;
+					}else if(!ClaimGuard.canTouch(player, world, x+i, y+j, z+k))
+					{
+						refused++;
+						continue;
+					}
+					
 					TEMimicBlock.createMimicBlockAtLocation(world, x+i, y+j, z+k, 300, Blocks.water, 0, ReagentRegistry.aquasalusReagent);
+					tile = world.getTileEntity(x+i, y+j, z+k);
+					if(tile instanceof TEMimicBlock)
+					{
+						((TEMimicBlock)tile).owner = player.getCommandSenderName();
+						placed = true;
+					}
 				}
 			}
+		}
+		
+		if(placed)
+		{
+			APISpellHelper.setPlayerCurrentReagentAmount(player, charge - AlchemicalWizardry.omegaWaterKeyCost);
 		}
 	}
 }

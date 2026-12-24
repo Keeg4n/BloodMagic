@@ -497,6 +497,8 @@ public class AlchemicalWizardry
     public static float armourStrengthWithoutLP;
     public static float omegaPenetrationReduction;
     public static int omegaRegenPause;
+    public static int omegaKeyCooldown;
+    public static int omegaWaterKeyCost;
 
     public static List<Class> wellBlacklist;
 

@@ -124,6 +124,8 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.armourStrengthWithoutLP = (float) Math.max(0, Math.min(1, config.get("Armour", "armourStrengthWithoutLP", 0.5, "Part of the protection of Bound and Omega Armour that is left while the network can not pay for their damage. 1 - full protection, 0 - none.").getDouble(0.5)));
 		AlchemicalWizardry.omegaPenetrationReduction = (float) Math.max(0, Math.min(1, config.get("Armour", "omegaPenetrationReduction", 0.9, "How much of the protection of Omega Armour works against damage that ignores armour. Bound Armour has 0.9.").getDouble(0.9)));
 		AlchemicalWizardry.omegaRegenPause = Math.max(0, config.get("Armour", "omegaRegenPause", 400, "Ticks without a hit before the additional health of Omega Armour starts to grow back.").getInt(400));
+		AlchemicalWizardry.omegaKeyCooldown = Math.max(20, config.get("Armour", "omegaKeyCooldown", 100, "Ticks between two uses of the Omega Armour key.").getInt(100));
+		AlchemicalWizardry.omegaWaterKeyCost = Math.max(0, config.get("Armour", "omegaWaterKeyCost", 600, "How much of the charge one use of the Omega Water key takes. The armour itself takes about 1 every tick.").getInt(600));
 
 		AlchemicalWizardry.ritualDisabledWater = config.get("Ritual Blacklist", "Ritual of the Full Spring", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledLava = config.get("Ritual Blacklist", "Serenade of the Nether", false).getBoolean(false);
