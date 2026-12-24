@@ -1,8 +1,9 @@
 package WayofTime.alchemicalWizardry.common.spell.simple;
 
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 import WayofTime.alchemicalWizardry.common.entity.projectile.FireProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -143,7 +144,7 @@ public class SpellFireBurst extends HomSpell
                 {
                     if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k) && Blocks.fire.canPlaceBlockAt(par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
                     {
-                        if (par2World.rand.nextFloat() < 0.8F && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
+                        if (par2World.rand.nextFloat() < 0.8F && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
                         {
                             par2World.setBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k, Blocks.fire);
                         }

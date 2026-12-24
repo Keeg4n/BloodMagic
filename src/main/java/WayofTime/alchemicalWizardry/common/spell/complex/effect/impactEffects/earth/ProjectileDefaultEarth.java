@@ -1,9 +1,9 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
-import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.api.spell.SpellSettings;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
@@ -24,7 +24,7 @@ public class ProjectileDefaultEarth extends ProjectileImpactEffect
     @Override
     public void onTileImpact(World world, MovingObjectPosition mop)
     {
-        for (int[] at : SpellLevels.smallCube(this.powerUpgrades))
+        for (int[] at : SpellArea.smallCube(this.powerUpgrades))
         {
             int x = mop.blockX + at[0];
             int y = mop.blockY + at[1];

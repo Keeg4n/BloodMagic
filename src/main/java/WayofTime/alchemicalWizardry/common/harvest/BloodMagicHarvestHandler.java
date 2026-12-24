@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.harvest;
 
+import WayofTime.alchemicalWizardry.api.harvest.ClaimedHarvestHandler;
 import java.util.List;
 
 import net.minecraft.block.Block;

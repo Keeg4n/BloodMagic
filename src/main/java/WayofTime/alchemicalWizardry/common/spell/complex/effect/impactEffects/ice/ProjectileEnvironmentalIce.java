@@ -1,8 +1,8 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileUpdateEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Vec3;
@@ -24,7 +24,7 @@ public class ProjectileEnvironmentalIce extends ProjectileUpdateEffect
         int vertRange = Math.min(3, this.potencyUpgrades) + 1;
         int limit = SpellLevels.pick(this.powerUpgrades, 12, 24, 40, 200);
 
-        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertRange, 0))
+        for (int[] at : SpellArea.nearestFirst(horizRange, -vertRange, 0))
         {
             if (frozen >= limit)
             {

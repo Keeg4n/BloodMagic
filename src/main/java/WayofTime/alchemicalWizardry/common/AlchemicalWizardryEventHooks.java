@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common;
 
+import WayofTime.alchemicalWizardry.common.potion.PotionFlight;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellFlight;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SurfaceWalk;
 import net.minecraft.entity.item.EntityItem;
@@ -27,7 +28,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.Vec3;
 import net.minecraftforge.common.ISpecialArmor.ArmorProperties;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.entity.living.EnderTeleportEvent;
@@ -39,13 +39,10 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraft.util.EntityDamageSource;
-import net.minecraft.block.Block;
-import net.minecraft.init.Blocks;
 import vazkii.botania.api.internal.IManaBurst;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.BloodMagicConfiguration;
 import WayofTime.alchemicalWizardry.api.BlockStack;
-import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.event.TeleposeEvent;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
@@ -60,9 +57,8 @@ import WayofTime.alchemicalWizardry.common.omega.OmegaRegistry;
 import WayofTime.alchemicalWizardry.common.omega.ReagentRegenConfiguration;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
-import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
-import WayofTime.alchemicalWizardry.common.items.sigil.ClaimQuestions;
+import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.HarmlessEffects;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.eventhandler.Event.Result;
@@ -72,7 +68,6 @@ import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent;
 
 public class AlchemicalWizardryEventHooks
 {
-	private static final String FLIGHT_BEFORE = "BM:FlightBefore";
 
 	public static Map<Integer, List<CoordAndRange>> respawnMap = new HashMap();
 	public static Map<Integer, List<CoordAndRange>> forceSpawnMap = new HashMap();
@@ -531,44 +526,6 @@ public class AlchemicalWizardryEventHooks
 		}
 	}
 
-	/**
-	 * Flight of the potion effect. What the player could do before is remembered in their data, so the end of the effect takes away only
-	 * its own flight and not the one given by a plugin, also after a restart. Flight that somebody else has switched off stays off.
-	 */
-	private static void updateFlight(EntityPlayer player)
-	{
-		boolean active = player.isPotionActive(AlchemicalWizardry.customPotionFlight);
-		boolean started = player.getEntityData().hasKey(FLIGHT_BEFORE);
-
-		if (active && !started)
-		{
-			player.getEntityData().setBoolean(FLIGHT_BEFORE, player.capabilities.allowFlying);
-			player.capabilities.allowFlying = true;
-			if (!player.worldObj.isRemote)
-			{
-				player.sendPlayerAbilities();
-			}
-		} else if (started && (!active || !player.worldObj.isRemote && !player.capabilities.allowFlying))
-		{
-			boolean before = player.getEntityData().getBoolean(FLIGHT_BEFORE);
-			player.getEntityData().removeTag(FLIGHT_BEFORE);
-
-			if (active)
-			{
-				player.removePotionEffect(AlchemicalWizardry.customPotionFlight.id);
-				SpellFlight.stop(player);
-			} else if (!before && !player.capabilities.isCreativeMode)
-			{
-				player.capabilities.allowFlying = false;
-				player.capabilities.isFlying = false;
-				if (!player.worldObj.isRemote)
-				{
-					player.sendPlayerAbilities();
-				}
-			}
-		}
-	}
-
 	/** Marks what has dropped from a mob, for the spell that collects only the loot of its caster. */
 	@SubscribeEvent
 	public void onLivingDrops(LivingDropsEvent event)
@@ -613,11 +570,6 @@ public class AlchemicalWizardryEventHooks
 		double x = entityLiving.posX;
 		double y = entityLiving.posY;
 		double z = entityLiving.posZ;
-
-		Vec3 blockVector = SpellHelper.getEntityBlockVector(entityLiving);
-		int xPos = (int) (blockVector.xCoord);
-		int yPos = (int) (blockVector.yCoord);
-		int zPos = (int) (blockVector.zCoord);
 
 		if (entityLiving instanceof EntityPlayer)
 		{
@@ -765,7 +717,7 @@ public class AlchemicalWizardryEventHooks
 			{
 				SpellFlight.tick(player);
 			}
-			updateFlight(player);
+			PotionFlight.update(player);
 		}
 
 		if (entityLiving.isPotionActive(AlchemicalWizardry.customPotionFlameCloak))

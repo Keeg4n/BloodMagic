@@ -6,7 +6,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
+import WayofTime.alchemicalWizardry.api.protection.HarmlessEffects;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.common.book.BloodMagicGuide;
 import amerifrance.guideapi.api.GuideRegistry;

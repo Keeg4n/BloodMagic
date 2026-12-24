@@ -13,7 +13,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMimicBlock;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
 
 public class OmegaParadigmWater extends OmegaParadigm
 {
@@ -83,34 +83,17 @@ public class OmegaParadigmWater extends OmegaParadigm
 			{
 				for(int k=-range; k<=range; k++)
 				{
-					TileEntity tile = world.getTileEntity(x+i, y+j, z+k);
-					if(tile instanceof TEMimicBlock)
+					if(refused >= 10 || !isFree(world, player, x+i, y+j, z+k))
 					{
-						//Water of another player goes away in its own time
-						if(!player.getCommandSenderName().equals(((TEMimicBlock)tile).owner))
-						{
-							continue;
-						}
-					}else if(!world.isAirBlock(x+i, y+j, z+k))
-					{
+						//After ten refusals it is deep in a foreign claim, no need to ask about the rest
 						continue;
-					}else if(refused >= 10)
-					{
-						//Deep in a foreign claim, no need to ask about the rest
-						continue;
-					}else if(!ClaimGuard.canTouch(player, world, x+i, y+j, z+k))
+					}
+					if(!ClaimGuard.canTouch(player, world, x+i, y+j, z+k))
 					{
 						refused++;
 						continue;
 					}
-					
-					TEMimicBlock.createMimicBlockAtLocation(world, x+i, y+j, z+k, 300, Blocks.water, 0, ReagentRegistry.aquasalusReagent);
-					tile = world.getTileEntity(x+i, y+j, z+k);
-					if(tile instanceof TEMimicBlock)
-					{
-						((TEMimicBlock)tile).owner = player.getCommandSenderName();
-						placed = true;
-					}
+					placed |= placeWater(world, player, x+i, y+j, z+k);
 				}
 			}
 		}
@@ -119,5 +102,24 @@ public class OmegaParadigmWater extends OmegaParadigm
 		{
 			drainCharge(player, AlchemicalWizardry.omegaWaterKeyCharge);
 		}
+	}
+
+	/** Air or the player's own water. Water of another player goes away in its own time. */
+	private static boolean isFree(World world, EntityPlayer player, int x, int y, int z)
+	{
+		TileEntity tile = world.getTileEntity(x, y, z);
+		return tile instanceof TEMimicBlock ? player.getCommandSenderName().equals(((TEMimicBlock) tile).owner) : world.isAirBlock(x, y, z);
+	}
+
+	private static boolean placeWater(World world, EntityPlayer player, int x, int y, int z)
+	{
+		TEMimicBlock.createMimicBlockAtLocation(world, x, y, z, 300, Blocks.water, 0, ReagentRegistry.aquasalusReagent);
+		TileEntity tile = world.getTileEntity(x, y, z);
+		if(!(tile instanceof TEMimicBlock))
+		{
+			return false;
+		}
+		((TEMimicBlock) tile).owner = player.getCommandSenderName();
+		return true;
 	}
 }

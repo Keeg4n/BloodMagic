@@ -19,17 +19,19 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.Direction;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
+import WayofTime.alchemicalWizardry.api.protection.SpellCast;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.api.spell.SpellEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmTool;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 
 public class ItemSpellMultiTool extends Item
 {
@@ -91,121 +93,125 @@ public class ItemSpellMultiTool extends Item
     @Override
     public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player)
     {
-        if (player.worldObj.isRemote)
-        {
-            return false;
-        }
-
-        if (!stack.hasTagCompound())
-            return false;
-
         World world = player.worldObj;
-        Block block = player.worldObj.getBlock(x, y, z);
-        int meta = world.getBlockMetadata(x, y, z);
-        if (block == null || block == Blocks.air)
+        Block block = world.getBlock(x, y, z);
+        if (world.isRemote || !stack.hasTagCompound() || block == Blocks.air)
+        {
             return false;
-        int hlvl = -1;
-        float blockHardness = block.getBlockHardness(world, x, y, z);
-
-        MovingObjectPosition mop = APISpellHelper.raytraceFromEntity(world, player, true, 5.0D);
-        if (mop == null || mop.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK || mop.blockX != x || mop.blockY != y || mop.blockZ != z)
-        {
-            //The server sees another block (lag, water in between) or none: the one being broken counts
-            int side = player.rotationPitch > 45 ? 1 : player.rotationPitch < -45 ? 0 : SpellHelper.getCompassDirectionForLookVector(player.getLookVec()).getOpposite().ordinal();
-            mop = new MovingObjectPosition(x, y, z, side, APISpellHelper.createVec3(x + 0.5D, y + 0.5D, z + 0.5D));
         }
 
-        Block localBlock = world.getBlock(x, y, z);
-        int localMeta = world.getBlockMetadata(x, y, z);
-        String toolClass = block.getHarvestTool(meta);
-        if (toolClass != null && this.getHarvestLevel(stack, toolClass) != -1)
-            hlvl = block.getHarvestLevel(meta);
-        int toolLevel = this.getHarvestLevel(stack, toolClass);
-
-        float localHardness = localBlock == null ? Float.MAX_VALUE : localBlock.getBlockHardness(world, x, y, z);
-
-        if (hlvl <= toolLevel && localHardness - 1.5 <= blockHardness)
+        int meta = world.getBlockMetadata(x, y, z);
+        float hardness = block.getBlockHardness(world, x, y, z);
+        if (hardness < 0 || !this.isStrongEnough(stack, block, meta))
         {
-            boolean cancelHarvest = false;
-
-            if (!cancelHarvest)
-            {
-                if (localBlock != null && !(localHardness < 0))
-                {
-                    boolean isEffective = false;
-
-                    String localToolClass = this.getToolClassForMaterial(localBlock.getMaterial());
-
-                    if (localToolClass != null && this.getHarvestLevel(stack, toolClass) >= localBlock.getHarvestLevel(localMeta))
-                    {
-                        isEffective = true;
-                    }
-
-
-                    if (localBlock.getMaterial().isToolNotRequired())
-                    {
-                        isEffective = true;
-                    }
-
-                    if (!player.capabilities.isCreativeMode)
-                    {
-                        if (isEffective)
-                        {
-                            if (localBlock.removedByPlayer(world, player, x, y, z, true))
-                            {
-                                localBlock.onBlockDestroyedByPlayer(world, x, y, z, localMeta);
-                            }
-                            localBlock.onBlockHarvested(world, x, y, z, localMeta, player);
-                            if (blockHardness > 0f)
-                                onBlockDestroyed(stack, world, localBlock, x, y, z, player);
-
-                            List<ItemStack> items = APISpellHelper.getItemsFromBlock(world, localBlock, x, y, z, localMeta, this.getSilkTouch(stack), this.getFortuneLevel(stack));
-
-                            //Some blocks wait for harvestBlock to disappear, with their drops given above they would stay for free
-                            if (world.getBlock(x, y, z) == localBlock)
-                            {
-                                world.setBlockToAir(x, y, z);
-                            }
-                            world.func_147479_m(x, y, z);
-                            int cost = 0;
-
-                            SpellParadigmTool parad = this.loadParadigmFromStack(stack);
-                            SpellGuard.Cast cast = new SpellGuard.Cast(player, 0, SoulNetworkHandler.getOwnerName(stack));
-                            SpellGuard.Cast last = SpellGuard.enter(cast);
-                            try
-                            {
-                                SpellGuard.keepDrops(parad.handleItemList(stack, items));
-                                cost += parad.digSurroundingArea(stack, world, player, mop, localToolClass, localHardness, toolLevel, this);
-                                cost += parad.onBreakBlock(stack, world, player, localBlock, localMeta, x, y, z, ForgeDirection.getOrientation(mop.sideHit));
-                            } finally
-                            {
-                                SpellGuard.giveDrops(world, x + 0.5D, y + 0.5D, z + 0.5D);
-                                SpellGuard.leave(cast, last);
-                            }
-
-                            if (cost > 0)
-                            {
-                                SpellGuard.pay(stack, player, cost);
-                            }
-                        } else
-                        {
-                            world.setBlockToAir(x, y, z);
-                            world.func_147479_m(x, y, z);
-                        }
-
-                    } else
-                    {
-                        world.setBlockToAir(x, y, z);
-                        world.func_147479_m(x, y, z);
-                    }
-                }
-            }
+            return true;
         }
 
-//        if (!world.isRemote)
-//            world.playAuxSFX(2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12));
+        if (player.capabilities.isCreativeMode || !this.isEffective(stack, block, meta))
+        {
+            world.setBlockToAir(x, y, z);
+            world.func_147479_m(x, y, z);
+            return true;
+        }
+
+        MovingObjectPosition target = this.getTarget(world, player, x, y, z);
+        List<ItemStack> items = this.harvest(stack, world, player, x, y, z);
+        this.digWithSpell(stack, world, player, target, block, meta, hardness, items);
         return true;
+    }
 
+    /** The harvest level of the tool is enough for this block. */
+    public boolean isStrongEnough(ItemStack stack, Block block, int meta)
+    {
+        String toolClass = block.getHarvestTool(meta);
+        int toolLevel = this.getHarvestLevel(stack, toolClass);
+        return toolClass == null || toolLevel == -1 || block.getHarvestLevel(meta) <= toolLevel;
+    }
+
+    /** The block drops something when it is broken by this tool. */
+    public boolean isEffective(ItemStack stack, Block block, int meta)
+    {
+        if (block.getMaterial().isToolNotRequired())
+        {
+            return true;
+        }
+        return this.getToolClassForMaterial(block.getMaterial()) != null && this.getHarvestLevel(stack, block.getHarvestTool(meta)) >= block.getHarvestLevel(meta);
+    }
+
+    /** Breaks one block with the durability, silk touch and fortune of the tool and returns its drops. */
+    public List<ItemStack> harvest(ItemStack stack, World world, EntityPlayer player, int x, int y, int z)
+    {
+        Block block = world.getBlock(x, y, z);
+        int meta = world.getBlockMetadata(x, y, z);
+        float hardness = block.getBlockHardness(world, x, y, z);
+
+        if (block.removedByPlayer(world, player, x, y, z, true))
+        {
+            block.onBlockDestroyedByPlayer(world, x, y, z, meta);
+        }
+        block.onBlockHarvested(world, x, y, z, meta, player);
+        if (hardness > 0f)
+        {
+            this.onBlockDestroyed(stack, world, block, x, y, z, player);
+        }
+
+        List<ItemStack> items = APISpellHelper.getItemsFromBlock(world, block, x, y, z, meta, this.getSilkTouch(stack), this.getFortuneLevel(stack));
+
+        //Some blocks wait for harvestBlock to disappear, with their drops given above they would stay for free
+        if (world.getBlock(x, y, z) == block)
+        {
+            world.setBlockToAir(x, y, z);
+        }
+        world.func_147479_m(x, y, z);
+        return items;
+    }
+
+    /** Lets the effects of the tool work around the broken block, then gives the drops and takes the LP. */
+    private void digWithSpell(ItemStack stack, World world, EntityPlayer player, MovingObjectPosition target, Block block, int meta, float hardness, List<ItemStack> items)
+    {
+        int x = target.blockX;
+        int y = target.blockY;
+        int z = target.blockZ;
+        int cost = 0;
+        SpellParadigmTool parad = this.loadParadigmFromStack(stack);
+        SpellCast cast = new SpellCast(player, 0, SoulNetworkHandler.getOwnerName(stack));
+        SpellCast last = SpellGuard.enter(cast);
+        try
+        {
+            SpellGuard.keepDrops(parad.handleItemList(stack, items));
+            cost += parad.digSurroundingArea(stack, world, player, target, this.getToolClassForMaterial(block.getMaterial()), hardness, this.getHarvestLevel(stack, block.getHarvestTool(meta)), this);
+            cost += parad.onBreakBlock(stack, world, player, block, meta, x, y, z, ForgeDirection.getOrientation(target.sideHit));
+        } finally
+        {
+            SpellGuard.giveDrops(world, x + 0.5D, y + 0.5D, z + 0.5D);
+            SpellGuard.leave(cast, last);
+        }
+
+        if (cost > 0)
+        {
+            SpellGuard.pay(stack, player, cost);
+        }
+    }
+
+    /** The side the player is breaking. If the server sees another block (lag, water in between), the one being broken counts. */
+    private MovingObjectPosition getTarget(World world, EntityPlayer player, int x, int y, int z)
+    {
+        MovingObjectPosition seen = APISpellHelper.raytraceFromEntity(world, player, true, 5.0D);
+        if (seen != null && seen.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK && seen.blockX == x && seen.blockY == y && seen.blockZ == z)
+        {
+            return seen;
+        }
+        return new MovingObjectPosition(x, y, z, getSideTowards(player), APISpellHelper.createVec3(x + 0.5D, y + 0.5D, z + 0.5D));
+    }
+
+    private static int getSideTowards(EntityPlayer player)
+    {
+        if (Math.abs(player.rotationPitch) > 45)
+        {
+            return player.rotationPitch > 0 ? 1 : 0;
+        }
+        int look = MathHelper.floor_double(player.rotationYaw / 90 + 0.5D) & 3;
+        return Direction.directionToFacing[Direction.rotateOpposite[look]];
     }
 
     public Material[] getMaterialsForToolclass(String toolClass)

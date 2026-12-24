@@ -1,7 +1,8 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
@@ -29,7 +30,7 @@ public class ProjectileDefensiveIce extends ProjectileImpactEffect
         int limit = 25 * (Math.min(3, this.potencyUpgrades) + 1);
         int changed = 0;
 
-        for (int[] at : SpellGuard.nearestFirst(radius, 0, 0))
+        for (int[] at : SpellArea.nearestFirst(radius, 0, 0))
         {
             int x = mop.blockX + at[0];
             int z = mop.blockZ + at[2];

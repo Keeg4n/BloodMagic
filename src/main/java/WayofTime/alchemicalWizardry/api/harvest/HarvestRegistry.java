@@ -1,7 +1,6 @@
 package WayofTime.alchemicalWizardry.api.harvest;
 
-import WayofTime.alchemicalWizardry.common.harvest.ClaimedHarvestHandler;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;

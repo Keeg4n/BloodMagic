@@ -1,10 +1,9 @@
-package WayofTime.alchemicalWizardry.common.harvest;
+package WayofTime.alchemicalWizardry.api.harvest;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
 
 /** A handler that asks the claims once the plant is known to be ripe and right before it is cut. */
 public abstract class ClaimedHarvestHandler implements IHarvestHandler

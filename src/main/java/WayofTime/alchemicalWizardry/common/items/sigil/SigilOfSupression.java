@@ -6,7 +6,6 @@ import WayofTime.alchemicalWizardry.api.items.interfaces.ISigil;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpectralContainer;
-import WayofTime.alchemicalWizardry.ModBlocks;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
@@ -192,29 +191,26 @@ public class SigilOfSupression extends EnergyItems implements ArmourUpgrade, ISi
             {
                 for (int k = -radius; k <= radius; k++)
                 {
-                    if (i * i + j * j + k * k >= (radius + 0.50f) * (radius + 0.50f))
+                    if (i * i + j * j + k * k < (radius + 0.50f) * (radius + 0.50f))
                     {
-                        continue;
-                    }
-
-                    Block block = world.getBlock(x + i, y + j, z + k);
-
-                    if (SpellHelper.isBlockFluid(block))
-                    {
-                        if (world.getTileEntity(x + i, y + j, z + k) == null && ClaimQuestions.LIQUIDS.mayTouch(player, world, x + i, y + j, z + k))
-                        {
-                            TESpectralContainer.createSpectralBlockAtLocation(world, x + i, y + j, z + k, refresh);
-                        }
-                    } else if (block == ModBlocks.blockSpectralContainer)
-                    {
-                        TileEntity tile = world.getTileEntity(x + i, y + j, z + k);
-                        if (tile instanceof TESpectralContainer)
-                        {
-                            ((TESpectralContainer) tile).resetDuration(refresh);
-                        }
+                        this.suppressBlock(world, player, x + i, y + j, z + k);
                     }
                 }
             }
+        }
+    }
+
+    private void suppressBlock(World world, EntityPlayer player, int x, int y, int z)
+    {
+        Block block = world.getBlock(x, y, z);
+        TileEntity tile = world.getTileEntity(x, y, z);
+
+        if (tile instanceof TESpectralContainer)
+        {
+            ((TESpectralContainer) tile).resetDuration(refresh);
+        } else if (tile == null && SpellHelper.isBlockFluid(block) && ClaimQuestions.LIQUIDS.mayTouch(player, world, x, y, z))
+        {
+            TESpectralContainer.createSpectralBlockAtLocation(world, x, y, z, refresh);
         }
     }
 

@@ -1,8 +1,8 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileUpdateEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Vec3;
@@ -24,7 +24,7 @@ public class ProjectileEnvironmentalFire extends ProjectileUpdateEffect
         int vertRange = SpellLevels.pick(this.powerUpgrades, 0, 1, 1, 2);
         int limit = 50 + 50 * Math.min(3, this.powerUpgrades);
 
-        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertRange, vertRange))
+        for (int[] at : SpellArea.nearestFirst(horizRange, -vertRange, vertRange))
         {
             if (evaporated >= limit)
             {

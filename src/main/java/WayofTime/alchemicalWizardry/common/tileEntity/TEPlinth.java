@@ -21,8 +21,8 @@ import WayofTime.alchemicalWizardry.common.NewPacketHandler;
 import WayofTime.alchemicalWizardry.common.PlinthComponent;
 import WayofTime.alchemicalWizardry.common.items.EnergyBattery;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
-import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
+import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.HarmlessEffects;
 
 public class TEPlinth extends TEInventory
 {

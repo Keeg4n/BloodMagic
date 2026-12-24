@@ -1,8 +1,8 @@
 package WayofTime.alchemicalWizardry.common.spell.simple;
 
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 import WayofTime.alchemicalWizardry.common.entity.projectile.MudProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -88,7 +88,7 @@ public class SpellEarthBender extends HomSpell
         int posZ = (int) zCoord;
         Block blockID = Blocks.stone;
 
-        if (par2World.isAirBlock(posX, posY + 3, posZ) && SpellGuard.mayPlace(par3EntityPlayer, par2World, posX, posY + 3, posZ))
+        if (par2World.isAirBlock(posX, posY + 3, posZ) && SpellAttack.mayPlace(par3EntityPlayer, par2World, posX, posY + 3, posZ))
         {
             par2World.setBlock(posX, posY + 3, posZ, Blocks.glass);
         }
@@ -97,28 +97,28 @@ public class SpellEarthBender extends HomSpell
         {
             for (int j = 0; j < 4; j++)
             {
-                if (par2World.isAirBlock(posX + i - 1, posY + j, posZ - 2) && SpellGuard.mayPlace(par3EntityPlayer, par2World, posX + i - 1, posY + j, posZ - 2))
+                if (par2World.isAirBlock(posX + i - 1, posY + j, posZ - 2) && SpellAttack.mayPlace(par3EntityPlayer, par2World, posX + i - 1, posY + j, posZ - 2))
                 {
                     par2World.setBlock(posX + i - 1, posY + j, posZ - 2, blockID);
                 }
 
-                if (par2World.isAirBlock(posX + 2, posY + j, posZ - 1 + i) && SpellGuard.mayPlace(par3EntityPlayer, par2World, posX + 2, posY + j, posZ - 1 + i))
+                if (par2World.isAirBlock(posX + 2, posY + j, posZ - 1 + i) && SpellAttack.mayPlace(par3EntityPlayer, par2World, posX + 2, posY + j, posZ - 1 + i))
                 {
                     par2World.setBlock(posX + 2, posY + j, posZ - 1 + i, blockID);
                 }
 
-                if (par2World.isAirBlock(posX - i + 1, posY + j, posZ + 2) && SpellGuard.mayPlace(par3EntityPlayer, par2World, posX - i + 1, posY + j, posZ + 2))
+                if (par2World.isAirBlock(posX - i + 1, posY + j, posZ + 2) && SpellAttack.mayPlace(par3EntityPlayer, par2World, posX - i + 1, posY + j, posZ + 2))
                 {
                     par2World.setBlock(posX - i + 1, posY + j, posZ + 2, blockID);
                 }
 
-                if (par2World.isAirBlock(posX - 2, posY + j, posZ + 1 - i) && SpellGuard.mayPlace(par3EntityPlayer, par2World, posX - 2, posY + j, posZ + 1 - i))
+                if (par2World.isAirBlock(posX - 2, posY + j, posZ + 1 - i) && SpellAttack.mayPlace(par3EntityPlayer, par2World, posX - 2, posY + j, posZ + 1 - i))
                 {
                     par2World.setBlock(posX - 2, posY + j, posZ + 1 - i, blockID);
                 }
 
                 {
-                    if (par2World.isAirBlock(posX - 1 + i, posY + 3, posZ - 1 + j) && SpellGuard.mayPlace(par3EntityPlayer, par2World, posX - 1 + i, posY + 3, posZ - 1 + j))
+                    if (par2World.isAirBlock(posX - 1 + i, posY + 3, posZ - 1 + j) && SpellAttack.mayPlace(par3EntityPlayer, par2World, posX - 1 + i, posY + 3, posZ - 1 + j))
                     {
                         par2World.setBlock(posX - 1 + i, posY + 3, posZ - 1 + j, blockID);
                     }
@@ -161,7 +161,7 @@ public class SpellEarthBender extends HomSpell
                         {
                             int x = par2World.rand.nextInt(2);
 
-                            if (!SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
+                            if (!SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
                             {
                                 continue;
                             }

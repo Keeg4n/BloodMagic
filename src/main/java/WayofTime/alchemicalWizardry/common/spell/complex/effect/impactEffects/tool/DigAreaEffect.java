@@ -3,7 +3,7 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.t
 import WayofTime.alchemicalWizardry.api.items.ItemSpellMultiTool;
 import WayofTime.alchemicalWizardry.api.spell.IDigAreaEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmTool;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -11,8 +11,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
-
-import java.util.List;
 
 public class DigAreaEffect implements IDigAreaEffect
 {
@@ -58,76 +56,36 @@ public class DigAreaEffect implements IDigAreaEffect
 
     public void breakBlock(ItemStack container, World world, EntityPlayer player, float blockHardness, int x, int y, int z, ItemSpellMultiTool itemTool)
     {
-        int hlvl = -1;
-        Block localBlock = world.getBlock(x, y, z);
-        if (localBlock.isAir(world, x, y, z) || SpellHelper.isBlockFluid(localBlock))
+        Block block = world.getBlock(x, y, z);
+        int meta = world.getBlockMetadata(x, y, z);
+        float hardness = block.getBlockHardness(world, x, y, z);
+
+        if (block.isAir(world, x, y, z) || SpellHelper.isBlockFluid(block) || hardness < 0 || hardness - this.getHardnessDifference() > blockHardness || !itemTool.isStrongEnough(container, block, meta))
         {
             return;
         }
 
-        int localMeta = world.getBlockMetadata(x, y, z);
-        String toolClass = localBlock.getHarvestTool(localMeta);
-        if (toolClass != null && itemTool.getHarvestLevel(container, toolClass) != -1)
-            hlvl = localBlock.getHarvestLevel(localMeta);
-        int toolLevel = itemTool.getHarvestLevel(container, toolClass);
-
-        float localHardness = localBlock == null ? Float.MAX_VALUE : localBlock.getBlockHardness(world, x, y, z);
-
-        if (hlvl <= toolLevel && localHardness - this.getHardnessDifference() <= blockHardness)
+        if (player.capabilities.isCreativeMode)
         {
-            boolean cancelHarvest = false;
-
-            if (!cancelHarvest)
+            if (SpellGuard.mayChange(world, x, y, z))
             {
-                if (localBlock != null && !(localHardness < 0))
-                {
-                    boolean isEffective = false;
-
-                    String localToolClass = itemTool.getToolClassForMaterial(localBlock.getMaterial());
-
-                    if (localToolClass != null && itemTool.getHarvestLevel(container, toolClass) >= localBlock.getHarvestLevel(localMeta))
-                    {
-                        isEffective = true;
-                    }
-
-                    if (localBlock.getMaterial().isToolNotRequired())
-                    {
-                        isEffective = true;
-                    }
-
-                    if (!player.capabilities.isCreativeMode)
-                    {
-                        if (isEffective && SpellGuard.mayChange(world, x, y, z, this.price))
-                        {
-                            if (localBlock.removedByPlayer(world, player, x, y, z))
-                            {
-                                localBlock.onBlockDestroyedByPlayer(world, x, y, z, localMeta);
-                            }
-                            localBlock.onBlockHarvested(world, x, y, z, localMeta, player);
-                            if (localHardness > 0f)
-                                itemTool.onBlockDestroyed(container, world, localBlock, x, y, z, player);
-
-                            List<ItemStack> items = SpellHelper.getItemsFromBlock(world, localBlock, x, y, z, localMeta, itemTool.getSilkTouch(container), itemTool.getFortuneLevel(container));
-
-                            if (this.paradigm == null)
-                            {
-                                this.paradigm = itemTool.loadParadigmFromStack(container);
-                            }
-                            SpellGuard.keepDrops(this.paradigm.handleItemList(container, items));
-
-                            world.func_147479_m(x, y, z);
-                        } else
-                        {
-                        }
-
-                    } else if (SpellGuard.mayChange(world, x, y, z))
-                    {
-                        world.setBlockToAir(x, y, z);
-                        world.func_147479_m(x, y, z);
-                    }
-                }
+                world.setBlockToAir(x, y, z);
+                world.func_147479_m(x, y, z);
             }
+        } else if (itemTool.isEffective(container, block, meta) && SpellGuard.mayChange(world, x, y, z, this.price))
+        {
+            SpellGuard.keepDrops(this.getParadigm(container, itemTool).handleItemList(container, itemTool.harvest(container, world, player, x, y, z)));
         }
+    }
+
+    /** Read from the item once for the whole area. */
+    private SpellParadigmTool getParadigm(ItemStack container, ItemSpellMultiTool itemTool)
+    {
+        if (this.paradigm == null)
+        {
+            this.paradigm = itemTool.loadParadigmFromStack(container);
+        }
+        return this.paradigm;
     }
 
     public float getHardnessDifference()

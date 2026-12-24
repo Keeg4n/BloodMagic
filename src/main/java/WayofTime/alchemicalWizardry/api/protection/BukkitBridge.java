@@ -1,4 +1,4 @@
-package WayofTime.alchemicalWizardry.common.protection;
+package WayofTime.alchemicalWizardry.api.protection;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -50,7 +50,10 @@ final class BukkitBridge
 
     private static synchronized void init() throws Exception
     {
-        if (ready) return;
+        if (ready)
+        {
+            return;
+        }
         Class<?> block = type("block.Block"), face = type("block.BlockFace"), player = type("entity.Player"), entity = type("entity.Entity");
         Class<?> world = type("World"), loc = type("Location");
         pluginManager = type("Bukkit").getMethod("getPluginManager").invoke(null);
@@ -71,7 +74,10 @@ final class BukkitBridge
         Class<?> tp = type("event.player.PlayerTeleportEvent$TeleportCause");
         tpCause = tp.getField("ENDER_PEARL").get(null);
         teleportEvent = type("event.player.PlayerTeleportEvent").getConstructor(player, loc, loc, tp);
-        if (pluginManager == null) throw new IllegalStateException("no plugin manager yet");
+        if (pluginManager == null)
+        {
+            throw new IllegalStateException("no plugin manager yet");
+        }
         ready = true;
     }
 

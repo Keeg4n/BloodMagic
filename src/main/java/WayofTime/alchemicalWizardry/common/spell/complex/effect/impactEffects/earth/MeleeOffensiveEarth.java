@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellCenteredWorldEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
@@ -18,7 +19,7 @@ public class MeleeOffensiveEarth extends MeleeSpellCenteredWorldEffect
     public void onCenteredWorldEffect(EntityPlayer player, World world, int posX, int posY, int posZ)
     {
         double price = SpellLevels.price(5, this.costUpgrades);
-        for (int[] at : SpellLevels.bigCube(this.potencyUpgrades))
+        for (int[] at : SpellArea.bigCube(this.potencyUpgrades))
         {
             SpellHelper.smashBlock(world, posX + at[0], posY + at[1], posZ + at[2], price);
         }

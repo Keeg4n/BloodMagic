@@ -14,7 +14,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.world.ExplosionEvent;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /** An explosion the owner of the meteor answers for: it spares the blocks and the creatures that the owner may not touch. */

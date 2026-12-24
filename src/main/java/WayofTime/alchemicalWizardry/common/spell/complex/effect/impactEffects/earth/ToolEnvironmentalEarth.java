@@ -1,8 +1,10 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
+import WayofTime.alchemicalWizardry.api.protection.Cooldown;
 import WayofTime.alchemicalWizardry.api.items.ItemSpellMultiTool;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.DigAreaEffect;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -24,7 +26,7 @@ public class ToolEnvironmentalEarth extends DigAreaEffect
         int radius = SpellLevels.pick(this.powerUpgrades, 0, 1, 2, 4);
         this.price = SpellLevels.price(5, this.costUpgrades);
 
-        if (!SpellGuard.charge(this.price) || radius == 0 || !blockPos.typeOfHit.equals(MovingObjectPosition.MovingObjectType.BLOCK) || !SpellGuard.startAreaDig(player))
+        if (!SpellGuard.charge(this.price) || radius == 0 || !blockPos.typeOfHit.equals(MovingObjectPosition.MovingObjectType.BLOCK) || !Cooldown.AREA_DIG.tryStart(player, 10))
         {
             return 0;
         }
@@ -46,7 +48,7 @@ public class ToolEnvironmentalEarth extends DigAreaEffect
             centreY = Math.max(centreY, feet + radius);
         }
 
-        for (int[] at : SpellGuard.nearestFirst(radius, -radius, radius))
+        for (int[] at : SpellArea.nearestFirst(radius, -radius, radius))
         {
             int blockX = centreX + at[0];
             int blockY = centreY + at[1];

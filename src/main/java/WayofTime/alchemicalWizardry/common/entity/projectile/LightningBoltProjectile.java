@@ -1,6 +1,6 @@
 package WayofTime.alchemicalWizardry.common.entity.projectile;
 
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -51,7 +51,7 @@ public class LightningBoltProjectile extends EnergyBlastProjectile
                 return;
             }
 
-            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            if (worldObj.isRemote || SpellAttack.mayHarm(shootingEntity, mop.entityHit))
             {
                 this.onImpact(mop.entityHit);
             }
@@ -59,7 +59,7 @@ public class LightningBoltProjectile extends EnergyBlastProjectile
         {
             if (causeLightning)
             {
-                SpellGuard.strike(shootingEntity, worldObj, this.posX, this.posY, this.posZ);
+                SpellAttack.strike(shootingEntity, worldObj, this.posX, this.posY, this.posZ);
             }
         }
 
@@ -78,7 +78,7 @@ public class LightningBoltProjectile extends EnergyBlastProjectile
             {
                 if (causeLightning)
                 {
-                    SpellGuard.strike(shootingEntity, worldObj, ((EntityLivingBase) mop).posX, ((EntityLivingBase) mop).posY, ((EntityLivingBase) mop).posZ);
+                    SpellAttack.strike(shootingEntity, worldObj, ((EntityLivingBase) mop).posX, ((EntityLivingBase) mop).posY, ((EntityLivingBase) mop).posZ);
                 } else
                 {
                     doDamage(projectileDamage, mop);

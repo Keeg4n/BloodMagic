@@ -12,7 +12,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.common.ItemType;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 import com.google.common.collect.HashMultiset;
@@ -35,9 +35,9 @@ public final class BoundToolMining
     public static void mineAround(ItemStack tool, World world, EntityPlayer player, int minY, boolean leaves, int cost)
     {
         Vec3 blockVec = SpellHelper.getEntityBlockVector(player);
-        int posX = (int) (blockVec.xCoord);
-        int posY = (int) (blockVec.yCoord);
-        int posZ = (int) (blockVec.zCoord);
+        int posX = (int) blockVec.xCoord;
+        int posY = (int) blockVec.yCoord;
+        int posZ = (int) blockVec.zCoord;
         boolean silkTouch = EnchantmentHelper.getSilkTouchModifier(player);
         int fortuneLvl = EnchantmentHelper.getFortuneModifier(player);
 
@@ -54,27 +54,18 @@ public final class BoundToolMining
                     {
                         Block block = world.getBlock(x, y, z);
 
-                        if (block == null || block.isAir(world, x, y, z) || block.getBlockHardness(world, x, y, z) < 0)
+                        if (!isMinable(tool, world, block, x, y, z, leaves) || !ClaimGuard.canBreak(player, world, x, y, z))
                         {
                             continue;
                         }
-
-                        if (tool.getItem().func_150893_a(tool, block) <= 1.1f && !(leaves && block instanceof BlockLeavesBase))
+                        if (!paid && !EnergyItems.syphonBatteries(tool, player, cost))
                         {
-                            continue;
+                            return;
                         }
+                        paid = true;
 
-                        if (ClaimGuard.canBreak(player, world, x, y, z))
-                        {
-                            if (!paid && !EnergyItems.syphonBatteries(tool, player, cost))
-                            {
-                                return;
-                            }
-                            paid = true;
-
-                            collectDrops(dropMultiset, world, player, block, x, y, z, silkTouch, fortuneLvl);
-                            world.setBlockToAir(x, y, z);
-                        }
+                        collectDrops(dropMultiset, world, player, block, x, y, z, silkTouch, fortuneLvl);
+                        world.setBlockToAir(x, y, z);
                     }
                 }
             }
@@ -83,6 +74,15 @@ public final class BoundToolMining
             //Whatever goes wrong with one block, the player gets the drops of the blocks that are already gone
             dropMultisetStacks(dropMultiset, world, posX, posY + player.getEyeHeight(), posZ);
         }
+    }
+
+    private static boolean isMinable(ItemStack tool, World world, Block block, int x, int y, int z, boolean leaves)
+    {
+        if (block.isAir(world, x, y, z) || block.getBlockHardness(world, x, y, z) < 0)
+        {
+            return false;
+        }
+        return tool.getItem().func_150893_a(tool, block) > 1.1f || leaves && block instanceof BlockLeavesBase;
     }
 
     private static void collectDrops(Multiset<ItemType> dropMultiset, World world, EntityPlayer player, Block block, int x, int y, int z, boolean silkTouch, int fortuneLvl)

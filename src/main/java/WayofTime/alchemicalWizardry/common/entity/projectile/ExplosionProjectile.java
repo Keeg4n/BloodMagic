@@ -7,7 +7,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 
 public class ExplosionProjectile extends EnergyBlastProjectile
 {
@@ -57,7 +57,7 @@ public class ExplosionProjectile extends EnergyBlastProjectile
                 return;
             }
             
-            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            if (worldObj.isRemote || SpellAttack.mayHarm(shootingEntity, mop.entityHit))
             {
                 this.onImpact(mop.entityHit);
             }
@@ -75,7 +75,7 @@ public class ExplosionProjectile extends EnergyBlastProjectile
     {
         if (shootingEntity instanceof EntityPlayer)
         {
-            SpellGuard.explode((EntityPlayer) shootingEntity, worldObj, this.posX, this.posY, this.posZ, 2, causesEnvDamage);
+            SpellAttack.explode((EntityPlayer) shootingEntity, worldObj, this.posX, this.posY, this.posZ, 2, causesEnvDamage);
         } else if (shootingEntity != null)
         {
             worldObj.createExplosion(this, this.posX, this.posY, this.posZ, (float) (2), causesEnvDamage && worldObj.getGameRules().getGameRuleBooleanValue("mobGriefing"));

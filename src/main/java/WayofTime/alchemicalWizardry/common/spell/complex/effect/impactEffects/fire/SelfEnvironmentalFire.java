@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
@@ -21,7 +22,7 @@ public class SelfEnvironmentalFire extends SelfSpellEffect
         int posZ = (int) Math.round(player.posZ - 0.5f);
         double price = SpellLevels.price(125, this.costUpgrades);
 
-        for (int[] at : SpellLevels.smallCube(Math.max(this.powerUpgrades, this.potencyUpgrades)))
+        for (int[] at : SpellArea.smallCube(Math.max(this.powerUpgrades, this.potencyUpgrades)))
         {
             if (!world.isAirBlock(posX + at[0], posY + at[1], posZ + at[2]))
             {

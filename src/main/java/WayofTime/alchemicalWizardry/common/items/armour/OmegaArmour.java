@@ -26,7 +26,6 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.item.Item;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
-import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.common.omega.OmegaParadigm;
 import WayofTime.alchemicalWizardry.ModItems;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;

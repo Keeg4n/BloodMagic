@@ -7,7 +7,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 
 public class FireProjectile extends EnergyBlastProjectile
 {
@@ -52,7 +52,7 @@ public class FireProjectile extends EnergyBlastProjectile
                 return;
             }
 
-            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            if (worldObj.isRemote || SpellAttack.mayHarm(shootingEntity, mop.entityHit))
             {
                 this.onImpact(mop.entityHit);
             }
@@ -64,7 +64,7 @@ public class FireProjectile extends EnergyBlastProjectile
                 {
                     for (int k = -1; k <= 1; k++)
                     {
-                        if (worldObj.isAirBlock((int) this.posX + i, (int) this.posY + j, (int) this.posZ + k) && Blocks.fire.canPlaceBlockAt(worldObj, (int) this.posX + i, (int) this.posY + j, (int) this.posZ + k) && SpellGuard.mayPlace(shootingEntity, worldObj, (int) this.posX + i, (int) this.posY + j, (int) this.posZ + k))
+                        if (worldObj.isAirBlock((int) this.posX + i, (int) this.posY + j, (int) this.posZ + k) && Blocks.fire.canPlaceBlockAt(worldObj, (int) this.posX + i, (int) this.posY + j, (int) this.posZ + k) && SpellAttack.mayPlace(shootingEntity, worldObj, (int) this.posX + i, (int) this.posY + j, (int) this.posZ + k))
                         {
                             worldObj.setBlock((int) this.posX + i, (int) this.posY + j, (int) this.posZ + k, Blocks.fire);
                         }
@@ -101,7 +101,7 @@ public class FireProjectile extends EnergyBlastProjectile
             }
         }
 
-        if (worldObj.isAirBlock((int) this.posX, (int) this.posY, (int) this.posZ) && Blocks.fire.canPlaceBlockAt(worldObj, (int) this.posX, (int) this.posY, (int) this.posZ) && SpellGuard.mayPlace(shootingEntity, worldObj, (int) this.posX, (int) this.posY, (int) this.posZ))
+        if (worldObj.isAirBlock((int) this.posX, (int) this.posY, (int) this.posZ) && Blocks.fire.canPlaceBlockAt(worldObj, (int) this.posX, (int) this.posY, (int) this.posZ) && SpellAttack.mayPlace(shootingEntity, worldObj, (int) this.posX, (int) this.posY, (int) this.posZ))
         {
             worldObj.setBlock((int) this.posX, (int) this.posY, (int) this.posZ, Blocks.fire);
         }

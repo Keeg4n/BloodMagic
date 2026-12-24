@@ -3,7 +3,7 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.f
 import WayofTime.alchemicalWizardry.api.spell.EntitySpellProjectile;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import java.util.List;
 import net.minecraft.entity.Entity;

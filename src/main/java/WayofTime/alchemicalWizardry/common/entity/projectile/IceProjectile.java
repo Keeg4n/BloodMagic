@@ -7,7 +7,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class IceProjectile extends EnergyBlastProjectile
@@ -53,7 +53,7 @@ public class IceProjectile extends EnergyBlastProjectile
                 return;
             }
 
-            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            if (worldObj.isRemote || SpellAttack.mayHarm(shootingEntity, mop.entityHit))
             {
                 this.onImpact(mop.entityHit);
             }

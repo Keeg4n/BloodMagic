@@ -1,6 +1,6 @@
 package WayofTime.alchemicalWizardry.common.entity.projectile;
 
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -51,7 +51,7 @@ public class HolyProjectile extends EnergyBlastProjectile
                 return;
             }
 
-            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            if (worldObj.isRemote || SpellAttack.mayHarm(shootingEntity, mop.entityHit))
             {
                 this.onImpact(mop.entityHit);
             }

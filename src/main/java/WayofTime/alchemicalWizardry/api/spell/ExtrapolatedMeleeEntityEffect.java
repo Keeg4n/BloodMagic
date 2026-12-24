@@ -7,7 +7,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import java.util.List;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 
 public abstract class ExtrapolatedMeleeEntityEffect implements IMeleeSpellEntityEffect
 {

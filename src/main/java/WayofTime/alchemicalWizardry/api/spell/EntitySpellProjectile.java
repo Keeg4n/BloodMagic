@@ -22,7 +22,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellCast;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 
 public class EntitySpellProjectile extends Entity implements IProjectile
 {
@@ -55,7 +56,7 @@ public class EntitySpellProjectile extends Entity implements IProjectile
     private double startY;
     private double startZ;
     private String shooterName = "";
-    private SpellGuard.Cast cast;
+    private SpellCast cast;
     private int blocksChanged = 0;
     private String payer = "";
     private boolean hitAccepted = false;
@@ -185,9 +186,9 @@ public class EntitySpellProjectile extends Entity implements IProjectile
 
         if (cast == null)
         {
-            cast = new SpellGuard.Cast(shootingEntity, blocksChanged, payer);
+            cast = new SpellCast(shootingEntity, blocksChanged, payer);
         }
-        SpellGuard.Cast last = SpellGuard.enter(cast);
+        SpellCast last = SpellGuard.enter(cast);
         try
         {
             this.performUpdateEffects();

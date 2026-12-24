@@ -278,23 +278,7 @@ public class RitualEffectCrafting extends RitualEffect
                 }
 
                 int taken = reserved.containsKey(stack) ? reserved.get(stack) : 0;
-                if (stack.stackSize <= taken || !inv.isItemValidForSlot(slot, stack) || !canExtract(inv, slot, stack))
-                {
-                    continue;
-                }
-
-                boolean fits;
-                if (recipe == null)
-                {
-                    fits = stack.isItemEqual(template) && ItemStack.areItemStackTagsEqual(stack, template);
-                } else
-                {
-                    grid.setInventorySlotContents(cell, copyOne(stack));
-                    ItemStack result = recipe.matches(grid, world) ? recipe.getCraftingResult(grid) : null;
-                    fits = result != null && result.isItemEqual(wanted) && result.stackSize == wanted.stackSize;
-                }
-
-                if (fits)
+                if (stack.stackSize > taken && inv.isItemValidForSlot(slot, stack) && canExtract(inv, slot, stack) && fits(grid, cell, template, recipe, wanted, stack, world))
                 {
                     reserved.put(stack, taken + 1);
                     return new Ingredient(inv, slot, copyOne(stack));
@@ -304,6 +288,18 @@ public class RitualEffectCrafting extends RitualEffect
 
         grid.setInventorySlotContents(cell, template);
         return null;
+    }
+
+    /** Without a recipe the item has to be the same, otherwise the recipe has to give the same result with it. */
+    private static boolean fits(InventoryCrafting grid, int cell, ItemStack template, IRecipe recipe, ItemStack wanted, ItemStack stack, World world)
+    {
+        if (recipe == null)
+        {
+            return stack.isItemEqual(template) && ItemStack.areItemStackTagsEqual(stack, template);
+        }
+        grid.setInventorySlotContents(cell, copyOne(stack));
+        ItemStack result = recipe.matches(grid, world) ? recipe.getCraftingResult(grid) : null;
+        return result != null && result.isItemEqual(wanted) && result.stackSize == wanted.stackSize;
     }
 
     private static boolean canExtract(IInventory inv, int slot, ItemStack stack)

@@ -1,8 +1,8 @@
 package WayofTime.alchemicalWizardry.common.spell.simple;
 
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 import WayofTime.alchemicalWizardry.common.entity.projectile.IceProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -83,7 +83,7 @@ public class SpellFrozenWater extends HomSpell
             {
                 for (int j = -range; j <= range; j++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY - 1, (int) par3EntityPlayer.posZ + j) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY - 1, (int) par3EntityPlayer.posZ + j))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY - 1, (int) par3EntityPlayer.posZ + j) && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY - 1, (int) par3EntityPlayer.posZ + j))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY - 1, (int) par3EntityPlayer.posZ + j, Blocks.ice);
                     }
@@ -97,7 +97,7 @@ public class SpellFrozenWater extends HomSpell
             {
                 for (int j = -range; j <= range; j++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + 3, (int) par3EntityPlayer.posZ + j) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + 3, (int) par3EntityPlayer.posZ + j))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + 3, (int) par3EntityPlayer.posZ + j) && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + 3, (int) par3EntityPlayer.posZ + j))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + 3, (int) par3EntityPlayer.posZ + j, Blocks.ice);
                     }
@@ -113,7 +113,7 @@ public class SpellFrozenWater extends HomSpell
             {
                 for (int j = 0; j < range * 2 + 1; j++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + 2) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + 2))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + 2) && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + 2))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + 2, Blocks.ice);
                     }
@@ -125,7 +125,7 @@ public class SpellFrozenWater extends HomSpell
             {
                 for (int j = 0; j < range * 2 + 1; j++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX - 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX - 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX - 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i) && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX - 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX - 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i, Blocks.ice);
                     }
@@ -137,7 +137,7 @@ public class SpellFrozenWater extends HomSpell
             {
                 for (int j = 0; j < range * 2 + 1; j++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ - 2) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ - 2))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ - 2) && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ - 2))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ - 2, Blocks.ice);
                     }
@@ -149,7 +149,7 @@ public class SpellFrozenWater extends HomSpell
             {
                 for (int j = 0; j < range * 2 + 1; j++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i) && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX + 2, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + i, Blocks.ice);
                     }
@@ -182,7 +182,7 @@ public class SpellFrozenWater extends HomSpell
                 for (int k = -radius; k <= radius; k++)
                 {
                     Block block = par2World.getBlock((int) par3EntityPlayer.posX + i - 1, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k);
-                    if ((block == Blocks.water || block == Blocks.flowing_water) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i - 1, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
+                    if ((block == Blocks.water || block == Blocks.flowing_water) && SpellAttack.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i - 1, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX + i - 1, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k, Blocks.ice);
                     }

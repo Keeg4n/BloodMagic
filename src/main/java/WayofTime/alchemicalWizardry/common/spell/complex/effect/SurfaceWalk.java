@@ -29,21 +29,30 @@ public final class SurfaceWalk
 
         if (cloak != null && stand(player, Material.water) && !player.worldObj.isRemote)
         {
-            if (player.ticksExisted % 5 == 0)
-            {
-                player.addPotionEffect(new PotionEffect(Potion.moveSpeed.id, 15, Math.min(3, cloak.getAmplifier()), true));
-            }
-            if (player.ticksExisted % 2 == 0)
-            {
-                SpellHelper.showParticles(player.worldObj, "blockcrack_79_0", player.posX, player.boundingBox.minY + 0.05, player.posZ, 6, 0.3, 0.02);
-                SpellHelper.showParticles(player.worldObj, "snowshovel", player.posX, player.boundingBox.minY + 0.05, player.posZ, 2, 0.3, 0.01);
-            }
+            runOnIce(player, cloak.getAmplifier());
         }
-
         if (heat != null && heat.getAmplifier() == LAVA_LEVEL && stand(player, Material.lava) && !player.worldObj.isRemote && player.ticksExisted % 4 == 0)
         {
-            SpellHelper.showParticles(player.worldObj, "flame", player.posX, player.boundingBox.minY + 0.05, player.posZ, 3, 0.3, 0.01);
+            showAtFeet(player, "flame", 3, 0.01);
         }
+    }
+
+    private static void runOnIce(EntityPlayer player, int level)
+    {
+        if (player.ticksExisted % 5 == 0)
+        {
+            player.addPotionEffect(new PotionEffect(Potion.moveSpeed.id, 15, Math.min(3, level), true));
+        }
+        if (player.ticksExisted % 2 == 0)
+        {
+            showAtFeet(player, "blockcrack_79_0", 6, 0.02);
+            showAtFeet(player, "snowshovel", 2, 0.01);
+        }
+    }
+
+    private static void showAtFeet(EntityPlayer player, String particle, int count, double speed)
+    {
+        SpellHelper.showParticles(player.worldObj, particle, player.posX, player.boundingBox.minY + 0.05, player.posZ, count, 0.3, speed);
     }
 
     /** Keeps the player on the surface of this liquid. Sneaking lets them sink, jumping works as on the ground. */
@@ -54,41 +63,47 @@ public final class SurfaceWalk
             return false;
         }
 
-        World world = player.worldObj;
         double feet = player.boundingBox.minY;
-        int x = MathHelper.floor_double(player.posX);
-        int z = MathHelper.floor_double(player.posZ);
-        int top = MathHelper.floor_double(feet + 0.3);
-
-        if (world.isRemote)
+        if (!player.worldObj.isRemote)
         {
-            if (player.motionY > 0)
+            int top = MathHelper.floor_double(feet + 0.3);
+            if (feet - top > 0.6 || !isSurface(player, top, liquid))
             {
                 return false;
             }
-            //The surface may be several blocks below, a falling player passes more than one in a tick
-            int lowest = MathHelper.floor_double(feet + player.motionY);
-            while (top > lowest && world.isAirBlock(x, top - 1, z))
-            {
-                top--;
-            }
-            if (feet + player.motionY > top)
+        } else
+        {
+            int top = findLanding(player, feet);
+            if (player.motionY > 0 || feet + player.motionY > top || !isSurface(player, top, liquid))
             {
                 return false;
             }
-        }
-
-        if (world.getBlock(x, top - 1, z).getMaterial() != liquid || world.getBlock(x, top, z).getMaterial().isLiquid() || !world.isRemote && feet - top > 0.6)
-        {
-            return false;
-        }
-
-        if (world.isRemote)
-        {
             player.motionY = top - feet;
             player.onGround = true;
         }
         player.fallDistance = 0;
         return true;
+    }
+
+    /** The first level under the feet that is not air. A falling player passes more than one block in a tick. */
+    private static int findLanding(EntityPlayer player, double feet)
+    {
+        int x = MathHelper.floor_double(player.posX);
+        int z = MathHelper.floor_double(player.posZ);
+        int top = MathHelper.floor_double(feet + 0.3);
+        int lowest = MathHelper.floor_double(feet + player.motionY);
+        while (top > lowest && player.worldObj.isAirBlock(x, top - 1, z))
+        {
+            top--;
+        }
+        return top;
+    }
+
+    private static boolean isSurface(EntityPlayer player, int top, Material liquid)
+    {
+        World world = player.worldObj;
+        int x = MathHelper.floor_double(player.posX);
+        int z = MathHelper.floor_double(player.posZ);
+        return world.getBlock(x, top - 1, z).getMaterial() == liquid && !world.getBlock(x, top, z).getMaterial().isLiquid();
     }
 }

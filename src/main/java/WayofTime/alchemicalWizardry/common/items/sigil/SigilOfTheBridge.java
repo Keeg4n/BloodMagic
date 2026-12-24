@@ -186,23 +186,9 @@ public class SigilOfTheBridge extends EnergyItems implements ArmourUpgrade, ISig
                         continue;
                     }
 
-                    if (world.getBlock(ix, posY, iz) == ModBlocks.spectralBlock)
+                    if (placeOrProlong(world, player, ix, posY, iz) && world.rand.nextInt(2) == 0)
                     {
-                        TileEntity tile = world.getTileEntity(ix, posY, iz);
-                        //The bridge of another player goes away in its own time
-                        if (tile instanceof TESpectralBlock && player.getCommandSenderName().equals(((TESpectralBlock) tile).getOwner()))
-                        {
-                            ((TESpectralBlock) tile).setDuration(100);
-                        }
-                    } else if (world.isAirBlock(ix, posY, iz) && ClaimQuestions.BRIDGE.mayTouch(player, world, ix, posY, iz) && TESpectralBlock.createSpectralBlockAtLocation(world, ix, posY, iz, 100))
-                    {
-                        TileEntity tile = world.getTileEntity(ix, posY, iz);
-                        ((TESpectralBlock) tile).setOwner(player.getCommandSenderName());
-
-                        if (world.rand.nextInt(2) == 0)
-                        {
-                            cost++;
-                        }
+                        cost++;
                     }
                 }
             }
@@ -212,6 +198,30 @@ public class SigilOfTheBridge extends EnergyItems implements ArmourUpgrade, ISig
     }
 
     /** Nobody may be walled in: a block in the cell of a head suffocates. Others get some room, the server sees them a bit behind. */
+    /** @return true if a new block of the bridge was placed */
+    private static boolean placeOrProlong(World world, EntityPlayer player, int x, int y, int z)
+    {
+        String name = player.getCommandSenderName();
+
+        if (world.getBlock(x, y, z) == ModBlocks.spectralBlock)
+        {
+            TileEntity tile = world.getTileEntity(x, y, z);
+            //The bridge of another player goes away in its own time
+            if (tile instanceof TESpectralBlock && name.equals(((TESpectralBlock) tile).getOwner()))
+            {
+                ((TESpectralBlock) tile).setDuration(100);
+            }
+            return false;
+        }
+
+        if (!world.isAirBlock(x, y, z) || !ClaimQuestions.BRIDGE.mayTouch(player, world, x, y, z) || !TESpectralBlock.createSpectralBlockAtLocation(world, x, y, z, 100))
+        {
+            return false;
+        }
+        ((TESpectralBlock) world.getTileEntity(x, y, z)).setOwner(name);
+        return true;
+    }
+
     private static boolean isOccupied(List<EntityLivingBase> entities, EntityPlayer holder, int x, int y, int z)
     {
         for (EntityLivingBase entity : entities)

@@ -1,7 +1,9 @@
 package WayofTime.alchemicalWizardry.common.items;
 
+import net.minecraft.util.ChatComponentTranslation;
+import WayofTime.alchemicalWizardry.api.spell.SpellSettings;
+import WayofTime.alchemicalWizardry.api.protection.Cooldown;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpellParadigmBlock;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -70,7 +72,7 @@ public class ItemComplexSpellCrystal extends EnergyItems
 
                 if (tileEntity instanceof TESpellParadigmBlock)
                 {
-                    if (!SpellGuard.startCooldown(par3EntityPlayer))
+                    if (!isReady(par3EntityPlayer))
                     {
                         return par1ItemStack;
                     }
@@ -102,5 +104,16 @@ public class ItemComplexSpellCrystal extends EnergyItems
         }
 
         return itemStack.getTagCompound().getInteger("dimensionId");
+    }
+
+    /** Starts the common cooldown. Only a long wait is told, holding the button would fill the chat otherwise. */
+    private static boolean isReady(EntityPlayer player)
+    {
+        int left = Cooldown.SPELL.left(player);
+        if (left > SpellSettings.cooldownTicks)
+        {
+            player.addChatMessage(new ChatComponentTranslation("message.complexspell.wait", (left + 19) / 20));
+        }
+        return Cooldown.SPELL.tryStart(player, SpellSettings.cooldownTicks);
     }
 }

@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.harvest;
 
+import WayofTime.alchemicalWizardry.api.harvest.ClaimedHarvestHandler;
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;

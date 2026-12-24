@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.OnBreakBlockEffect;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -23,7 +24,7 @@ public class ToolEnvironmentalFire extends OnBreakBlockEffect
         int radius = this.powerUpgrades;
         float chance = 0.35f + 0.15f * this.potencyUpgrades;
 
-        for (int[] at : SpellGuard.nearestFirst(radius, -radius, radius))
+        for (int[] at : SpellArea.nearestFirst(radius, -radius, radius))
         {
             int i = at[0];
             int j = at[1];

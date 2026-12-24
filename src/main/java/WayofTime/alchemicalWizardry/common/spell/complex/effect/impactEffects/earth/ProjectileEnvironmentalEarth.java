@@ -1,10 +1,11 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.EntitySpellProjectile;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileUpdateEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigm;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import java.util.ArrayList;
 import java.util.List;
@@ -100,7 +101,7 @@ public class ProjectileEnvironmentalEarth extends ProjectileUpdateEffect
         }
 
         //Two sides of the layer: a is the width, b is the height
-        for (int[] at : SpellGuard.nearestFirst(left, right, bottom, bottom + height - 1, 0, 0))
+        for (int[] at : SpellArea.nearestFirst(left, right, bottom, bottom + height - 1, 0, 0))
         {
             int a = at[0];
             int b = at[1];

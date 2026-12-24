@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.common.tileEntity;
 
+import WayofTime.alchemicalWizardry.api.protection.SpellCast;
+import WayofTime.alchemicalWizardry.api.protection.Cooldown;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.inventory.IInventory;
@@ -15,7 +17,7 @@ import WayofTime.alchemicalWizardry.api.spell.SpellParadigmProjectile;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmSelf;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmTool;
 import WayofTime.alchemicalWizardry.api.tile.ISpellParadigmTile;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 
 public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigmTile
 {
@@ -60,8 +62,8 @@ public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigm
 
         parad.setFilter(this.getFilter());
 
-        SpellGuard.Cast cast = new SpellGuard.Cast(entity, 0, SoulNetworkHandler.getOwnerName(spellCasterStack));
-        SpellGuard.Cast last = SpellGuard.enter(cast);
+        SpellCast cast = new SpellCast(entity, 0, SoulNetworkHandler.getOwnerName(spellCasterStack));
+        SpellCast last = SpellGuard.enter(cast);
         try
         {
             parad.castSpell(world, entity, spellCasterStack);
@@ -71,7 +73,7 @@ public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigm
         }
         if (cast.isPaid())
         {
-            SpellGuard.extendCooldown(entity, parad.getCooldown());
+            Cooldown.SPELL.start(entity, parad.getCooldown());
         }
     }
 

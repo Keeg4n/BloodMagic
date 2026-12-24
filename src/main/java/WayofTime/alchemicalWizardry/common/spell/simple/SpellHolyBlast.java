@@ -1,8 +1,9 @@
 package WayofTime.alchemicalWizardry.common.spell.simple;
 
+import WayofTime.alchemicalWizardry.api.protection.SpellAttack;
 import WayofTime.alchemicalWizardry.common.entity.projectile.HolyProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -98,7 +99,7 @@ public class SpellHolyBlast extends HomSpell
             entityLiving.attackEntityFrom(DamageSource.causePlayerDamage(par3EntityPlayer), 5 * i);
         }
 
-        SpellGuard.explode(par3EntityPlayer, par2World, xCoord, yCoord, zCoord, 1, false);
+        SpellAttack.explode(par3EntityPlayer, par2World, xCoord, yCoord, zCoord, 1, false);
 
         for (int i = 0; i < 5; i++)
         {
@@ -176,7 +177,7 @@ public class SpellHolyBlast extends HomSpell
             entityLiving.attackEntityFrom(DamageSource.causePlayerDamage(par3EntityPlayer), 5 * i);
         }
 
-        SpellGuard.explode(par3EntityPlayer, par2World, par3EntityPlayer.posX, par3EntityPlayer.posY, par3EntityPlayer.posZ, 2, false);
+        SpellAttack.explode(par3EntityPlayer, par2World, par3EntityPlayer.posX, par3EntityPlayer.posY, par3EntityPlayer.posZ, 2, false);
         double xCoord = par3EntityPlayer.posX;
         double yCoord = par3EntityPlayer.posY;
         double zCoord = par3EntityPlayer.posZ;

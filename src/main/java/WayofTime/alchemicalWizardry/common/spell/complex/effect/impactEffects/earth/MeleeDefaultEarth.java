@@ -1,8 +1,8 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellCenteredWorldEffect;
-import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityFallingBlock;
@@ -32,7 +32,7 @@ public class MeleeDefaultEarth extends MeleeSpellCenteredWorldEffect
             }
         }
 
-        for (int[] at : SpellLevels.bigCube(this.potencyUpgrades))
+        for (int[] at : SpellArea.bigCube(this.potencyUpgrades))
         {
             int x = posX + at[0];
             int y = posY + at[1];

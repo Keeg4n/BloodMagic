@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
@@ -24,7 +25,7 @@ public class ProjectileDefensiveFire extends ProjectileImpactEffect
     public void onTileImpact(World world, MovingObjectPosition mop)
     {
         double price = SpellLevels.price(125, this.costUpgrades);
-        for (int[] at : SpellLevels.bigCube(this.powerUpgrades))
+        for (int[] at : SpellArea.bigCube(this.powerUpgrades))
         {
             if (!world.isAirBlock(mop.blockX + at[0], mop.blockY + at[1], mop.blockZ + at[2]))
             {

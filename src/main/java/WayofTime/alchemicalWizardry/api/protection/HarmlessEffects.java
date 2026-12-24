@@ -1,4 +1,4 @@
-package WayofTime.alchemicalWizardry.common.protection;
+package WayofTime.alchemicalWizardry.api.protection;
 
 import java.util.List;
 
@@ -26,7 +26,10 @@ public final class HarmlessEffects
     /** Only the flash and the thunder. */
     public static void lightning(World world, double x, double y, double z)
     {
-        if (world.isRemote) return;
+        if (world.isRemote)
+        {
+            return;
+        }
         // the bolt lights fires in its constructor, above the world there is nothing to burn
         EntityLightningBolt bolt = new EntityLightningBolt(world, x, 1000, z);
         bolt.setPosition(x, y, z);
@@ -40,13 +43,18 @@ public final class HarmlessEffects
      * @param owner  answers for the explosion, null - no player is hurt
      * @param source the entity that exploded, it is not hurt; null - the owner is the source of the damage
      */
-    public static void explosion(World world, EntityPlayer owner, Entity source, double x, double y, double z, float size) {
+    public static void explosion(World world, EntityPlayer owner, Entity source, double x, double y, double z, float size)
+    {
         explosion(world, owner, source, x, y, z, size, Integer.MAX_VALUE);
     }
 
     /** @param playerDamage players get no more than this */
-    public static void explosion(World world, EntityPlayer owner, Entity source, double x, double y, double z, float size, int playerDamage) {
-        if (world.isRemote) return;
+    public static void explosion(World world, EntityPlayer owner, Entity source, double x, double y, double z, float size, int playerDamage)
+    {
+        if (world.isRemote)
+        {
+            return;
+        }
         world.playSoundEffect(x, y, z, "random.explode", 4.0F, (1.0F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.2F) * 0.7F);
         ((WorldServer) world).func_147487_a(size >= 2 ? "hugeexplosion" : "largeexplode", x, y, z, 1, 0, 0, 0, 0);
 
@@ -57,7 +65,10 @@ public final class HarmlessEffects
         for (Entity entity : list)
         {
             double distance = entity.getDistance(x, y, z) / range;
-            if (entity == source || distance > 1 || !ClaimGuard.canHarm(owner, entity)) continue;
+            if (entity == source || distance > 1 || !ClaimGuard.canHarm(owner, entity))
+            {
+                continue;
+            }
 
             Vec3 push = Vec3.createVectorHelper(entity.posX - x, entity.posY + entity.getEyeHeight() - y, entity.posZ - z).normalize();
             double force = (1 - distance) * world.getBlockDensity(centre, entity.boundingBox);
