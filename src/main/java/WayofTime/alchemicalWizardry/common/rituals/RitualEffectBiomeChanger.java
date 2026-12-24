@@ -8,7 +8,6 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEPlinth;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -19,8 +18,6 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -63,14 +60,7 @@ public class RitualEffectBiomeChanger extends RitualEffect
 
         if (currentEssence < this.getCostPerRefresh())
         {
-            EntityPlayer entityOwner = SpellHelper.getPlayerForUsername(owner);
-
-            if (entityOwner == null)
-            {
-                return;
-            }
-
-            entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
+            SoulNetworkHandler.causeNauseaToPlayer(owner);
         } else
         {
             boolean[][] boolList = new boolean[range * 2 + 1][range * 2 + 1];
@@ -268,9 +258,9 @@ public class RitualEffectBiomeChanger extends RitualEffect
                 if (Math.abs(rainfall - humidity) < acceptableRange && Math.abs(temperature - temp) < acceptableRange)
                 {
                     biomeID = biome.biomeID;
+                    hasMatch = true;
                     if (biomeSkip == 0)
                     {
-                        hasMatch = true;
                         break;
                     } else
                     {
@@ -280,7 +270,7 @@ public class RitualEffectBiomeChanger extends RitualEffect
             }
             
             // Default to Plains if nothing fits or too much biome skip is used, the offerings stay then
-            if (hasMatch)
+            if (hasMatch && biomeSkip == 0)
             {
                 for (Int3 pos : usedPlinths)
                 {

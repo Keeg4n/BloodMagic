@@ -13,7 +13,6 @@ import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.items.armour.BoundArmour;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
@@ -66,10 +65,10 @@ public class RitualEffectUnbinding extends RitualEffect
                 {
                     if (itemStack.getItem() instanceof IBindable && !EnergyItems.getOwnerName(itemStack).equals(""))
                     {
-                        world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z - 5));
-                        world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z + 5));
-                        world.addWeatherEffect(new EntityLightningBolt(world, x - 5, y + 1, z));
-                        world.addWeatherEffect(new EntityLightningBolt(world, x + 5, y + 1, z));
+                        RitualAccess.showLightning(world, x, y + 1, z - 5);
+                        RitualAccess.showLightning(world, x, y + 1, z + 5);
+                        RitualAccess.showLightning(world, x - 5, y + 1, z);
+                        RitualAccess.showLightning(world, x + 5, y + 1, z);
 
                         EnergyItems.setItemOwner(itemStack, "");
                         this.canDrainReagent(ritualStone, ReagentRegistry.sanctusReagent, sanctusDrain, true);
@@ -170,10 +169,10 @@ public class RitualEffectUnbinding extends RitualEffect
 
     private void doLightning(World world, int x, int y, int z)
     {
-        world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z - 5));
-        world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z + 5));
-        world.addWeatherEffect(new EntityLightningBolt(world, x - 5, y + 1, z));
-        world.addWeatherEffect(new EntityLightningBolt(world, x + 5, y + 1, z));
+        RitualAccess.showLightning(world, x, y + 1, z - 5);
+        RitualAccess.showLightning(world, x, y + 1, z + 5);
+        RitualAccess.showLightning(world, x - 5, y + 1, z);
+        RitualAccess.showLightning(world, x + 5, y + 1, z);
     }
 
     @Override

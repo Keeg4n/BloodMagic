@@ -7,7 +7,6 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 
@@ -35,10 +34,10 @@ public class RitualEffectFeatheredEarth extends RitualEffect //Nullifies all fal
 
         if (ritualStone.getCooldown() > 0)
         {
-            world.addWeatherEffect(new EntityLightningBolt(world, x + 4, y + 5, z + 4));
-            world.addWeatherEffect(new EntityLightningBolt(world, x + 4, y + 5, z - 4));
-            world.addWeatherEffect(new EntityLightningBolt(world, x - 4, y + 5, z - 4));
-            world.addWeatherEffect(new EntityLightningBolt(world, x - 4, y + 5, z + 4));
+            RitualAccess.showLightning(world, x + 4, y + 5, z + 4);
+            RitualAccess.showLightning(world, x + 4, y + 5, z - 4);
+            RitualAccess.showLightning(world, x - 4, y + 5, z - 4);
+            RitualAccess.showLightning(world, x - 4, y + 5, z + 4);
             ritualStone.setCooldown(0);
         }
 
@@ -70,7 +69,7 @@ public class RitualEffectFeatheredEarth extends RitualEffect //Nullifies all fal
 
             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh() * entityCount);
 
-            if (flag && world.getWorldTime() % costCooldown == 0)
+            if (flag && world.getTotalWorldTime() % costCooldown == 0)
             {
                 if (hasTerrae)
                 {

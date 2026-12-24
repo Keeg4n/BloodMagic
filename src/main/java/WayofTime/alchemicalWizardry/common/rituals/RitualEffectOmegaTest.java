@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
@@ -46,7 +45,7 @@ public class RitualEffectOmegaTest extends RitualEffect
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
-        if (world.getWorldTime() % 200 != 0)
+        if (world.getTotalWorldTime() % 200 != 0)
         {
             return;
         }
@@ -151,7 +150,7 @@ public class RitualEffectOmegaTest extends RitualEffect
     		    			{
         		    			drainLeft -= drained.amount;
         		    			world.markBlockForUpdate(x + jarLoc.xCoord, y + jarLoc.yCoord, z + jarLoc.zCoord);
-        		    			world.addWeatherEffect(new EntityLightningBolt(world, x + jarLoc.xCoord, y + jarLoc.yCoord, z + jarLoc.zCoord));
+        		    			RitualAccess.showLightning(world, x + jarLoc.xCoord, y + jarLoc.yCoord, z + jarLoc.zCoord);
     		    			}
     		    		}
     				}

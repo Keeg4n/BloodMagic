@@ -7,12 +7,8 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 
@@ -35,14 +31,7 @@ public class RitualEffectBinding extends RitualEffect
 
         if (currentEssence < this.getCostPerRefresh())
         {
-            EntityPlayer entityOwner = SpellHelper.getPlayerForUsername(owner);
-
-            if (entityOwner == null)
-            {
-                return;
-            }
-
-            entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
+            SoulNetworkHandler.causeNauseaToPlayer(owner);
         } else
         {
             if (ritualStone.getVar1() == 0)
@@ -68,7 +57,7 @@ public class RitualEffectBinding extends RitualEffect
                     {
                         ritualStone.setVar1(BindingRegistry.getIndexForItem(itemStack) + 1);
                         SpellHelper.takeItems(item, 1);
-                        world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z));
+                        RitualAccess.showLightning(world, x, y + 1, z);
                         ritualStone.setCooldown(ritualStone.getCooldown() - 1);
                         break;
                     }
@@ -91,35 +80,35 @@ public class RitualEffectBinding extends RitualEffect
                     switch (lightningPoint)
                     {
                         case 0:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x + 4, y + 3, z));
+                            RitualAccess.showLightning(world, x + 4, y + 3, z);
                             break;
 
                         case 1:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x - 4, y + 3, z));
+                            RitualAccess.showLightning(world, x - 4, y + 3, z);
                             break;
 
                         case 2:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x, y + 3, z + 4));
+                            RitualAccess.showLightning(world, x, y + 3, z + 4);
                             break;
 
                         case 3:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x, y + 3, z - 4));
+                            RitualAccess.showLightning(world, x, y + 3, z - 4);
                             break;
 
                         case 4:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x + 3, y + 3, z + 3));
+                            RitualAccess.showLightning(world, x + 3, y + 3, z + 3);
                             break;
 
                         case 5:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x - 3, y + 3, z + 3));
+                            RitualAccess.showLightning(world, x - 3, y + 3, z + 3);
                             break;
 
                         case 6:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x + 3, y + 3, z - 3));
+                            RitualAccess.showLightning(world, x + 3, y + 3, z - 3);
                             break;
 
                         case 7:
-                            world.addWeatherEffect(new EntityLightningBolt(world, x - 3, y + 3, z - 3));
+                            RitualAccess.showLightning(world, x - 3, y + 3, z - 3);
                             break;
                     }
                 }
