@@ -168,6 +168,11 @@ public class SpellFrozenWater extends HomSpell
             return par1ItemStack;
         }
 
+        if (!par3EntityPlayer.capabilities.isCreativeMode)
+        {
+            EnergyItems.syphonAndDamageWhileInContainer(par1ItemStack, par3EntityPlayer, this.getEnvironmentalEnergy());
+        }
+
         int radius = 3;
 
         for (int i = -radius; i <= radius; i++)

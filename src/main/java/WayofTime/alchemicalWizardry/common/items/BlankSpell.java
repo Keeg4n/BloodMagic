@@ -9,6 +9,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
@@ -73,10 +74,13 @@ public class BlankSpell extends EnergyItems
 
                     if (homHeart.canCastSpell(par1ItemStack, par2World, par3EntityPlayer))
                     {
-                    	if(EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, homHeart.getCostForSpell()))
-                    	{
-                            EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, homHeart.castSpell(par1ItemStack, par2World, par3EntityPlayer));
-                    	}
+                        //The spell charges for itself
+                        if (!par3EntityPlayer.capabilities.isCreativeMode && !EnergyItems.canSyphonInContainer(par1ItemStack, homHeart.getCostForSpell()))
+                        {
+                            par3EntityPlayer.addChatMessage(new ChatComponentTranslation("message.complexspell.nolp", homHeart.getCostForSpell()));
+                            return par1ItemStack;
+                        }
+                        homHeart.castSpell(par1ItemStack, par2World, par3EntityPlayer);
                     } else
                     {
                         return par1ItemStack;
