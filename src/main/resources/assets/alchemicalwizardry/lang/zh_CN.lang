@@ -445,6 +445,7 @@ message.destinationclearer.cleared=目标列表已清除.
 message.divinationsigil.amount=数额:
 message.divinationsigil.currentessence=目前的生命本质:
 message.divinationsigil.reagent=炼金试剂:
+message.masterstone.foreigncrystal=This crystal is bound to %s
 message.masterstone.crystalvibrates=你的水晶弱弱的振动着.
 message.masterstone.energyflows=一股能量流经这个仪式!
 message.masterstone.nothinghappened=似乎什么都没发生...

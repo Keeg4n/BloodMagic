@@ -437,6 +437,7 @@ message.destinationclearer.cleared=Список назначения очище�
 message.divinationsigil.amount=Количество:
 message.divinationsigil.currentessence=Текущая эссенция:
 message.divinationsigil.reagent=Реагент:
+message.masterstone.foreigncrystal=Этот кристалл привязан к игроку %s
 message.masterstone.crystalvibrates=Ваш кристалл жалобно вибрирует.
 message.masterstone.energyflows=Порыв потоков энергии проходит через ритуал!
 message.masterstone.nothinghappened=Ничего не происходит...

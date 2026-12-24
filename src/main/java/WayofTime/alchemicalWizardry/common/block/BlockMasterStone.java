@@ -81,6 +81,10 @@ public class BlockMasterStone extends BlockContainer
         }
 
         ActivationCrystal acItem = (ActivationCrystal) item;
+        if (!world.isRemote && !acItem.claimFor(playerItem, player))
+        {
+            return true;
+        }
 //        tileEntity.setOwner(acItem.getOwnerName(playerItem));
         tileEntity.activateRitual(world, acItem.getCrystalLevel(playerItem), playerItem, player, acItem.getOwnerName(playerItem));
         world.markBlockForUpdate(x, y, z);

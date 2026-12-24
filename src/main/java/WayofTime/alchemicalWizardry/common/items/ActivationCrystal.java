@@ -14,6 +14,9 @@ import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraftforge.common.util.FakePlayer;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import org.lwjgl.input.Keyboard;
 
 import java.util.List;
@@ -104,6 +107,26 @@ public class ActivationCrystal extends EnergyItems
     {
         EnergyItems.checkAndSetItemOwner(par1ItemStack, par3EntityPlayer);
         return par1ItemStack;
+    }
+
+    /**
+     * The crystal has to be the player's own before it wakes a ritual, the ritual drains the owner's network from then on. A crystal without
+     * an owner is bound on the spot.
+     */
+    public boolean claimFor(ItemStack stack, EntityPlayer player)
+    {
+        if (player instanceof FakePlayer || !SoulNetworkHandler.checkAndSetItemPlayer(stack, player))
+        {
+            return false;
+        }
+
+        String owner = SoulNetworkHandler.getOwnerName(stack);
+        if (!owner.equals(SoulNetworkHandler.getUsername(player)))
+        {
+            player.addChatMessage(new ChatComponentTranslation("message.masterstone.foreigncrystal", owner));
+            return false;
+        }
+        return true;
     }
 
     public int getCrystalLevel(ItemStack itemStack)
