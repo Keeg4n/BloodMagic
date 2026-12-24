@@ -50,7 +50,7 @@ public class SubCommandBind extends SubCommandBase {
                 if (isBoolean(args[0])) {
                     bind = Boolean.parseBoolean(args[0]);
 
-                    if (args.length > 2)
+                    if (args.length > 1)
                         playerName = args[1];
                 } else {
                     playerName = args[0];

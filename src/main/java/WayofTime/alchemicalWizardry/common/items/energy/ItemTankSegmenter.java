@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.items.energy;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.*;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IReagentManipulator;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -140,7 +141,7 @@ public class ItemTankSegmenter extends Item implements IReagentManipulator
                 int y = movingobjectposition.blockY;
                 int z = movingobjectposition.blockZ;
                 TileEntity tile = world.getTileEntity(x, y, z);
-                if (!(tile instanceof ISegmentedReagentHandler))
+                if (!(tile instanceof ISegmentedReagentHandler) || !ClaimGuard.canTouch(player, world, x, y, z))
                 {
                     return itemStack;
                 }

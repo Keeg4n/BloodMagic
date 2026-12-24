@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.items.energy;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IReagentManipulator;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEReagentConduit;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -63,7 +64,7 @@ public class ItemDestinationClearer extends Item implements IReagentManipulator
 
                 TileEntity tile = world.getTileEntity(x, y, z);
 
-                if (!(tile instanceof TEReagentConduit))
+                if (!(tile instanceof TEReagentConduit) || !ClaimGuard.canTouch(player, world, x, y, z))
                 {
                     return itemStack;
                 }

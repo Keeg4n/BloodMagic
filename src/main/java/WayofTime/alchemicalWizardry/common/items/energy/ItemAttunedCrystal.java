@@ -5,6 +5,7 @@ import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.*;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IReagentManipulator;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEReagentConduit;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -163,7 +164,7 @@ public class ItemAttunedCrystal extends Item implements IReagentManipulator
 
                 TileEntity tile = world.getTileEntity(x, y, z);
 
-                if (!(tile instanceof IReagentHandler))
+                if (!(tile instanceof IReagentHandler) || !ClaimGuard.canTouch(player, world, x, y, z))
                 {
                     return itemStack;
                 }

@@ -91,6 +91,12 @@ public class SacrificialDagger extends Item
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player)
     {
+        //A dead player on the respawn screen has no blood left to give
+        if (!world.isRemote && (player.getHealth() <= 0 || player.isDead))
+        {
+            return stack;
+        }
+
     	if (this.canUseForSacrifice(stack))
         {
             player.setItemInUse(stack, this.getMaxItemUseDuration(stack));

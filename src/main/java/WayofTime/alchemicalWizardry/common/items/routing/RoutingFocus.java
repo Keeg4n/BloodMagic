@@ -17,6 +17,7 @@ import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.RoutingFocusLogic;
 import WayofTime.alchemicalWizardry.api.RoutingFocusPosAndFacing;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class RoutingFocus extends Item
 {
@@ -104,7 +105,7 @@ public class RoutingFocus extends Item
 		}
 		
 		TileEntity tile = world.getTileEntity(x, y, z);
-		if(tile instanceof IInventory)
+		if(tile instanceof IInventory && ClaimGuard.canTouch(player, world, x, y, z))
 		{
 			if(player.isSneaking())
 			{

@@ -2,7 +2,6 @@ package WayofTime.alchemicalWizardry.common.block;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModItems;
-import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.common.ArmourComponent;
 import WayofTime.alchemicalWizardry.common.items.armour.BoundArmour;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
@@ -16,7 +15,6 @@ import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -141,12 +139,18 @@ public class ArmourForge extends Block
 
                 if (itemStack != null)
                 {
-                    Item item = itemStack.getItem();
+                    ItemStack upgrade = itemStack.copy();
+                    upgrade.stackSize = 1;
 
-                    if (item instanceof ArmourUpgrade)
+                    if (((BoundArmour) armourPiece.getItem()).hasAddedToInventory(armourPiece, upgrade))
                     {
-                        ((BoundArmour) armourPiece.getItem()).hasAddedToInventory(armourPiece, itemStack.copy());
-                        ((TESocket) tileEntity).setInventorySlotContents(0, null);
+                        itemStack.stackSize--;
+                    }
+
+                    //What the armour does not take is given back
+                    if (itemStack.stackSize > 0)
+                    {
+                        world.spawnEntityInWorld(new EntityItem(world, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, itemStack));
                     }
                 }
             }

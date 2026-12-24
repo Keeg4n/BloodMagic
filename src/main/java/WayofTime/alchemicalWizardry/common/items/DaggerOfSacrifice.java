@@ -25,6 +25,7 @@ import WayofTime.alchemicalWizardry.common.IDemon;
 import WayofTime.alchemicalWizardry.common.demonVillage.demonHoard.demon.IHoardDemon;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.api.tile.IBloodAltar;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 import com.google.common.collect.Multimap;
 
@@ -73,6 +74,15 @@ public class DaggerOfSacrifice extends EnergyItems
         if (par2EntityLivingBase.isDead || par2EntityLivingBase.getHealth() < 0.5f)
         {
             return false;
+        }
+
+        if (par3EntityLivingBase instanceof EntityPlayer)
+        {
+            EntityPlayer owner = ClaimGuard.playerOf(par2EntityLivingBase);
+            if (owner != null && owner != par3EntityLivingBase || !ClaimGuard.canHarm((EntityPlayer) par3EntityLivingBase, par2EntityLivingBase))
+            {
+                return false;
+            }
         }
 
         if(par2EntityLivingBase instanceof IDemon)
