@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.items.ItemSpellMultiTool;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.DigAreaEffect;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -70,15 +71,9 @@ public class ToolEnvironmentalEarth extends DigAreaEffect
             default:
         }
 
-        for (int xPos = x - negX; xPos <= x + posX; xPos++)
+        for (int[] at : SpellGuard.nearestFirst(-negX, posX, -negY, posY, -negZ, posZ))
         {
-            for (int yPos = y - negY; yPos <= y + posY; yPos++)
-            {
-                for (int zPos = z - negZ; zPos <= z + posZ; zPos++)
-                {
-                    this.breakBlock(container, world, player, blockHardness, xPos, yPos, zPos, itemTool);
-                }
-            }
+            this.breakBlock(container, world, player, blockHardness, x + at[0], y + at[1], z + at[2], itemTool);
         }
 
         return 0;

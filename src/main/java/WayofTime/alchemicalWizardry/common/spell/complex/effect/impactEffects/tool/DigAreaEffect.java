@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.t
 import WayofTime.alchemicalWizardry.api.items.ItemSpellMultiTool;
 import WayofTime.alchemicalWizardry.api.spell.IDigAreaEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmTool;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -56,6 +57,11 @@ public class DigAreaEffect implements IDigAreaEffect
     {
         int hlvl = -1;
         Block localBlock = world.getBlock(x, y, z);
+        if (localBlock.isAir(world, x, y, z) || SpellHelper.isBlockFluid(localBlock))
+        {
+            return;
+        }
+
         int localMeta = world.getBlockMetadata(x, y, z);
         String toolClass = localBlock.getHarvestTool(localMeta);
         if (toolClass != null && itemTool.getHarvestLevel(container, toolClass) != -1)
@@ -88,7 +94,7 @@ public class DigAreaEffect implements IDigAreaEffect
 
                     if (!player.capabilities.isCreativeMode)
                     {
-                        if (isEffective)
+                        if (isEffective && SpellGuard.mayChange(world, x, y, z))
                         {
                             if (localBlock.removedByPlayer(world, player, x, y, z))
                             {
@@ -113,7 +119,7 @@ public class DigAreaEffect implements IDigAreaEffect
                         {
                         }
 
-                    } else
+                    } else if (SpellGuard.mayChange(world, x, y, z))
                     {
                         world.setBlockToAir(x, y, z);
                         world.func_147479_m(x, y, z);

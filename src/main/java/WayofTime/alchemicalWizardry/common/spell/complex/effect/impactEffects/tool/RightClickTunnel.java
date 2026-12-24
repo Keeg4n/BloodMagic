@@ -10,6 +10,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RightClickTunnel extends RightClickEffect
@@ -151,7 +152,10 @@ public class RightClickTunnel extends RightClickEffect
 
     public void destroyMunadeAt(World world, int x, int y, int z)
     {
-        world.setBlockToAir(x, y, z);
+        if (SpellGuard.mayChange(world, x, y, z))
+        {
+            world.setBlockToAir(x, y, z);
+        }
     }
 
     public void travelVector(Vec3 vector, World world, double x, double y, double z)

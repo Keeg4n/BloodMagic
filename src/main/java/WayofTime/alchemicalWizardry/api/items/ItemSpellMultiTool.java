@@ -24,10 +24,11 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
-import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.api.spell.SpellEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmTool;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class ItemSpellMultiTool extends Item
 {
@@ -59,7 +60,9 @@ public class ItemSpellMultiTool extends Item
         
         SpellParadigmTool parad = this.loadParadigmFromStack(par1ItemStack);
 
-        if (parad != null)
+        //Called only for a hit that went through, so the pvp and region checks are already behind
+        int cost = parad.getLeftClickCost();
+        if (cost <= 0 || par3EntityLivingBase instanceof EntityPlayer && SpellGuard.pay(par1ItemStack, (EntityPlayer) par3EntityLivingBase, cost))
         {
             parad.onLeftClickEntity(par1ItemStack, par2EntityLivingBase, par3EntityLivingBase);
         }
@@ -85,19 +88,6 @@ public class ItemSpellMultiTool extends Item
     }
 
     @Override
-    public boolean onLeftClickEntity(ItemStack stack, EntityPlayer player, Entity entity)
-    {
-        SpellParadigmTool parad = this.loadParadigmFromStack(stack);
-
-        if (parad != null && entity instanceof EntityLivingBase)
-        {
-            parad.onLeftClickEntity(stack, (EntityLivingBase) entity, player);
-        }
-
-        return false;
-    }
-
-    @Override
     public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player)
     {
         if (player.worldObj.isRemote)
@@ -117,6 +107,12 @@ public class ItemSpellMultiTool extends Item
         float blockHardness = block.getBlockHardness(world, x, y, z);
 
         MovingObjectPosition mop = APISpellHelper.raytraceFromEntity(world, player, true, 5.0D);
+        if (mop == null || mop.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK || mop.blockX != x || mop.blockY != y || mop.blockZ != z)
+        {
+            //The server sees another block (lag, water in between) or none: the one being broken counts
+            int side = player.rotationPitch > 45 ? 1 : player.rotationPitch < -45 ? 0 : SpellHelper.getCompassDirectionForLookVector(player.getLookVec()).getOpposite().ordinal();
+            mop = new MovingObjectPosition(x, y, z, side, APISpellHelper.createVec3(x + 0.5D, y + 0.5D, z + 0.5D));
+        }
 
         Block localBlock = world.getBlock(x, y, z);
         int localMeta = world.getBlockMetadata(x, y, z);
@@ -164,6 +160,12 @@ public class ItemSpellMultiTool extends Item
 
                             List<ItemStack> items = APISpellHelper.getItemsFromBlock(world, localBlock, x, y, z, localMeta, this.getSilkTouch(stack), this.getFortuneLevel(stack));
 
+                            //Some blocks wait for harvestBlock to disappear, with their drops given above they would stay for free
+                            if (world.getBlock(x, y, z) == localBlock)
+                            {
+                                world.setBlockToAir(x, y, z);
+                            }
+
                             SpellParadigmTool parad = this.loadParadigmFromStack(stack);
                             List<ItemStack> newItems = parad.handleItemList(stack, items);
 
@@ -176,13 +178,20 @@ public class ItemSpellMultiTool extends Item
 
                             int cost = 0;
 
-                            cost += parad.digSurroundingArea(stack, world, player, mop, localToolClass, localHardness, toolLevel, this);
+                            SpellGuard.Cast last = SpellGuard.enter(new SpellGuard.Cast(player));
+                            try
+                            {
+                                cost += parad.digSurroundingArea(stack, world, player, mop, localToolClass, localHardness, toolLevel, this);
 
-                            cost += parad.onBreakBlock(stack, world, player, localBlock, localMeta, x, y, z, ForgeDirection.getOrientation(mop.sideHit));
+                                cost += parad.onBreakBlock(stack, world, player, localBlock, localMeta, x, y, z, ForgeDirection.getOrientation(mop.sideHit));
+                            } finally
+                            {
+                                SpellGuard.enter(last);
+                            }
 
                             if (cost > 0)
                             {
-                            	SoulNetworkHandler.syphonAndDamageFromNetwork(stack, player, cost);
+                                SpellGuard.pay(stack, player, cost);
                             }
                         } else
                         {
@@ -374,14 +383,14 @@ public class ItemSpellMultiTool extends Item
         int cost = parad.onUpdate(toolStack, world, par3Entity, par4, par5);
 
         if (par3Entity instanceof EntityPlayer && cost > 0)
-            SoulNetworkHandler.syphonAndDamageFromNetwork(toolStack, (EntityPlayer) par3Entity, cost);
+            SpellGuard.pay(toolStack, (EntityPlayer) par3Entity, cost);
 
         int duration = Math.max(this.getDuration(toolStack, world), 0);
 
         if (duration <= 0 && par3Entity instanceof EntityPlayer)
         {
             int banishCost = parad.onBanishTool(toolStack, world, par3Entity, par4, par5);
-            SoulNetworkHandler.syphonAndDamageFromNetwork(toolStack, (EntityPlayer) par3Entity, banishCost);
+            SpellGuard.pay(toolStack, (EntityPlayer) par3Entity, banishCost);
             ((EntityPlayer) par3Entity).inventory.mainInventory[par4] = this.getContainedCrystal(toolStack);
         }
     }
@@ -411,7 +420,7 @@ public class ItemSpellMultiTool extends Item
 
         if (cost > 0)
         {
-        	SoulNetworkHandler.syphonAndDamageFromNetwork(par1ItemStack, par3EntityPlayer, cost);
+            SpellGuard.pay(par1ItemStack, par3EntityPlayer, cost);
         }
 
         return par1ItemStack;
