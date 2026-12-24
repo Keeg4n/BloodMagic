@@ -43,7 +43,7 @@ public class RitualEffectHarvest extends RitualEffect
             entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
         } else
         {
-            if (world.getWorldTime() % 5 != 0)
+            if (world.getTotalWorldTime() % 5 != 0)
             {
                 return;
             }
@@ -53,13 +53,15 @@ public class RitualEffectHarvest extends RitualEffect
             int range = this.getRadiusForModifierBlock(block);
             int vertRange = 4;
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             for (int i = -range; i <= range; i++)
             {
                 for (int j = -vertRange; j <= vertRange; j++)
                 {
                     for (int k = -range; k <= range; k++)
                     {
-                        if (HarvestRegistry.harvestBlock(world, x + i, y + j, z + k) && flag < maxCount)
+                        if (flag < maxCount && HarvestRegistry.harvestBlock(world, x + i, y + j, z + k, player))
                         {
                             flag++;
                         }

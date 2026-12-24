@@ -4,11 +4,11 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
 import cpw.mods.fml.common.registry.GameRegistry;
 
-public class AgriCraftCropHarvestHandler implements IHarvestHandler
+public class AgriCraftCropHarvestHandler extends ClaimedHarvestHandler
 {
     public Block harvestBlock;
     public Method isMature;
@@ -58,7 +58,7 @@ public class AgriCraftCropHarvestHandler implements IHarvestHandler
     }
 
     @Override
-    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta)
+    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta, EntityPlayer harvester)
     {
         if (!this.canHandleBlock(block))
         {
@@ -66,7 +66,7 @@ public class AgriCraftCropHarvestHandler implements IHarvestHandler
         }
         
         try {
-			return (Boolean)(isMature.invoke(block, world, xCoord, yCoord, zCoord)) && (Boolean)(harvest.invoke(block, world, xCoord, yCoord, zCoord));
+			return (Boolean)(isMature.invoke(block, world, xCoord, yCoord, zCoord)) && this.mayHarvest(harvester, world, xCoord, yCoord, zCoord) && (Boolean)(harvest.invoke(block, world, xCoord, yCoord, zCoord));
 		} catch (IllegalAccessException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();

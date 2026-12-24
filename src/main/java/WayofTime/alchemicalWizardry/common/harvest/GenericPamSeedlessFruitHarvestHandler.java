@@ -1,12 +1,12 @@
 package WayofTime.alchemicalWizardry.common.harvest;
 
-import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.world.World;
 
-public class GenericPamSeedlessFruitHarvestHandler implements IHarvestHandler
+public class GenericPamSeedlessFruitHarvestHandler extends ClaimedHarvestHandler
 {
     public Block harvestBlock;
     public int harvestMeta;
@@ -51,9 +51,9 @@ public class GenericPamSeedlessFruitHarvestHandler implements IHarvestHandler
     }
 
     @Override
-    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta)
+    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta, EntityPlayer harvester)
     {
-        if (!this.canHandleBlock(block) || meta != this.getHarvestMeta(block))
+        if (!this.canHandleBlock(block) || meta != this.getHarvestMeta(block) || !this.mayHarvest(harvester, world, xCoord, yCoord, zCoord))
         {
             return false;
         }

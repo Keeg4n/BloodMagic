@@ -1,8 +1,8 @@
 package WayofTime.alchemicalWizardry.common.harvest;
 
-import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
 import cpw.mods.fml.common.registry.GameRegistry;
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -11,7 +11,7 @@ import net.minecraftforge.common.IPlantable;
 
 import java.util.List;
 
-public class GenericSeededHarvestHandler implements IHarvestHandler
+public class GenericSeededHarvestHandler extends ClaimedHarvestHandler
 {
     public Block harvestBlock;
     public int harvestMeta;
@@ -63,7 +63,7 @@ public class GenericSeededHarvestHandler implements IHarvestHandler
     }
 
     @Override
-    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta)
+    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta, EntityPlayer harvester)
     {
         if (!this.canHandleBlock(block) || meta != this.getHarvestMeta(block))
         {
@@ -74,6 +74,11 @@ public class GenericSeededHarvestHandler implements IHarvestHandler
 
         if (seed == null)
         {
+            if (!this.mayHarvest(harvester, world, xCoord, yCoord, zCoord))
+            {
+                return false;
+            }
+
             world.func_147480_a(xCoord, yCoord, zCoord, true);
 
             return true;
@@ -109,7 +114,7 @@ public class GenericSeededHarvestHandler implements IHarvestHandler
                 }
             }
 
-            if (foundAndRemovedSeed)
+            if (foundAndRemovedSeed && this.mayHarvest(harvester, world, xCoord, yCoord, zCoord))
             {
                 int plantMeta = seed.getPlantMetadata(world, xCoord, yCoord, zCoord);
                 Block plantBlock = seed.getPlant(world, xCoord, yCoord, zCoord);
@@ -124,6 +129,8 @@ public class GenericSeededHarvestHandler implements IHarvestHandler
 
                     world.spawnEntityInWorld(itemEnt);
                 }
+
+                return true;
             }
 
             return false;

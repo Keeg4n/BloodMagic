@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.harvest;
 import java.util.List;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.block.BlockCrops;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;
@@ -11,9 +12,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IPlantable;
-import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
 
-public class BloodMagicHarvestHandler implements IHarvestHandler
+public class BloodMagicHarvestHandler extends ClaimedHarvestHandler
 {
     public boolean canHandleBlock(Block block)
     {
@@ -46,7 +46,7 @@ public class BloodMagicHarvestHandler implements IHarvestHandler
     }
 
     @Override
-    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta)
+    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta, EntityPlayer harvester)
     {
         if (!this.canHandleBlock(block) || meta != this.getHarvestMeta(block))
         {
@@ -90,7 +90,7 @@ public class BloodMagicHarvestHandler implements IHarvestHandler
             }
         }
 
-        if (foundAndRemovedSeed)
+        if (foundAndRemovedSeed && this.mayHarvest(harvester, world, xCoord, yCoord, zCoord))
         {
             int plantMeta = seed.getPlantMetadata(world, xCoord, yCoord, zCoord);
             Block plantBlock = seed.getPlant(world, xCoord, yCoord, zCoord);
@@ -105,6 +105,8 @@ public class BloodMagicHarvestHandler implements IHarvestHandler
 
                 world.spawnEntityInWorld(itemEnt);
             }
+
+            return true;
         }
 
         return false;

@@ -1,11 +1,11 @@
 package WayofTime.alchemicalWizardry.common.harvest;
 
-import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 
-public class GourdHarvestHandler implements IHarvestHandler
+public class GourdHarvestHandler extends ClaimedHarvestHandler
 {
     public boolean canHandleBlock(Block block)
     {
@@ -13,9 +13,9 @@ public class GourdHarvestHandler implements IHarvestHandler
     }
 
     @Override
-    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta)
+    public boolean harvestAndPlant(World world, int xCoord, int yCoord, int zCoord, Block block, int meta, EntityPlayer harvester)
     {
-        if (!this.canHandleBlock(block))
+        if (!this.canHandleBlock(block) || !this.mayHarvest(harvester, world, xCoord, yCoord, zCoord))
         {
             return false;
         }
