@@ -9,6 +9,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockOre;
 import net.minecraft.block.BlockRedstoneOre;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,6 +23,7 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.ItemType;
 import WayofTime.alchemicalWizardry.common.block.BlockTeleposer;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class RitualEffectMagnetic extends RitualEffect
 {
@@ -56,7 +58,7 @@ public class RitualEffectMagnetic extends RitualEffect
         for (int id : OreDictionary.getOreIDs(itemStack))
         {
             String oreName = OreDictionary.getOreName(id);
-            if (oreName.contains("ore"))
+            if (oreName.startsWith("ore") || oreName.startsWith("denseore"))
                 return true;
         }
         return false;
@@ -75,7 +77,7 @@ public class RitualEffectMagnetic extends RitualEffect
 
         boolean hasPotentia = this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, false);
 
-        if (world.getWorldTime() % (hasPotentia ? 10 : 40) != 0)
+        if (world.getTotalWorldTime() % (hasPotentia ? 10 : 40) != 0)
         {
             return;
         }
@@ -118,6 +120,7 @@ public class RitualEffectMagnetic extends RitualEffect
             {
             	Int3 lastPos = this.getLastPosition(ritualStone.getCustomRitualTag());
             	
+            	EntityPlayer player = RitualAccess.owner(ritualStone);
             	int j = y - 1;
             	int i = 0;
             	int k = 0;
@@ -138,10 +141,20 @@ public class RitualEffectMagnetic extends RitualEffect
                             Block block = world.getBlock(x + i, j, z + k);
                             int meta = world.getBlockMetadata(x + i, j, z + k);
 
-                            if (isBlockOre(block, meta))
+                            if (isBlockOre(block, meta) && block.getBlockHardness(world, x + i, j, z + k) >= 0 && ClaimGuard.canBreak(player, world, x + i, j, z + k))
                             {
                                 //Allow swapping code. This means the searched block is an ore.
-                                BlockTeleposer.swapBlocks(this, world, world, x + i, j, z + k, xRep, yRep, zRep);
+                                if (!ClaimGuard.canPlace(player, world, xRep, yRep, zRep))
+                                {
+                                    return;
+                                }
+
+                                if (!BlockTeleposer.swapBlocks(this, world, world, x + i, j, z + k, xRep, yRep, zRep))
+                                {
+                                    k++;
+                                    continue;
+                                }
+
                                 SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
 
                                 if (hasPotentia)

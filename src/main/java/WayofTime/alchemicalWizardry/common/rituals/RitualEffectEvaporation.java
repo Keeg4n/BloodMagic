@@ -2,10 +2,12 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModBlocks;
+import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -13,8 +15,11 @@ import net.minecraft.init.Blocks;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
 public class RitualEffectEvaporation extends RitualEffect
@@ -45,116 +50,46 @@ public class RitualEffectEvaporation extends RitualEffect
             Block block1 = world.getBlock(x, y - 1, z);
             int range = this.getRadiusForModifierBlock(block1);
 
-            boolean[][][] boolList = new boolean[range * 2 + 1][range * 2 + 1][range * 2 + 1];
+            int size = range * 2 + 1;
+            EntityPlayer player = RitualAccess.owner(ritualStone);
 
-            for (int i = 0; i < 2 * range + 1; i++)
+            // walks through the air from the stone, spectral containers count as air
+            boolean[][][] seen = new boolean[size][size][size];
+            Deque<Int3> queue = new ArrayDeque<Int3>();
+            seen[range][range][range] = true;
+            queue.add(new Int3(range, range, range));
+
+            while (!queue.isEmpty())
             {
-                for (int j = 0; j < 2 * range + 1; j++)
+                Int3 pos = queue.poll();
+
+                for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS)
                 {
-                    for (int k = 0; k < 2 * range + 1; k++)
+                    int i = pos.xCoord + dir.offsetX;
+                    int j = pos.yCoord + dir.offsetY;
+                    int k = pos.zCoord + dir.offsetZ;
+
+                    if (i < 0 || j < 0 || k < 0 || i >= size || j >= size || k >= size || seen[i][j][k])
                     {
-                        boolList[i][j][k] = false;
+                        continue;
                     }
-                }
-            }
 
-            boolList[range][range][range] = true;
-            boolean isReady = false;
+                    int xPos = x - range + i;
+                    int yPos = y - range + j;
+                    int zPos = z - range + k;
+                    boolean isContainer = world.getBlock(xPos, yPos, zPos) == ModBlocks.blockSpectralContainer;
 
-            while (!isReady)
-            {
-                isReady = true;
-
-                for (int i = 0; i < 2 * range + 1; i++)
-                {
-                    for (int j = 0; j < 2 * range + 1; j++)
+                    if (!isContainer && !world.isAirBlock(xPos, yPos, zPos))
                     {
-                        for (int k = 0; k < 2 * range + 1; k++)
-                        {
-                            if (boolList[i][j][k])
-                            {
-                                if (i - 1 >= 0 && !boolList[i - 1][j][k])
-                                {
-                                    Block block = world.getBlock(x - range + i - 1, y - range + j, z - range + k);
-                                    if (world.isAirBlock(x - range + i - 1, y - range + j, z - range + k) || block == ModBlocks.blockSpectralContainer)
-                                    {
-                                        boolList[i - 1][j][k] = true;
-                                        isReady = false;
-                                    }
-                                }
-
-                                if (j - 1 >= 0 && !boolList[i][j - 1][k])
-                                {
-                                    Block block = world.getBlock(x - range + i, y - range + j - 1, z - range + k);
-                                    if (world.isAirBlock(x - range + i, y - range + j - 1, z - range + k) || block == ModBlocks.blockSpectralContainer)
-                                    {
-                                        boolList[i][j - 1][k] = true;
-                                        isReady = false;
-                                    }
-                                }
-
-                                if (k - 1 >= 0 && !boolList[i][j][k - 1])
-                                {
-                                    Block block = world.getBlock(x - range + i, y - range + j, z - range + k - 1);
-                                    if (world.isAirBlock(x - range + i, y - range + j, z - range + k - 1) || block == ModBlocks.blockSpectralContainer)
-                                    {
-                                        boolList[i][j][k - 1] = true;
-                                        isReady = false;
-                                    }
-                                }
-
-                                if (i + 1 <= 2 * range && !boolList[i + 1][j][k])
-                                {
-                                    Block block = world.getBlock(x - range + i + 1, y - range + j, z - range + k);
-                                    if (world.isAirBlock(x - range + i + 1, y - range + j, z - range + k) || block == ModBlocks.blockSpectralContainer)
-                                    {
-                                        boolList[i + 1][j][k] = true;
-                                        isReady = false;
-                                    }
-                                }
-
-                                if (j + 1 <= 2 * range && !boolList[i][j + 1][k])
-                                {
-                                    Block block = world.getBlock(x - range + i, y - range + j + 1, z - range + k);
-                                    if (world.isAirBlock(x - range + i, y - range + j + 1, z - range + k) || block == ModBlocks.blockSpectralContainer)
-                                    {
-                                        boolList[i][j + 1][k] = true;
-                                        isReady = false;
-                                    }
-                                }
-
-                                if (k + 1 <= 2 * range && !boolList[i][j][k + 1])
-                                {
-                                    Block block = world.getBlock(x - range + i, y - range + j, z - range + k + 1);
-                                    if (world.isAirBlock(x - range + i, y - range + j, z - range + k + 1) || block == ModBlocks.blockSpectralContainer)
-                                    {
-                                        boolList[i][j][k + 1] = true;
-                                        isReady = false;
-                                    }
-                                }
-                            }
-                        }
+                        continue;
                     }
-                }
-            }
 
-            for (int i = 0; i < 2 * range + 1; i++)
-            {
-                for (int j = 0; j < 2 * range + 1; j++)
-                {
-                    for (int k = 0; k < 2 * range + 1; k++)
+                    seen[i][j][k] = true;
+                    queue.add(new Int3(i, j, k));
+
+                    if (isContainer && ClaimGuard.canBreak(player, world, xPos, yPos, zPos))
                     {
-                        if (!boolList[i][j][k])
-                        {
-                            continue;
-                        }
-
-                        Block block = world.getBlock(x + i - range, y + j - range, z + k - range);
-
-                        if (block == ModBlocks.blockSpectralContainer)
-                        {
-                            world.setBlockToAir(x + i - range, y + j - range, z + k - range);
-                        }
+                        world.setBlockToAir(xPos, yPos, zPos);
                     }
                 }
             }

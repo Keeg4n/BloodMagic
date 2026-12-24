@@ -1,11 +1,13 @@
 package WayofTime.alchemicalWizardry.common.rituals;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpectralContainer;
 import net.minecraft.block.Block;
@@ -43,7 +45,7 @@ public class RitualEffectSupression extends RitualEffect
         int radius = this.getRadiusForReagents(hasAether, hasAquasalus);
         int masterRadius = radius;
 
-        int yIndex = (int) (world.getWorldTime() % (2 * radius + 1)) - radius;
+        int yIndex = (int) (world.getTotalWorldTime() % (2 * radius + 1)) - radius;
         boolean expansion = false;
 
         if (ritualStone.getVar1() < (radius + 1))
@@ -65,6 +67,8 @@ public class RitualEffectSupression extends RitualEffect
             entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
         } else
         {
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             for (int i = -radius; i <= radius; i++)
             {
                 for (int j = (expansion ? -radius : yIndex); j <= (expansion ? radius : yIndex); j++)
@@ -81,8 +85,13 @@ public class RitualEffectSupression extends RitualEffect
 
                         if (SpellHelper.isBlockFluid(block))
                         {
+                            if (!ClaimGuard.canTouch(player, world, x + i, y + j, z + k))
+                            {
+                                continue;
+                            }
+
                             TESpectralContainer.createSpectralBlockAtLocation(world, x + i, y + j, z + k, 3 * masterRadius);
-                        } else
+                        } else if (block == ModBlocks.blockSpectralContainer)
                         {
                             TileEntity tile = world.getTileEntity(x + i, y + j, z + k);
                             if (tile instanceof TESpectralContainer)
@@ -97,7 +106,7 @@ public class RitualEffectSupression extends RitualEffect
 
             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh() * costMod);
 
-            if (world.getWorldTime() % 100 == 0)
+            if (world.getTotalWorldTime() % 100 == 0)
             {
                 if (hasAquasalus)
                 {

@@ -6,12 +6,12 @@ import java.util.List;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.ModBlocks;
@@ -21,6 +21,7 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class RitualEffectCrushing extends RitualEffect
 {
@@ -38,7 +39,7 @@ public class RitualEffectCrushing extends RitualEffect
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
 
-        if (world.getWorldTime() % 10 != 5)
+        if (world.getTotalWorldTime() % 10 != 5)
         {
             return;
         }
@@ -46,13 +47,10 @@ public class RitualEffectCrushing extends RitualEffect
         int x = ritualStone.getXCoord();
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
-        TileEntity tile = world.getTileEntity(x, y + 1, z);
-        IInventory tileEntity;
+        EntityPlayer player = RitualAccess.owner(ritualStone);
+        IInventory tileEntity = RitualAccess.inventory(player, world, x, y + 1, z);
 
-        if (tile instanceof IInventory)
-        {
-            tileEntity = (IInventory) tile;
-        } else
+        if (tileEntity == null)
         {
             return;
         }
@@ -111,7 +109,7 @@ public class RitualEffectCrushing extends RitualEffect
                     {
                         Block block = world.getBlock(x + i, y + j, z + k);
                         int meta = world.getBlockMetadata(x + i, y + j, z + k);
-                        if(block.getBlockHardness(world, x + i, y + j, z + k) == -1)
+                        if(block.getBlockHardness(world, x + i, y + j, z + k) < 0)
                         {
                         	continue;
                         }
@@ -123,7 +121,12 @@ public class RitualEffectCrushing extends RitualEffect
                                 continue;
                             }
 
-                            if (isSilkTouch && block.canSilkHarvest(world, null, x + i, y + j, z + k, meta))
+                            if (!ClaimGuard.canBreak(player, world, x + i, y + j, z + k))
+                            {
+                                continue;
+                            }
+
+                            if (isSilkTouch && block.canSilkHarvest(world, player, x + i, y + j, z + k, meta))
                             {
                                 ItemStack item = new ItemStack(block, 1, meta);
                                 ItemStack copyStack = item.copyItemStack(item);
