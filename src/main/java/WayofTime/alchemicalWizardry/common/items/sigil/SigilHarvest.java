@@ -11,11 +11,19 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.block.BlockFlower;
+import net.minecraft.block.BlockStem;
+import net.minecraft.block.IGrowable;
+import net.minecraft.init.Blocks;
+import net.minecraftforge.common.IPlantable;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.harvest.HarvestRegistry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IHolding;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -149,33 +157,19 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
 
         if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, getEnergyUsed(), 200))
         {
-        	int range = 3;
-            int verticalRange = 1;
-            int posX = (int) Math.round(par3Entity.posX - 0.5f);
-            int posY = (int) par3Entity.posY;
-            int posZ = (int) Math.round(par3Entity.posZ - 0.5f);
-
-            for (int ix = posX - range; ix <= posX + range; ix++)
-            {
-                for (int iz = posZ - range; iz <= posZ + range; iz++)
-                {
-                    for (int iy = posY - verticalRange; iy <= posY + verticalRange; iy++)
-                    {
-                        HarvestRegistry.harvestBlock(par2World, ix, iy, iz);
-                    }
-                }
-            }
+            harvestAround(par2World, par3EntityPlayer);
         }
     }
 
-	@Override
-	public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack) 
-	{
-		if(world.isRemote)
-		{
-			return;
-		}
-		int range = 3;
+    /** Ripe plants only, and only where the player may take them: the harvest itself asks nobody. */
+    private void harvestAround(World world, EntityPlayer player)
+    {
+        if (world.getTotalWorldTime() % 20 != 0)
+        {
+            return;
+        }
+
+        int range = 3;
         int verticalRange = 1;
         int posX = (int) Math.round(player.posX - 0.5f);
         int posY = (int) player.posY;
@@ -187,10 +181,47 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
             {
                 for (int iy = posY - verticalRange; iy <= posY + verticalRange; iy++)
                 {
-                    HarvestRegistry.harvestBlock(world, ix, iy, iz);
+                    if (mayBeRipe(world, ix, iy, iz) && ClaimGuard.canTouch(player, world, ix, iy, iz))
+                    {
+                        HarvestRegistry.harvestBlock(world, ix, iy, iz);
+                    }
                 }
             }
         }
+    }
+
+    /** Leaves out what no handler takes, so that the region plugins are not asked about every sprout. */
+    private static boolean mayBeRipe(World world, int x, int y, int z)
+    {
+        Block block = world.getBlock(x, y, z);
+
+        if (block == Blocks.reeds || block == Blocks.cactus)
+        {
+            return world.getBlock(x, y - 1, z) == block && world.getBlock(x, y - 2, z) == block;
+        }
+
+        if (block == Blocks.nether_wart)
+        {
+            return world.getBlockMetadata(x, y, z) >= 3;
+        }
+
+        if (block instanceof IGrowable)
+        {
+            //A plant that takes no more bonemeal has grown up
+            return !(block instanceof BlockDoublePlant || block instanceof BlockStem) && !((IGrowable) block).func_149851_a(world, x, y, z, false);
+        }
+
+        return block == Blocks.melon_block || block == Blocks.pumpkin || block instanceof IPlantable && !(block instanceof BlockFlower);
+    }
+
+	@Override
+	public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack) 
+	{
+		if(world.isRemote)
+		{
+			return;
+		}
+		harvestAround(world, player);
 	}
 
 	@Override

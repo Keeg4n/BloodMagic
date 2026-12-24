@@ -4,6 +4,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ISigil;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -188,7 +189,7 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
 
                         if (block instanceof IPlantable || block instanceof IGrowable)
                         {
-                            if (par2World.rand.nextInt(50) == 0)
+                            if (par2World.rand.nextInt(50) == 0 && ClaimGuard.canTouch((EntityPlayer) par3Entity, par2World, ix, iy, iz))
                             {
                                 block.updateTick(par2World, ix, iy, iz, par2World.rand);
                             }
@@ -261,7 +262,7 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
 
                     if (block instanceof IPlantable)
                     {
-                        if (world.rand.nextInt(100) == 0)
+                        if (world.rand.nextInt(100) == 0 && ClaimGuard.canTouch(player, world, ix, iy, iz))
                         {
                             block.updateTick(world, ix, iy, iz, world.rand);
                         }
