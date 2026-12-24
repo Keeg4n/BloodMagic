@@ -44,9 +44,11 @@ public class RitualEffectJumping extends RitualEffect
             boolean hasAether = this.canDrainReagent(ritualStone, ReagentRegistry.aetherReagent, aetherDrain, false);
             boolean hasTerrae = this.canDrainReagent(ritualStone, ReagentRegistry.terraeReagent, terraeDrain, false);
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             for (EntityLivingBase livingEntity : livingList)
             {
-                if (livingEntity.isSneaking())
+                if (livingEntity.isSneaking() || !RitualAccess.canMove(player, livingEntity))
                 {
                     continue;
                 }

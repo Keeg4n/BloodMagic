@@ -21,6 +21,9 @@ public class RitualEffectFlight extends RitualEffect
     public static final int reductusDrain = 5;
     public static final int reagentCooldown = 50;
 
+    /** Off - only the owner of the ritual flies, with or without Reductus. */
+    public static boolean flightForEveryone = true;
+
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
     {
@@ -57,7 +60,7 @@ public class RitualEffectFlight extends RitualEffect
             EntityPlayer ownerEntity = SpellHelper.getPlayerForUsername(owner);
             for (EntityPlayer entity : entities)
             {
-                if (hasReductus && entity != ownerEntity)
+                if ((hasReductus || !flightForEveryone) && entity != ownerEntity)
                 {
                     continue;
                 }

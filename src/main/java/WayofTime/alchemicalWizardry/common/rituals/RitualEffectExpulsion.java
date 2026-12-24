@@ -8,17 +8,15 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.spell.simple.SpellTeleport;
-import net.minecraft.block.Block;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
@@ -26,13 +24,14 @@ import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 public class RitualEffectExpulsion extends RitualEffect
 {
     public static final int virtusDrain = 10;
     public static final int potentiaDrain = 10;
     public static final int tennebraeDrain = 5;
+
+    private static final int maxTries = 10;
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
@@ -65,9 +64,11 @@ public class RitualEffectExpulsion extends RitualEffect
                 inventoryTile = (IInventory) tile;
             }
 
+            EntityPlayer ownerPlayer = RitualAccess.owner(ritualStone);
+
             for (EntityPlayer entityplayer : playerList)
             {
-            	if(entityplayer.capabilities.isCreativeMode)
+            	if(entityplayer.capabilities.isCreativeMode || SpellHelper.isFakePlayer(world, entityplayer) || !RitualAccess.canMove(ownerPlayer, entityplayer))
             	{
             		continue;
             	}
@@ -122,9 +123,11 @@ public class RitualEffectExpulsion extends RitualEffect
             List<EntityLivingBase> livingList = SpellHelper.getLivingEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, range);
             boolean flag = false;
 
+            EntityPlayer ownerPlayer = RitualAccess.owner(ritualStone);
+
             for (EntityLivingBase livingEntity : livingList)
             {
-                if (livingEntity instanceof EntityPlayer)
+                if (livingEntity instanceof EntityPlayer || !RitualAccess.canMove(ownerPlayer, livingEntity))
                 {
                     continue;
                 }
@@ -157,136 +160,58 @@ public class RitualEffectExpulsion extends RitualEffect
         return AlchemicalWizardry.ritualCostExpulsion[1];
     }
 
+    /** Looks for a safe place first and moves the entity once: every move is a packet, a search by moving throws the player off the server. */
     public boolean teleportRandomly(EntityLivingBase entityLiving, double distance)
     {
-        if (entityLiving instanceof EntityPlayer) {
-            EntityPlayer player = (EntityPlayer) entityLiving;
-            if (player.capabilities.isCreativeMode)
-                return false;
-        }
+        World world = entityLiving.worldObj;
 
-        double x = entityLiving.posX;
-        double y = entityLiving.posY;
-        double z = entityLiving.posZ;
-        Random rand = new Random();
-        double d0 = x + (rand.nextDouble() - 0.5D) * distance;
-        double d1 = y + (double) (rand.nextInt((int) distance) - (distance) / 2);
-        double d2 = z + (rand.nextDouble() - 0.5D) * distance;
-        int i = 0;
-
-        while (!teleportTo(entityLiving, d0, d1, d2, x, y, z) && i < 100)
+        for (int i = 0; i < maxTries; i++)
         {
-            d0 = x + (rand.nextDouble() - 0.5D) * distance;
-            d1 = y + (double) (rand.nextInt((int) distance) - (distance) / 2);
-            d2 = z + (rand.nextDouble() - 0.5D) * distance;
-            i++;
-        }
+            double x = entityLiving.posX + (world.rand.nextDouble() - 0.5D) * distance;
+            double z = entityLiving.posZ + (world.rand.nextDouble() - 0.5D) * distance;
+            int blockX = MathHelper.floor_double(x);
+            int blockZ = MathHelper.floor_double(z);
+            int y = Math.min(world.getHeight() - 2, MathHelper.floor_double(entityLiving.posY) + world.rand.nextInt((int) distance) - (int) distance / 2);
 
-        if (i >= 100)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    public boolean teleportTo(EntityLivingBase entityLiving, double par1, double par3, double par5, double lastX, double lastY, double lastZ)
-    {
-        EnderTeleportEvent event = new EnderTeleportEvent(entityLiving, par1, par3, par5, 0);
-
-        if (MinecraftForge.EVENT_BUS.post(event))
-        {
-            return false;
-        }
-
-        double d3 = lastX;
-        double d4 = lastY;
-        double d5 = lastZ;
-        SpellTeleport.moveEntityViaTeleport(entityLiving, event.targetX, event.targetY, event.targetZ);
-        boolean flag = false;
-        int i = MathHelper.floor_double(entityLiving.posX);
-        int j = MathHelper.floor_double(entityLiving.posY);
-        int k = MathHelper.floor_double(entityLiving.posZ);
-        int l;
-
-        if (entityLiving.worldObj.blockExists(i, j, k))
-        {
-            boolean flag1 = false;
-
-            while (!flag1 && j > 0)
+            if (y <= 0 || !world.blockExists(blockX, y, blockZ))
             {
-                Block block = entityLiving.worldObj.getBlock(i, j - 1, k);
-
-                if (block != null && block.getMaterial().blocksMovement())
-                {
-                    flag1 = true;
-                } else
-                {
-                    --entityLiving.posY;
-                    --j;
-                }
+                continue;
             }
 
-            if (flag1)
+            while (y > 0 && !world.getBlock(blockX, y - 1, blockZ).getMaterial().blocksMovement())
             {
-                SpellTeleport.moveEntityViaTeleport(entityLiving, entityLiving.posX, entityLiving.posY, entityLiving.posZ);
-
-                if (entityLiving.worldObj.getCollidingBoundingBoxes(entityLiving, entityLiving.boundingBox).isEmpty() && !entityLiving.worldObj.isAnyLiquid(entityLiving.boundingBox))
-                {
-                    flag = true;
-                }
+                y--;
             }
+
+            if (y <= 0)
+            {
+                continue;
+            }
+
+            AxisAlignedBB box = entityLiving.boundingBox.getOffsetBoundingBox(x - entityLiving.posX, y - entityLiving.boundingBox.minY, z - entityLiving.posZ);
+            if (!world.getCollidingBoundingBoxes(entityLiving, box).isEmpty() || world.isAnyLiquid(box))
+            {
+                continue;
+            }
+
+            if (entityLiving instanceof EntityPlayer && !ClaimGuard.canTeleport((EntityPlayer) entityLiving, world, x, y, z))
+            {
+                continue;
+            }
+
+            if (!(entityLiving instanceof EntityPlayer) && MinecraftForge.EVENT_BUS.post(new EnderTeleportEvent(entityLiving, x, y, z, 0)))
+            {
+                continue;
+            }
+
+            // posts the event for players itself
+            double oldX = entityLiving.posX;
+            double oldZ = entityLiving.posZ;
+            SpellTeleport.moveEntityViaTeleport(entityLiving, x, y, z);
+            return entityLiving.posX != oldX || entityLiving.posZ != oldZ;
         }
 
-        if (!flag)
-        {
-            SpellTeleport.moveEntityViaTeleport(entityLiving, d3, d4, d5);
-            return false;
-        } else
-        {
-            short short1 = 128;
-
-            for (l = 0; l < short1; ++l)
-            {
-                double d6 = (double) l / ((double) short1 - 1.0D);
-                float f = (entityLiving.worldObj.rand.nextFloat() - 0.5F) * 0.2F;
-                float f1 = (entityLiving.worldObj.rand.nextFloat() - 0.5F) * 0.2F;
-                float f2 = (entityLiving.worldObj.rand.nextFloat() - 0.5F) * 0.2F;
-                double d7 = d3 + (entityLiving.posX - d3) * d6 + (entityLiving.worldObj.rand.nextDouble() - 0.5D) * (double) entityLiving.width * 2.0D;
-                double d8 = d4 + (entityLiving.posY - d4) * d6 + entityLiving.worldObj.rand.nextDouble() * (double) entityLiving.height;
-                double d9 = d5 + (entityLiving.posZ - d5) * d6 + (entityLiving.worldObj.rand.nextDouble() - 0.5D) * (double) entityLiving.width * 2.0D;
-                entityLiving.worldObj.spawnParticle("portal", d7, d8, d9, (double) f, (double) f1, (double) f2);
-            }
-            return true;
-        }
-    }
-
-    public void moveEntityViaTeleport(EntityLivingBase entityLiving, double x, double y, double z)
-    {
-        if (entityLiving instanceof EntityPlayer)
-        {
-            if (entityLiving != null && entityLiving instanceof EntityPlayerMP)
-            {
-                EntityPlayerMP entityplayermp = (EntityPlayerMP) entityLiving;
-
-                if (entityplayermp.worldObj == entityLiving.worldObj)
-                {
-                    EnderTeleportEvent event = new EnderTeleportEvent(entityplayermp, x, y, z, 5.0F);
-
-                    if (!MinecraftForge.EVENT_BUS.post(event))
-                    {
-                        if (entityLiving.isRiding())
-                        {
-                            entityLiving.mountEntity((Entity) null);
-                        }
-                        entityLiving.setPositionAndUpdate(event.targetX, event.targetY, event.targetZ);
-                    }
-                }
-            }
-        } else if (entityLiving != null)
-        {
-            entityLiving.setPosition(x, y, z);
-        }
+        return false;
     }
 
     @Override

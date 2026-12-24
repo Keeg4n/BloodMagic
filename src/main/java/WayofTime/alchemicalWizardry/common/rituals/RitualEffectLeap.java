@@ -58,9 +58,11 @@ public class RitualEffectLeap extends RitualEffect
 
             int flag = 0;
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             for (EntityLivingBase livingEntity : livingList)
             {
-                if (livingEntity.isSneaking())
+                if (livingEntity.isSneaking() || !RitualAccess.canMove(player, livingEntity))
                 {
                     continue;
                 }
@@ -117,7 +119,7 @@ public class RitualEffectLeap extends RitualEffect
 
                             case 3:
                                 livingEntity.motionX = 0.0;
-                                livingEntity.motionZ = -speed;
+                                livingEntity.motionZ = speed;
                                 break;
 
                             case 4:
@@ -152,7 +154,7 @@ public class RitualEffectLeap extends RitualEffect
 
                         case 3:
                             livingEntity.motionX = 0.0;
-                            livingEntity.motionZ = -speed;
+                            livingEntity.motionZ = speed;
                             break;
 
                         case 4:

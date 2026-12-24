@@ -45,9 +45,17 @@ public class RitualEffectInterdiction extends RitualEffect
             boolean hasOffensa = this.canDrainReagent(ritualStone, ReagentRegistry.magicalesReagent, magicalesDrain, false);
             boolean playerFlag = false;
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             for (EntityLivingBase entityLiving : list)
             {
-                if (!((!hasOffensa && entityLiving instanceof EntityPlayer) && (SpellHelper.getUsername((EntityPlayer) entityLiving).equals(owner))))
+                // players are only moved with Magicales, the owner never
+                if (entityLiving instanceof EntityPlayer && (!hasOffensa || SpellHelper.getUsername((EntityPlayer) entityLiving).equals(owner)))
+                {
+                    continue;
+                }
+
+                if (RitualAccess.canMove(player, entityLiving))
                 {
                     double xDif = entityLiving.posX - x;
                     double yDif = entityLiving.posY - (y + 1);
@@ -56,7 +64,7 @@ public class RitualEffectInterdiction extends RitualEffect
                     entityLiving.motionY = 0.1 * yDif;
                     entityLiving.motionZ = 0.1 * zDif;
 
-                    if (hasOffensa && entityLiving instanceof EntityPlayer)
+                    if (entityLiving instanceof EntityPlayer)
                     {
                         SpellHelper.setPlayerSpeedFromServer((EntityPlayer) entityLiving, 0.1 * xDif, 0.1 * yDif, 0.1 * zDif);
                         playerFlag = true;
@@ -87,6 +95,11 @@ public class RitualEffectInterdiction extends RitualEffect
 
                     for (EntityItem entity : itemList)
                     {
+                        if (!RitualAccess.canTake(player, entity))
+                        {
+                            continue;
+                        }
+
                         double xDif = entity.posX - x;
                         double yDif = entity.posY - (y + 1);
                         double zDif = entity.posZ - z;
