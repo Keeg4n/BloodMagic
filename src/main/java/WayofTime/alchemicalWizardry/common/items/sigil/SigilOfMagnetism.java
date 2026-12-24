@@ -143,46 +143,30 @@ public class SigilOfMagnetism extends EnergyItems implements ArmourUpgrade, IHol
 
         if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, getEnergyUsed(), tickDelay))
         {
-            int range = 5;
-            int verticalRange = 5;
-            float posX = Math.round(par3Entity.posX);
-            float posY = (float) (par3Entity.posY - par3Entity.getEyeHeight());
-            float posZ = Math.round(par3Entity.posZ);
-            List<EntityItem> entities = par3EntityPlayer.worldObj.getEntitiesWithinAABB(EntityItem.class, AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(range, verticalRange, range));
-            List<EntityXPOrb> xpOrbs = par3EntityPlayer.worldObj.getEntitiesWithinAABB(EntityXPOrb.class, AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(range, verticalRange, range));
-
-            for (EntityItem entity : entities)
-            {
-                if (entity != null && !par2World.isRemote)
-                {
-                    entity.onCollideWithPlayer(par3EntityPlayer);
-                }
-            }
-
-            for (EntityXPOrb xpOrb : xpOrbs)
-            {
-                if (xpOrb != null && !par2World.isRemote)
-                {
-                    xpOrb.onCollideWithPlayer(par3EntityPlayer);
-                }
-            }
+            collectAround(par2World, par3EntityPlayer);
         }
     }
 
-    @Override
-    public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack)
+    private void collectAround(World world, EntityPlayer player)
     {
+        if (world.isRemote)
+        {
+            return;
+        }
+
         int range = 5;
         int verticalRange = 5;
         float posX = Math.round(player.posX);
         float posY = (float) (player.posY - player.getEyeHeight());
         float posZ = Math.round(player.posZ);
-        List<EntityItem> entities = player.worldObj.getEntitiesWithinAABB(EntityItem.class, AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(range, verticalRange, range));
-        List<EntityXPOrb> xpOrbs = player.worldObj.getEntitiesWithinAABB(EntityXPOrb.class, AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(range, verticalRange, range));
+        AxisAlignedBB area = AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(range, verticalRange, range);
+        List<EntityItem> entities = world.getEntitiesWithinAABB(EntityItem.class, area);
+        List<EntityXPOrb> xpOrbs = world.getEntitiesWithinAABB(EntityXPOrb.class, area);
 
+        //What another player has taken in this tick is still in the world, but dead
         for (EntityItem entity : entities)
         {
-            if (entity != null && !world.isRemote)
+            if (!entity.isDead)
             {
                 entity.onCollideWithPlayer(player);
             }
@@ -190,11 +174,17 @@ public class SigilOfMagnetism extends EnergyItems implements ArmourUpgrade, IHol
 
         for (EntityXPOrb xpOrb : xpOrbs)
         {
-            if (xpOrb != null && !world.isRemote)
+            if (!xpOrb.isDead)
             {
                 xpOrb.onCollideWithPlayer(player);
             }
         }
+    }
+
+    @Override
+    public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack)
+    {
+        collectAround(world, player);
     }
 
     @Override

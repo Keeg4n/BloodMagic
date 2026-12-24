@@ -150,28 +150,29 @@ public class SigilPackRat extends EnergyItems implements IHolding, ArmourUpgrade
 
         if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, getEnergyUsed(), 200))
         {
-        	ItemStack stack = CompressionRegistry.compressInventory(par3EntityPlayer.inventory.mainInventory, par2World);
-        	if(stack != null)
-        	{
-            	EntityItem entityItem = new EntityItem(par2World, par3EntityPlayer.posX, par3EntityPlayer.posY, par3EntityPlayer.posZ, stack);
-            	par2World.spawnEntityInWorld(entityItem);
-        	}
+            compress(par2World, par3EntityPlayer);
+        }
+    }
+
+    /** The whole inventory is compared with all recipes, so not in every tick. */
+    private void compress(World world, EntityPlayer player)
+    {
+        if (world.isRemote || world.getTotalWorldTime() % 10 != 0)
+        {
+            return;
+        }
+
+        ItemStack stack = CompressionRegistry.compressInventory(player.inventory.mainInventory, world);
+        if (stack != null && !player.inventory.addItemStackToInventory(stack))
+        {
+            world.spawnEntityInWorld(new EntityItem(world, player.posX, player.posY, player.posZ, stack));
         }
     }
 
 	@Override
 	public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack) 
 	{
-		if(world.isRemote)
-		{
-			return;
-		}
-		ItemStack stack = CompressionRegistry.compressInventory(player.inventory.mainInventory, world);
-    	if(stack != null)
-    	{
-        	EntityItem entityItem = new EntityItem(world, player.posX, player.posY, player.posZ, stack);
-        	world.spawnEntityInWorld(entityItem);
-    	}	
+		compress(world, player);
 	}
 
 	@Override
