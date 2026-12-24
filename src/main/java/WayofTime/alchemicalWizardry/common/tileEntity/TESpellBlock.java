@@ -7,15 +7,18 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 public abstract class TESpellBlock extends TEOrientable implements ISpellTile
 {
+    private static final int MAX_CHAIN = 256;
+
 	@Override
     public void modifySpellParadigm(SpellParadigm parad)
     {
-        this.applySpellChange(parad);
-        TileEntity tile = this.getTileAtOutput();
-        if (tile instanceof TESpellBlock)
+        TESpellBlock tile = this;
+
+        //A loop and not recursion: a chain of thousands of conduits must not overflow the stack
+        for (int i = 0; tile != null && i < MAX_CHAIN; i++)
         {
-            TESpellBlock outputBlock = (TESpellBlock) tile;
-            outputBlock.modifySpellParadigm(parad);
+            tile.applySpellChange(parad);
+            tile = tile.getTileAtOutput();
         }
     }
 
