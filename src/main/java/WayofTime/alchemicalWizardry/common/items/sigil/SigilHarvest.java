@@ -23,7 +23,6 @@ import WayofTime.alchemicalWizardry.api.harvest.HarvestRegistry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IHolding;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
 import WayofTime.alchemicalWizardry.common.harvest.GenericItemStackHarvestHandler;
 import cpw.mods.fml.relauncher.Side;
@@ -183,7 +182,7 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
             {
                 for (int iy = posY - verticalRange; iy <= posY + verticalRange; iy++)
                 {
-                    if (mayBeRipe(world, ix, iy, iz) && ClaimGuard.canTouch(player, world, ix, iy, iz))
+                    if (mayBeRipe(world, ix, iy, iz) && ClaimQuestions.PLANTS.mayTouch(player, world, ix, iy, iz))
                     {
                         HarvestRegistry.harvestBlock(world, ix, iy, iz);
                     }

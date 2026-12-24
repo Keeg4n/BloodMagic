@@ -4,7 +4,6 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ISigil;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -21,7 +20,12 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.BonemealEvent;
-
+import net.minecraft.init.Blocks;
+import net.minecraft.block.BlockFlower;
+import net.minecraft.block.BlockDeadBush;
+import net.minecraft.block.BlockTallGrass;
+import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.block.BlockStem;
 
 import java.util.List;
 
@@ -187,17 +191,30 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
                         Block block = par2World.getBlock(ix, iy, iz);
 
 
-                        if (block instanceof IPlantable || block instanceof IGrowable)
+                        if ((block instanceof IPlantable || block instanceof IGrowable) && par2World.rand.nextInt(50) == 0 && canGrow(par2World, block, ix, iy, iz) && ClaimQuestions.PLANTS.mayTouch((EntityPlayer) par3Entity, par2World, ix, iy, iz))
                         {
-                            if (par2World.rand.nextInt(50) == 0 && ClaimGuard.canTouch((EntityPlayer) par3Entity, par2World, ix, iy, iz))
-                            {
-                                block.updateTick(par2World, ix, iy, iz, par2World.rand);
-                            }
+                            block.updateTick(par2World, ix, iy, iz, par2World.rand);
                         }
                     }
                 }
             }
         }
+    }
+
+    /** Flowers and grown crops get nothing from a tick, so nobody has to be asked about them. A grown stem still makes its fruit. */
+    private static boolean canGrow(World world, Block block, int x, int y, int z)
+    {
+        if (!block.getTickRandomly() || block instanceof BlockFlower || block instanceof BlockDeadBush || block instanceof BlockTallGrass || block instanceof BlockDoublePlant)
+        {
+            return false;
+        }
+
+        if (block == Blocks.nether_wart)
+        {
+            return world.getBlockMetadata(x, y, z) < 3;
+        }
+
+        return !(block instanceof IGrowable) || block instanceof BlockStem || ((IGrowable) block).func_149851_a(world, x, y, z, false);
     }
 
     public static boolean applyBonemeal(ItemStack p_150919_0_, World p_150919_1_, int p_150919_2_, int p_150919_3_, int p_150919_4_, EntityPlayer player)
@@ -260,12 +277,9 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
                 {
                     Block block = world.getBlock(ix, iy, iz);
 
-                    if (block instanceof IPlantable)
+                    if (block instanceof IPlantable && world.rand.nextInt(100) == 0 && canGrow(world, block, ix, iy, iz) && ClaimQuestions.PLANTS.mayTouch(player, world, ix, iy, iz))
                     {
-                        if (world.rand.nextInt(100) == 0 && ClaimGuard.canTouch(player, world, ix, iy, iz))
-                        {
-                            block.updateTick(world, ix, iy, iz, world.rand);
-                        }
+                        block.updateTick(world, ix, iy, iz, world.rand);
                     }
                 }
             }

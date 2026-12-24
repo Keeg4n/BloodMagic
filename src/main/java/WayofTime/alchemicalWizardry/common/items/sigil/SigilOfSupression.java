@@ -7,7 +7,6 @@ import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpectralContainer;
 import WayofTime.alchemicalWizardry.ModBlocks;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
@@ -202,7 +201,7 @@ public class SigilOfSupression extends EnergyItems implements ArmourUpgrade, ISi
 
                     if (SpellHelper.isBlockFluid(block))
                     {
-                        if (world.getTileEntity(x + i, y + j, z + k) == null && ClaimGuard.canTouch(player, world, x + i, y + j, z + k))
+                        if (world.getTileEntity(x + i, y + j, z + k) == null && ClaimQuestions.LIQUIDS.mayTouch(player, world, x + i, y + j, z + k))
                         {
                             TESpectralContainer.createSpectralBlockAtLocation(world, x + i, y + j, z + k, refresh);
                         }
