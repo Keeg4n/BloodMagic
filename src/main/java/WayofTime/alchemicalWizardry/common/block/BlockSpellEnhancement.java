@@ -51,7 +51,11 @@ public class BlockSpellEnhancement extends BlockOrientable
         {
             for (int i = 0; i < 15; i++)
             {
-                par3List.add(new ItemStack(par1, 1, i));
+                //The fourth and the fifth level of each kind count as the third one and are not made any more
+                if (i % 5 < 3)
+                {
+                    par3List.add(new ItemStack(par1, 1, i));
+                }
             }
         } else
         {

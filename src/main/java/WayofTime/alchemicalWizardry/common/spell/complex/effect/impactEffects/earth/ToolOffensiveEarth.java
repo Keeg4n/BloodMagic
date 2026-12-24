@@ -1,18 +1,15 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellParadigm;
+import WayofTime.alchemicalWizardry.api.spell.SpellSettings;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.ItemManipulator;
-import net.minecraft.block.Block;
-import net.minecraft.init.Blocks;
+import java.util.LinkedList;
+import java.util.List;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 
-import java.util.LinkedList;
-import java.util.List;
-
 public class ToolOffensiveEarth extends ItemManipulator
 {
-    public static Block[] mundaneList = new Block[]{Blocks.stone, Blocks.cobblestone, Blocks.sand, Blocks.gravel, Blocks.netherrack, Blocks.dirt};
-
     public ToolOffensiveEarth(int power, int potency, int cost)
     {
         super(power, potency, cost);
@@ -21,30 +18,21 @@ public class ToolOffensiveEarth extends ItemManipulator
     @Override
     public List<ItemStack> handleItemsOnBlockBroken(ItemStack toolStack, List<ItemStack> itemList)
     {
-        List<ItemStack> newList = new LinkedList();
+        List<ItemStack> newList = new LinkedList<ItemStack>();
+        List<ItemStack> filter = toolStack.hasTagCompound() ? SpellParadigm.readFilter(toolStack.getTagCompound(), "JunkFilter") : null;
 
         for (ItemStack stack : itemList)
         {
-            if (stack != null && !(stack.getItem() instanceof ItemBlock && this.isMundaneBlock(((ItemBlock) stack.getItem()).field_150939_a)))
+            if (stack != null && !(filter == null ? this.isJunk(stack) : SpellParadigm.isFiltered(filter, stack)))
             {
                 newList.add(stack);
             }
         }
-
         return newList;
     }
 
-
-    public boolean isMundaneBlock(Block block)
+    private boolean isJunk(ItemStack stack)
     {
-        for (Block test : mundaneList)
-        {
-            if (test.equals(block))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return stack.getItem() instanceof ItemBlock && SpellSettings.isJunk(((ItemBlock) stack.getItem()).field_150939_a, stack.getItemDamage());
     }
 }

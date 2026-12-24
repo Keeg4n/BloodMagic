@@ -38,8 +38,8 @@ public class CSEProjectileEnvironmentalEarth extends ComplexSpellEffect
 	}
 
 	@Override
-	public int getCostOfEffect() 
-	{
-        return (int) (10 * 2 * (0.1d * (this.potencyEnhancement + 1)) * Math.pow(3.47, this.potencyEnhancement) * Math.pow(0.85, costEnhancement));
+	public int getCostOfEffect()
+    {
+        return 0; //Every changed block is paid on its own;
 	}
 }

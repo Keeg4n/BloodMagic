@@ -1,12 +1,12 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.api.spell.ExtrapolatedMeleeEntityEffect;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import WayofTime.alchemicalWizardry.api.spell.ExtrapolatedMeleeEntityEffect;
 
 public class MeleeOffensiveFire extends ExtrapolatedMeleeEntityEffect
 {
@@ -19,16 +19,15 @@ public class MeleeOffensiveFire extends ExtrapolatedMeleeEntityEffect
     }
 
     @Override
-    protected boolean entityEffect(World world, Entity entity, EntityPlayer entityPlayer)
+    protected boolean entityEffect(World world, Entity entity, EntityPlayer player)
     {
         if (entity instanceof EntityLivingBase)
         {
-            //The explosion comes much later, whoever makes it has to know whose it is
-            entity.getEntityData().setString("BM:FireFuseOwner", entityPlayer.getCommandSenderName());
-            ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionFireFuse.id, 20 * (7 - this.powerUpgrades), this.potencyUpgrades));
+            //Who answers for the explosion
+            entity.getEntityData().setString("BM:FireFuseOwner", player.getCommandSenderName());
+            ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionFireFuse.id, 20 * (8 - Math.min(3, this.powerUpgrades)), this.potencyUpgrades));
             return true;
         }
-
         return false;
     }
 }

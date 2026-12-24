@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.w
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
@@ -15,8 +16,11 @@ public class ProjectileDefaultWind extends ProjectileImpactEffect
     @Override
     public void onEntityImpact(Entity mop, Entity proj)
     {
-        mop.motionX = proj.motionX;
-        mop.motionZ = proj.motionZ;
+        if (!(mop instanceof EntityPlayer))
+        {
+            mop.motionX = proj.motionX;
+            mop.motionZ = proj.motionZ;
+        }
     }
 
     @Override

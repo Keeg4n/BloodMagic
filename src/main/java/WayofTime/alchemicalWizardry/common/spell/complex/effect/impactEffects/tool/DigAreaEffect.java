@@ -19,6 +19,9 @@ public class DigAreaEffect implements IDigAreaEffect
     protected int powerUpgrades;
     protected int potencyUpgrades;
     protected int costUpgrades;
+    /** LP for every block. */
+    protected double price;
+    private SpellParadigmTool paradigm;
 
     public DigAreaEffect(int power, int potency, int cost)
     {
@@ -94,7 +97,7 @@ public class DigAreaEffect implements IDigAreaEffect
 
                     if (!player.capabilities.isCreativeMode)
                     {
-                        if (isEffective && SpellGuard.mayChange(world, x, y, z))
+                        if (isEffective && SpellGuard.mayChange(world, x, y, z, this.price))
                         {
                             if (localBlock.removedByPlayer(world, player, x, y, z))
                             {
@@ -106,13 +109,11 @@ public class DigAreaEffect implements IDigAreaEffect
 
                             List<ItemStack> items = SpellHelper.getItemsFromBlock(world, localBlock, x, y, z, localMeta, itemTool.getSilkTouch(container), itemTool.getFortuneLevel(container));
 
-                            SpellParadigmTool parad = itemTool.loadParadigmFromStack(container);
-                            items = parad.handleItemList(container, items);
-
-                            if (!world.isRemote)
+                            if (this.paradigm == null)
                             {
-                                SpellHelper.spawnItemListInWorld(items, world, x + 0.5f, y + 0.5f, z + 0.5f);
+                                this.paradigm = itemTool.loadParadigmFromStack(container);
                             }
+                            SpellGuard.keepDrops(this.paradigm.handleItemList(container, items));
 
                             world.func_147479_m(x, y, z);
                         } else

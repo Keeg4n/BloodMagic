@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.w
 import WayofTime.alchemicalWizardry.api.spell.ExtrapolatedMeleeEntityEffect;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 
@@ -19,15 +20,11 @@ public class MeleeDefensiveWind extends ExtrapolatedMeleeEntityEffect
     @Override
     protected boolean entityEffect(World world, Entity entity, EntityPlayer player)
     {
-        double wantedVel = 0.5d + 0.5d * this.powerUpgrades;
-
-        if (entity instanceof EntityLiving)
+        if (!(entity instanceof EntityLiving) || entity instanceof EntityTameable && ((EntityTameable) entity).isTamed())
         {
-            entity.motionY = wantedVel;
-
-            return true;
+            return false;
         }
-
-        return false;
+        entity.motionY = 0.5d + 0.5d * this.powerUpgrades;
+        return true;
     }
 }

@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.cse.ice;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.api.spell.ComplexSpellEffect;
 import WayofTime.alchemicalWizardry.api.spell.ComplexSpellModifier;
 import WayofTime.alchemicalWizardry.api.spell.ComplexSpellType;
@@ -39,8 +40,8 @@ public class CSESelfDefaultIce extends ComplexSpellEffect
 	}
 
 	@Override
-	public int getCostOfEffect() 
-	{
-        return (int) (20 * (this.powerEnhancement + 1) * Math.pow(0.85, costEnhancement));
+	public int getCostOfEffect()
+    {
+        return (int) (SpellLevels.pick(powerEnhancement, 50, 250, 1000, 4000) * Math.pow(0.85, costEnhancement));
 	}
 }

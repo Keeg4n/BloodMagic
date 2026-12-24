@@ -1,7 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.MovingObjectPosition;
@@ -17,28 +17,18 @@ public class ProjectileDefensiveFire extends ProjectileImpactEffect
     @Override
     public void onEntityImpact(Entity mop, Entity proj)
     {
-        mop.setFire(3 * (this.potencyUpgrades + 1));
+        mop.setFire(2 * (this.potencyUpgrades + 1));
     }
 
     @Override
     public void onTileImpact(World world, MovingObjectPosition mop)
     {
-        int horizRange = this.powerUpgrades;
-        int vertRange = this.powerUpgrades;
-
-        int posX = mop.blockX;
-        int posY = mop.blockY;
-        int posZ = mop.blockZ;
-
-        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertRange, vertRange))
+        double price = SpellLevels.price(125, this.costUpgrades);
+        for (int[] at : SpellLevels.bigCube(this.powerUpgrades))
         {
-            int i = at[0];
-            int j = at[1];
-            int k = at[2];
-
-            if (!world.isAirBlock(posX + i, posY + j, posZ + k))
+            if (!world.isAirBlock(mop.blockX + at[0], mop.blockY + at[1], mop.blockZ + at[2]))
             {
-                SpellHelper.smeltBlockInWorld(world, posX + i, posY + j, posZ + k);
+                SpellHelper.smeltBlockInWorld(world, mop.blockX + at[0], mop.blockY + at[1], mop.blockZ + at[2], price);
             }
         }
     }

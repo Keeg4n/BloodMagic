@@ -40,7 +40,8 @@ public final class SpellGuard
 {
     /** After so many refused blocks the spell stops asking: every question is an event for the region plugins. */
     private static final int MAX_REFUSALS = 128;
-    private static final Map<UUID, Integer> LAST_CAST = new HashMap<UUID, Integer>();
+    private static final Map<UUID, Integer> NEXT_AREA = new HashMap<UUID, Integer>();
+    private static final Map<UUID, Integer> READY_AT = new HashMap<UUID, Integer>();
     private static Cast current;
 
     private SpellGuard()
@@ -51,18 +52,32 @@ public final class SpellGuard
     public static final class Cast
     {
         private final EntityPlayer caster;
+        private final String payer;
         private int blocksLeft;
         private int refusalsLeft = MAX_REFUSALS;
+        private double owed;
+        private boolean poor;
+        private boolean paid;
+        private boolean magnet;
+        private final List<ItemStack> drops = new ArrayList<ItemStack>();
 
-        public Cast(EntityPlayer caster, int blocksChanged)
+        /** @param payer the soul network that pays for the changed blocks */
+        public Cast(EntityPlayer caster, int blocksChanged, String payer)
         {
             this.caster = caster;
+            this.payer = payer == null || payer.isEmpty() ? SoulNetworkHandler.getUsername(caster) : payer;
             this.blocksLeft = SpellSettings.maxBlocksPerCast > 0 ? SpellSettings.maxBlocksPerCast - blocksChanged : Integer.MAX_VALUE;
         }
 
         public Cast(EntityPlayer caster)
         {
-            this(caster, 0);
+            this(caster, 0, null);
+        }
+
+        /** The spell was paid for and worked, it was not refused for missing LP. */
+        public boolean isPaid()
+        {
+            return this.paid;
         }
 
         /** For the projectile, which continues after its chunk was unloaded. */
@@ -78,6 +93,122 @@ public final class SpellGuard
         Cast last = current;
         current = cast;
         return last;
+    }
+
+    /** Ends the turn of a cast: takes the LP it owes and gives the turn back to the previous one. For finally. */
+    public static void leave(Cast cast, Cast last)
+    {
+        current = last;
+        int lp = (int) cast.owed;
+        if (lp > 0)
+        {
+            cast.owed -= lp;
+            SoulNetworkHandler.syphonFromNetwork(cast.payer, lp);
+        }
+    }
+
+    /** The soul network that pays for the working spell. */
+    public static String getPayer()
+    {
+        return current == null ? "" : current.payer;
+    }
+
+    private static boolean canPay(double price)
+    {
+        if (current == null)
+        {
+            return false;
+        }
+        if (price <= 0 || current.caster.capabilities.isCreativeMode || current.owed + price <= SoulNetworkHandler.getCurrentEssence(current.payer))
+        {
+            return true;
+        }
+        if (!current.poor)
+        {
+            current.poor = true;
+            current.caster.addChatMessage(new ChatComponentTranslation("message.complexspell.outoflp"));
+        }
+        return false;
+    }
+
+    /** Takes LP for one part of the working spell: a block, an ore, an item. False if the network has run dry. */
+    public static boolean charge(double price)
+    {
+        if (!canPay(price))
+        {
+            return false;
+        }
+        if (!current.caster.capabilities.isCreativeMode)
+        {
+            current.owed += Math.max(0, price);
+        }
+        return true;
+    }
+
+    /** {@link #mayChange(World, int, int, int)} for a spell that pays for every changed block. */
+    public static boolean mayChange(World world, int x, int y, int z, double price)
+    {
+        return canPay(price) && mayChange(world, x, y, z) && charge(price);
+    }
+
+    /** Keeps the drops of the working spell to give them out together: hundreds of single items would lie around otherwise. */
+    public static void keepDrops(List<ItemStack> items)
+    {
+        if (current == null || items == null)
+        {
+            return;
+        }
+        for (ItemStack item : items)
+        {
+            if (item == null || item.getItem() == null || item.stackSize <= 0)
+            {
+                continue;
+            }
+            ItemStack left = item.copy();
+            for (ItemStack kept : current.drops)
+            {
+                int free = kept.getMaxStackSize() - kept.stackSize;
+                if (free > 0 && left.stackSize > 0 && kept.isItemEqual(left) && ItemStack.areItemStackTagsEqual(kept, left))
+                {
+                    int moved = Math.min(free, left.stackSize);
+                    kept.stackSize += moved;
+                    left.stackSize -= moved;
+                }
+            }
+            if (left.stackSize > 0)
+            {
+                current.drops.add(left);
+            }
+        }
+    }
+
+    /** The drops of the working spell go to the player instead of the ground. */
+    public static void useMagnet()
+    {
+        if (current != null)
+        {
+            current.magnet = true;
+        }
+    }
+
+    /** Drops everything the working spell has kept. */
+    public static void giveDrops(World world, double x, double y, double z)
+    {
+        if (current == null || world.isRemote)
+        {
+            return;
+        }
+        for (ItemStack stack : current.drops)
+        {
+            EntityItem item = new EntityItem(world, x, y, z, stack);
+            item.delayBeforeCanPickup = 10;
+            world.spawnEntityInWorld(item);
+            if (current.magnet)
+            {
+                pullItem(current.caster, item);
+            }
+        }
+        current.drops.clear();
     }
 
     /**
@@ -148,21 +279,58 @@ public final class SpellGuard
     public static boolean startCooldown(EntityPlayer player)
     {
         int now = MinecraftServer.getServer().getTickCounter();
-        Integer last = LAST_CAST.get(player.getUniqueID());
-        if (last != null && now >= last && now - last < SpellSettings.cooldownTicks)
+        Integer ready = READY_AT.get(player.getUniqueID());
+        if (ready != null && now < ready)
+        {
+            if (ready - now > SpellSettings.cooldownTicks)
+            {
+                player.addChatMessage(new ChatComponentTranslation("message.complexspell.wait", (ready - now + 19) / 20));
+            }
+            return false;
+        }
+        extendCooldown(player, SpellSettings.cooldownTicks);
+        return true;
+    }
+
+    /** The next complex spell not earlier than after so many ticks. */
+    public static void extendCooldown(EntityPlayer player, int ticks)
+    {
+        if (READY_AT.size() > 1024)
+        {
+            READY_AT.clear();
+        }
+        READY_AT.put(player.getUniqueID(), MinecraftServer.getServer().getTickCounter() + ticks);
+    }
+
+    /** The spell tool digs an area not more often than twice a second, between that only the block itself. */
+    public static boolean startAreaDig(EntityPlayer player)
+    {
+        int now = MinecraftServer.getServer().getTickCounter();
+        Integer ready = NEXT_AREA.get(player.getUniqueID());
+        if (ready != null && now < ready)
         {
             return false;
         }
-        if (LAST_CAST.size() > 1024)
+        if (NEXT_AREA.size() > 1024)
         {
-            LAST_CAST.clear();
+            NEXT_AREA.clear();
         }
-        LAST_CAST.put(player.getUniqueID(), now);
+        NEXT_AREA.put(player.getUniqueID(), now + 10);
         return true;
     }
 
     /** Takes the LP of a complex spell. Without enough LP nothing is taken and there is no spell, unless the config lets health pay. */
     public static boolean pay(ItemStack stack, EntityPlayer player, int cost)
+    {
+        boolean paid = takeLP(stack, player, cost);
+        if (paid && current != null)
+        {
+            current.paid = true;
+        }
+        return paid;
+    }
+
+    private static boolean takeLP(ItemStack stack, EntityPlayer player, int cost)
     {
         if (cost <= 0)
         {

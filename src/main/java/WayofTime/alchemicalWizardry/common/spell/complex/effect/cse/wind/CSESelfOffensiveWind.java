@@ -39,8 +39,8 @@ public class CSESelfOffensiveWind extends ComplexSpellEffect
 	}
 
 	@Override
-	public int getCostOfEffect() 
-	{
-        return (int) (100 * (0.5 * this.powerEnhancement + 1) * Math.pow(0.85, costEnhancement));
+	public int getCostOfEffect()
+    {
+        return 0; //Every second of the flight is paid on its own;
 	}
 }

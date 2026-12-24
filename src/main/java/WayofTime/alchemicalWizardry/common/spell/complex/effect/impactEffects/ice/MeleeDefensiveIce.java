@@ -1,10 +1,11 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
+import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellWorldEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
+import WayofTime.alchemicalWizardry.common.block.BlockSpellIce;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -17,32 +18,19 @@ public class MeleeDefensiveIce extends MeleeSpellWorldEffect
     }
 
     @Override
-    public void onWorldEffect(World world, EntityPlayer entityPlayer)
+    public void onWorldEffect(World world, EntityPlayer player)
     {
-        ForgeDirection look = SpellHelper.getCompassDirectionForLookVector(entityPlayer.getLookVec());
-
-        int width = this.powerUpgrades;
-        int height = this.powerUpgrades + 2;
-
-        int xOffset = look.offsetX;
-        int zOffset = look.offsetZ;
-
+        ForgeDirection look = SpellHelper.getCompassDirectionForLookVector(player.getLookVec());
+        int width = Math.min(3, this.powerUpgrades);
+        int height = SpellLevels.pick(this.powerUpgrades, 2, 3, 4, 5);
         int range = this.potencyUpgrades + 1;
-
-        Vec3 lookVec = SpellHelper.getEntityBlockVector(entityPlayer);
-
-        int xStart = (int) (lookVec.xCoord) + range * xOffset;
-        int zStart = (int) (lookVec.zCoord) + range * zOffset;
-        int yStart = (int) (lookVec.yCoord);
+        Vec3 feet = SpellHelper.getEntityBlockVector(player);
 
         for (int i = -width; i <= width; i++)
         {
             for (int j = 0; j < height; j++)
             {
-                if (world.isAirBlock(xStart + i * (zOffset), yStart + j, zStart + i * (xOffset)) && SpellGuard.mayChange(world, xStart + i * (zOffset), yStart + j, zStart + i * (xOffset)))
-                {
-                    world.setBlock(xStart + i * (zOffset), yStart + j, zStart + i * (xOffset), Blocks.ice);
-                }
+                SpellHelper.placeWithSpell(world, (int) feet.xCoord + range * look.offsetX + i * look.offsetZ, (int) feet.yCoord + j, (int) feet.zCoord + range * look.offsetZ + i * look.offsetX, ModBlocks.blockSpellIce, BlockSpellIce.SHORT);
             }
         }
     }

@@ -1,13 +1,12 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
-import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
-import net.minecraft.init.Blocks;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.MovingObjectPosition;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 public class ProjectileOffensiveEarth extends ProjectileImpactEffect
@@ -20,40 +19,17 @@ public class ProjectileOffensiveEarth extends ProjectileImpactEffect
     @Override
     public void onEntityImpact(Entity mop, Entity proj)
     {
-        int horizRange = this.powerUpgrades;
-        int vertDepth = 3 * this.potencyUpgrades + 1;
-
-        Vec3 blockVector = SpellHelper.getEntityBlockVector(mop);
-
-        int posX = (int) (blockVector.xCoord);
-        int posY = (int) (blockVector.yCoord);
-        int posZ = (int) (blockVector.zCoord);
-
-        World world = mop.worldObj;
-
-        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertDepth, -1))
+        if (mop instanceof EntityLiving)
         {
-            int i = at[0];
-            int j = at[1];
-            int k = at[2];
-
-            if (!world.isAirBlock(posX + i, posY + j, posZ + k))
-            {
-                Block block = world.getBlock(posX + i, posY + j, posZ + k);
-                if (block == null || block.getBlockHardness(world, posX + i, posY + j, posZ + k) == -1)
-                {
-                    continue;
-                }
-                if ((block == Blocks.stone || block == Blocks.cobblestone || block == Blocks.sand || block == Blocks.gravel || block == Blocks.grass || block == Blocks.dirt) && SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
-                {
-                    world.setBlockToAir(posX + i, posY + j, posZ + k);
-                }
-            }
+            int duration = 20 * (3 + Math.min(3, this.powerUpgrades));
+            ((EntityLiving) mop).addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, duration, 10));
+            ((EntityLiving) mop).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionHeavyHeart.id, duration, this.potencyUpgrades));
         }
     }
 
     @Override
     public void onTileImpact(World world, MovingObjectPosition mop)
     {
+
     }
 }

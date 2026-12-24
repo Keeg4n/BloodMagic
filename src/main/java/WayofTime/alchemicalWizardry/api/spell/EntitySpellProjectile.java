@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.api.spell;
 
+import net.minecraft.item.ItemStack;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -56,6 +57,9 @@ public class EntitySpellProjectile extends Entity implements IProjectile
     private String shooterName = "";
     private SpellGuard.Cast cast;
     private int blocksChanged = 0;
+    private String payer = "";
+    private boolean hitAccepted = false;
+    private List<ItemStack> filter;
 
     public EntitySpellProjectile(World par1World)
     {
@@ -181,7 +185,7 @@ public class EntitySpellProjectile extends Entity implements IProjectile
 
         if (cast == null)
         {
-            cast = new SpellGuard.Cast(shootingEntity, blocksChanged);
+            cast = new SpellGuard.Cast(shootingEntity, blocksChanged, payer);
         }
         SpellGuard.Cast last = SpellGuard.enter(cast);
         try
@@ -190,7 +194,8 @@ public class EntitySpellProjectile extends Entity implements IProjectile
             this.fly();
         } finally
         {
-            SpellGuard.enter(last);
+            SpellGuard.giveDrops(worldObj, posX, posY, posZ);
+            SpellGuard.leave(cast, last);
         }
     }
 
@@ -387,6 +392,11 @@ public class EntitySpellProjectile extends Entity implements IProjectile
         par1NBTTagCompound.setDouble("startX", startX);
         par1NBTTagCompound.setDouble("startY", startY);
         par1NBTTagCompound.setDouble("startZ", startZ);
+        par1NBTTagCompound.setString("payer", payer);
+        if (filter != null)
+        {
+            par1NBTTagCompound.setTag("filter", SpellParadigm.writeFilter(filter));
+        }
     }
 
     /**
@@ -409,6 +419,8 @@ public class EntitySpellProjectile extends Entity implements IProjectile
         startX = par1NBTTagCompound.getDouble("startX");
         startY = par1NBTTagCompound.getDouble("startY");
         startZ = par1NBTTagCompound.getDouble("startZ");
+        payer = par1NBTTagCompound.getString("payer");
+        filter = SpellParadigm.readFilter(par1NBTTagCompound, "filter");
 
         NBTTagList tagList = par1NBTTagCompound.getTagList("Effects", Constants.NBT.TAG_COMPOUND);
 
@@ -546,7 +558,7 @@ public class EntitySpellProjectile extends Entity implements IProjectile
 
     private void doDamage(float f, Entity mop)
     {
-        mop.attackEntityFrom(this.getDamageSource(), f);
+        hitAccepted = mop.attackEntityFrom(this.getDamageSource(), f);
     }
 
     private DamageSource getDamageSource()
@@ -697,6 +709,35 @@ public class EntitySpellProjectile extends Entity implements IProjectile
     public void setSpellEffectList(List<SpellEffect> list)
     {
         this.spellEffectList = list;
+    }
+
+    /** The soul network that pays for what the projectile does on its way. */
+    public void setPayer(String payer)
+    {
+        this.payer = payer == null ? "" : payer;
+    }
+
+    public void setFilter(List<ItemStack> filter)
+    {
+        this.filter = filter;
+    }
+
+    /** Samples of what is not dropped, null if there are none. */
+    public List<ItemStack> getFilter()
+    {
+        return this.filter;
+    }
+
+    /** False if the last hit did no damage: refused by a region or the victim was hurt a moment ago. */
+    public boolean isHitAccepted()
+    {
+        return this.hitAccepted;
+    }
+
+    /** The feet of the shooter at the moment of the shot. */
+    public Vec3 getStart()
+    {
+        return APISpellHelper.createVec3(startX, startY, startZ);
     }
 
     public int getBlocksBroken()

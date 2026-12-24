@@ -1,13 +1,16 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileUpdateEffect;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Vec3;
-import net.minecraft.world.World;
 
 public class ProjectileEnvironmentalFire extends ProjectileUpdateEffect
 {
+    private int evaporated;
+
     public ProjectileEnvironmentalFire(int power, int potency, int cost)
     {
         super(power, potency, cost);
@@ -17,27 +20,19 @@ public class ProjectileEnvironmentalFire extends ProjectileUpdateEffect
     public void onUpdateEffect(Entity projectile)
     {
         Vec3 posVec = SpellHelper.getEntityBlockVector(projectile);
+        int horizRange = SpellLevels.pick(this.powerUpgrades, 1, 1, 2, 3);
+        int vertRange = SpellLevels.pick(this.powerUpgrades, 0, 1, 1, 2);
+        int limit = 50 + 50 * Math.min(3, this.powerUpgrades);
 
-        int horizRange = this.powerUpgrades + 1;
-        int vertRange = (int) (0.5 * (this.powerUpgrades + 1));
-
-        int posX = (int) (posVec.xCoord);
-        int posY = (int) (posVec.yCoord);
-        int posZ = (int) (posVec.zCoord);
-
-        World worldObj = projectile.worldObj;
-
-        for (int i = -horizRange; i <= horizRange; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertRange, vertRange))
         {
-            for (int j = -vertRange; j <= vertRange; j++)
+            if (evaporated >= limit)
             {
-                for (int k = -horizRange; k <= horizRange; k++)
-                {
-                    if (!worldObj.isAirBlock(posX + i, posY + j, posZ + k))
-                    {
-                        SpellHelper.evaporateWaterBlock(worldObj, posX + i, posY + j, posZ + k);
-                    }
-                }
+                return;
+            }
+            if (SpellHelper.evaporateWaterBlock(projectile.worldObj, (int) posVec.xCoord + at[0], (int) posVec.yCoord + at[1], (int) posVec.zCoord + at[2], 0))
+            {
+                evaporated++;
             }
         }
     }

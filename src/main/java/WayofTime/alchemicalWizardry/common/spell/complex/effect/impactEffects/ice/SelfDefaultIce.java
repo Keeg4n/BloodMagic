@@ -1,11 +1,11 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
+import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.Vec3;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
 
 public class SelfDefaultIce extends SelfSpellEffect
@@ -18,23 +18,28 @@ public class SelfDefaultIce extends SelfSpellEffect
     @Override
     public void onSelfUse(World world, EntityPlayer player)
     {
-        Vec3 blockVector = SpellHelper.getEntityBlockVector(player);
-
-        int posX = (int) (blockVector.xCoord);
-        int posY = (int) (blockVector.yCoord);
-        int posZ = (int) (blockVector.zCoord);
-
-        double yVel = 1 * (0.4 * this.powerUpgrades + 0.75);
-        SpellHelper.setPlayerSpeedFromServer(player, player.motionX, yVel, player.motionZ);
-
-        for (int i = 0; i < 2; i++)
-        {
-            if (world.isAirBlock(posX, posY + i, posZ) && SpellGuard.mayChange(world, posX, posY + i, posZ))
-            {
-                world.setBlock(posX, posY + i, posZ, Blocks.ice);
-            }
-        }
-
+        SpellHelper.setPlayerSpeedFromServer(player, player.motionX, speedForHeight(SpellLevels.pick(this.powerUpgrades, 8, 20, 40, 80)), player.motionZ);
+        SpellHelper.showParticles(world, "snowshovel", player.posX, player.posY + 0.5, player.posZ, 60, 0.6, 0.05);
+        player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionFeatherFall.id, 20 * SpellLevels.pick(this.powerUpgrades, 5, 8, 11, 16), 0));
         player.fallDistance = 0.0f;
+    }
+
+    /** The speed that carries a player so many blocks up: every tick it loses 0.08 and two percent. */
+    private static double speedForHeight(double height)
+    {
+        double speed = 0.4;
+        while (true)
+        {
+            double risen = 0;
+            for (double v = speed; v > 0; v = (v - 0.08) * 0.98)
+            {
+                risen += v;
+            }
+            if (risen >= height)
+            {
+                return speed;
+            }
+            speed += 0.02;
+        }
     }
 }

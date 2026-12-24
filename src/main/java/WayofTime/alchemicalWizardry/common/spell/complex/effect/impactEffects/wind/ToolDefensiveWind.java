@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.wind;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.LeftClickEffect;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
@@ -18,14 +19,11 @@ public class ToolDefensiveWind extends LeftClickEffect
         Vec3 vec = weilder.getLookVec();
         vec.yCoord = 0;
         vec = vec.normalize();
-
-        float velocity = 0.5f * (1 + this.powerUpgrades * 0.8f);
-        float ratio = 0.1f + 0.3f * this.potencyUpgrades;
+        double velocity = SpellLevels.pick(this.powerUpgrades, 0.5, 0.67, 0.83, 1);
 
         attacked.motionX += vec.xCoord * velocity;
-        attacked.motionY += velocity * ratio;
+        attacked.motionY += SpellLevels.pick(this.potencyUpgrades, 0.1, 0.23, 0.37, 0.5);
         attacked.motionZ += vec.zCoord * velocity;
-
         return 0;
     }
 }

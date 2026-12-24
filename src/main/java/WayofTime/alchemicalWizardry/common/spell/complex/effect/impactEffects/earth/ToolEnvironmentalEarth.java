@@ -1,10 +1,12 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.items.ItemSpellMultiTool;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.DigAreaEffect;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -19,7 +21,10 @@ public class ToolEnvironmentalEarth extends DigAreaEffect
     @Override
     public int digSurroundingArea(ItemStack container, World world, EntityPlayer player, MovingObjectPosition blockPos, String usedToolClass, float blockHardness, int harvestLvl, ItemSpellMultiTool itemTool)
     {
-        if (!blockPos.typeOfHit.equals(MovingObjectPosition.MovingObjectType.BLOCK))
+        int radius = SpellLevels.pick(this.powerUpgrades, 0, 1, 2, 4);
+        this.price = SpellLevels.price(5, this.costUpgrades);
+
+        if (!SpellGuard.charge(this.price) || radius == 0 || !blockPos.typeOfHit.equals(MovingObjectPosition.MovingObjectType.BLOCK) || !SpellGuard.startAreaDig(player))
         {
             return 0;
         }
@@ -27,55 +32,30 @@ public class ToolEnvironmentalEarth extends DigAreaEffect
         int x = blockPos.blockX;
         int y = blockPos.blockY;
         int z = blockPos.blockZ;
-        ForgeDirection sidehit = ForgeDirection.getOrientation(blockPos.sideHit);
+        ForgeDirection side = ForgeDirection.getOrientation(blockPos.sideHit);
 
-        int radius = this.powerUpgrades;
-        int depth = 2 * this.potencyUpgrades + 1;
+        //The cube starts at the hit side and goes inwards
+        int centreX = x - side.offsetX * radius;
+        int centreY = y - side.offsetY * radius;
+        int centreZ = z - side.offsetZ * radius;
 
-        depth--;
-
-        int posX = radius;
-        int negX = radius;
-        int posY = radius;
-        int negY = radius;
-        int posZ = radius;
-        int negZ = radius;
-
-        switch (sidehit)
+        //Digging forwards the floor stays whole: the cube stands on the level of the feet
+        int feet = MathHelper.floor_double(player.boundingBox.minY + 0.01);
+        if (side.offsetY == 0 && y >= feet)
         {
-            case UP:
-                posY = 0;
-                negY = depth;
-                break;
-            case DOWN:
-                negY = 0;
-                posY = depth;
-                break;
-            case SOUTH:
-                posZ = 0;
-                negZ = depth;
-                break;
-            case NORTH:
-                negZ = 0;
-                posZ = depth;
-                break;
-            case WEST:
-                negX = 0;
-                posX = depth;
-                break;
-            case EAST:
-                posX = 0;
-                negX = depth;
-                break;
-
-            default:
+            centreY = Math.max(centreY, feet + radius);
         }
 
-        for (int[] at : SpellGuard.nearestFirst(-negX, posX, -negY, posY, -negZ, posZ))
+        for (int[] at : SpellGuard.nearestFirst(radius, -radius, radius))
         {
-            this.breakBlock(container, world, player, blockHardness, x + at[0], y + at[1], z + at[2], itemTool);
+            int blockX = centreX + at[0];
+            int blockY = centreY + at[1];
+            int blockZ = centreZ + at[2];
+            if (blockX != x || blockY != y || blockZ != z)
+            {
+                this.breakBlock(container, world, player, blockHardness, blockX, blockY, blockZ, itemTool);
+            }
         }
-
         return 0;
     }
 }

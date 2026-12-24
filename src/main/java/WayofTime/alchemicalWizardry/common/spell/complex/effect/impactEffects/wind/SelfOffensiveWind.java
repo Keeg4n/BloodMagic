@@ -1,9 +1,10 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.wind;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellFlight;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 public class SelfOffensiveWind extends SelfSpellEffect
@@ -16,11 +17,6 @@ public class SelfOffensiveWind extends SelfSpellEffect
     @Override
     public void onSelfUse(World world, EntityPlayer player)
     {
-        Vec3 vec = player.getLookVec();
-        double wantedVelocity = 1.5 + this.powerUpgrades * 0.4;
-
-        SpellHelper.setPlayerSpeedFromServer(player, vec.xCoord * wantedVelocity, vec.yCoord * wantedVelocity, vec.zCoord * wantedVelocity);
-
-        player.fallDistance = 0;
+        SpellFlight.toggle(player, SpellGuard.getPayer(), SpellLevels.pick(this.powerUpgrades, 10, 30, 60, SpellFlight.ENDLESS), SpellLevels.price(100, this.costUpgrades));
     }
 }

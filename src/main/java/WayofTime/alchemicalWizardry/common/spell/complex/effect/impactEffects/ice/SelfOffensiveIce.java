@@ -3,14 +3,13 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.i
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
 import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
-
-import java.util.List;
 
 public class SelfOffensiveIce extends SelfSpellEffect
 {
@@ -22,31 +21,16 @@ public class SelfOffensiveIce extends SelfSpellEffect
     @Override
     public void onSelfUse(World world, EntityPlayer player)
     {
-        double horizRadius = this.powerUpgrades + 1;
-        double vertRadius = 0.5 * this.powerUpgrades + 1;
-
-        List<Entity> entities = SpellHelper.getEntitiesInRange(world, player.posX, player.posY, player.posZ, horizRadius, vertRadius);
-
-        if (entities == null)
-        {
-            return;
-        }
-
-        int i = 0;
-        int number = this.powerUpgrades + 1;
+        List<Entity> entities = SpellHelper.getEntitiesInRange(world, player.posX, player.posY, player.posZ, this.powerUpgrades + 1, 0.5 * this.powerUpgrades + 1);
+        int left = this.powerUpgrades + 1;
 
         for (Entity entity : entities)
         {
-            if (i >= number)
+            if (left > 0 && entity instanceof EntityLivingBase && !entity.equals(player) && SpellGuard.mayAffect(entity))
             {
-                continue;
-            }
-
-            if (entity instanceof EntityLivingBase && !entity.equals(player) && SpellGuard.mayAffect(entity))
-            {
-                ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 60 * (1 + this.powerUpgrades), this.potencyUpgrades));
-
-                i++;
+                boolean weak = entity instanceof EntityPlayer;
+                ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, weak ? 40 : 60 * (1 + this.powerUpgrades), weak ? 0 : this.potencyUpgrades));
+                left--;
             }
         }
     }

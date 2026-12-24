@@ -1,10 +1,11 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
+import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
+import WayofTime.alchemicalWizardry.common.block.BlockSpellIce;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -20,27 +21,15 @@ public class SelfEnvironmentalIce extends SelfSpellEffect
     public void onSelfUse(World world, EntityPlayer player)
     {
         ForgeDirection look = SpellHelper.getCompassDirectionForLookVector(player.getLookVec());
-
-        int width = this.potencyUpgrades + 1;
-        int length = 5 * this.powerUpgrades + 3;
-
-        int xOffset = look.offsetX;
-        int zOffset = look.offsetZ;
-
-        Vec3 lookVec = SpellHelper.getEntityBlockVector(player);
-
-        int xStart = (int) (lookVec.xCoord);
-        int zStart = (int) (lookVec.zCoord);
-        int yStart = (int) (lookVec.yCoord) - 1;
+        int width = Math.min(3, this.potencyUpgrades);
+        int length = SpellLevels.pick(this.powerUpgrades, 3, 5, 6, 8);
+        Vec3 feet = SpellHelper.getEntityBlockVector(player);
 
         for (int j = 0; j < length; j++)
         {
             for (int i = -width; i <= width; i++)
             {
-                if (world.isAirBlock(xStart + i * (zOffset) + j * (xOffset), yStart, zStart + i * (xOffset) + j * (zOffset)) && SpellGuard.mayChange(world, xStart + i * (zOffset) + j * (xOffset), yStart, zStart + i * (xOffset) + j * (zOffset)))
-                {
-                    world.setBlock(xStart + i * (zOffset) + j * (xOffset), yStart, zStart + i * (xOffset) + j * (zOffset), Blocks.ice);
-                }
+                SpellHelper.placeWithSpell(world, (int) feet.xCoord + i * look.offsetZ + j * look.offsetX, (int) feet.yCoord - 1, (int) feet.zCoord + i * look.offsetX + j * look.offsetZ, ModBlocks.blockSpellIce, BlockSpellIce.LONG);
             }
         }
     }

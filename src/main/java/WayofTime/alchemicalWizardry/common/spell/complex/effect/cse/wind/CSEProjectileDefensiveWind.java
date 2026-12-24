@@ -38,8 +38,8 @@ public class CSEProjectileDefensiveWind extends ComplexSpellEffect
 	}
 
 	@Override
-	public int getCostOfEffect() 
-	{
-        return (100 * (this.potencyEnhancement + 1));
+	public int getCostOfEffect()
+    {
+        return (int) (300 * Math.pow(0.85, costEnhancement));
 	}
 }

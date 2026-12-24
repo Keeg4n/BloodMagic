@@ -1,7 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.Vec3;
@@ -9,7 +9,6 @@ import net.minecraft.world.World;
 
 public class SelfDefaultEarth extends SelfSpellEffect
 {
-
     public SelfDefaultEarth(int power, int potency, int cost)
     {
         super(power, potency, cost);
@@ -18,33 +17,22 @@ public class SelfDefaultEarth extends SelfSpellEffect
     @Override
     public void onSelfUse(World world, EntityPlayer player)
     {
-        int horizRadius = this.powerUpgrades;
-        int vertRange = 5 + 10 * this.potencyUpgrades;
+        int depth = SpellLevels.pick(Math.max(this.powerUpgrades, this.potencyUpgrades), 2, 3, 4, 5);
+        Vec3 feet = SpellHelper.getEntityBlockVector(player);
+        int x = (int) feet.xCoord;
+        int y = (int) feet.yCoord - 1;
+        int z = (int) feet.zCoord;
 
-        Vec3 blockVec = SpellHelper.getEntityBlockVector(player);
-
-        int posX = (int) (blockVec.xCoord);
-        int posY = (int) (blockVec.yCoord) - 1;
-        int posZ = (int) (blockVec.zCoord);
-
-        for (int[] at : SpellGuard.nearestFirst(horizRadius, 0, 0))
+        if (!world.isAirBlock(x, y, z))
         {
-            int i = at[0];
-            int k = at[2];
-
-            if (!world.isAirBlock(posX + i, posY, posZ + k))
+            return;
+        }
+        for (int j = y - 1; j >= y - depth && j > 0; j--)
+        {
+            if (!world.isAirBlock(x, j, z) && !SpellHelper.isBlockFluid(world.getBlock(x, j, z)))
             {
-                continue;
-            }
-
-            for (int j = -1; j >= -vertRange; j--)
-            {
-                if (!world.isAirBlock(posX + i, posY + j, posZ + k) && !SpellHelper.isBlockFluid(world.getBlock(posX + i, posY + j, posZ + k)))
-                {
-                    SpellHelper.swapWithSpell(this, world, posX + i, posY, posZ + k, posY + j);
-
-                    break;
-                }
+                SpellHelper.swapWithSpell(this, world, x, y, z, j, 0);
+                return;
             }
         }
     }

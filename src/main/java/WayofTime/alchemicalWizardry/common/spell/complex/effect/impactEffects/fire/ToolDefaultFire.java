@@ -1,11 +1,12 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.ItemManipulator;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.FurnaceRecipes;
-
 import java.util.LinkedList;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
 
 public class ToolDefaultFire extends ItemManipulator
 {
@@ -17,23 +18,23 @@ public class ToolDefaultFire extends ItemManipulator
     @Override
     public List<ItemStack> handleItemsOnBlockBroken(ItemStack toolStack, List<ItemStack> itemList)
     {
-        LinkedList<ItemStack> newList = new LinkedList();
+        List<ItemStack> newList = new LinkedList<ItemStack>();
+        double price = SpellLevels.price(10, this.costUpgrades);
+
         for (ItemStack item : itemList)
         {
-            ItemStack newItem = item == null ? null : FurnaceRecipes.smelting().getSmeltingResult(item);
-            if (newItem != null)
+            ItemStack smelted = item == null ? null : FurnaceRecipes.smelting().getSmeltingResult(item);
+            if (smelted != null && SpellGuard.charge(price * item.stackSize))
             {
-                //The furnace returns the stack of the recipe itself: dropped as is, it changes the recipe for the whole server
-                newItem = newItem.copy();
-                newItem.stackSize *= item.stackSize;
-                newList.add(newItem);
-            } else
+                smelted = smelted.copy();
+                smelted.stackSize *= item.stackSize;
+                newList.add(smelted);
+            }
+            else
             {
                 newList.add(item);
             }
         }
-
         return newList;
     }
-
 }

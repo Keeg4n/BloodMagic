@@ -40,8 +40,12 @@ public final class HarmlessEffects
      * @param owner  answers for the explosion, null - no player is hurt
      * @param source the entity that exploded, it is not hurt; null - the owner is the source of the damage
      */
-    public static void explosion(World world, EntityPlayer owner, Entity source, double x, double y, double z, float size)
-    {
+    public static void explosion(World world, EntityPlayer owner, Entity source, double x, double y, double z, float size) {
+        explosion(world, owner, source, x, y, z, size, Integer.MAX_VALUE);
+    }
+
+    /** @param playerDamage players get no more than this */
+    public static void explosion(World world, EntityPlayer owner, Entity source, double x, double y, double z, float size, int playerDamage) {
         if (world.isRemote) return;
         world.playSoundEffect(x, y, z, "random.explode", 4.0F, (1.0F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.2F) * 0.7F);
         ((WorldServer) world).func_147487_a(size >= 2 ? "hugeexplosion" : "largeexplode", x, y, z, 1, 0, 0, 0, 0);
@@ -57,7 +61,8 @@ public final class HarmlessEffects
 
             Vec3 push = Vec3.createVectorHelper(entity.posX - x, entity.posY + entity.getEyeHeight() - y, entity.posZ - z).normalize();
             double force = (1 - distance) * world.getBlockDensity(centre, entity.boundingBox);
-            entity.attackEntityFrom(damage, (int) ((force * force + force) / 2 * 8 * range + 1));
+            int amount = (int) ((force * force + force) / 2 * 8 * range + 1);
+            entity.attackEntityFrom(damage, entity instanceof EntityPlayer ? Math.min(amount, playerDamage) : amount);
             double knockback = EnchantmentProtection.func_92092_a(entity, force);
             entity.addVelocity(push.xCoord * knockback, push.yCoord * knockback, push.zCoord * knockback);
             entity.velocityChanged = true;

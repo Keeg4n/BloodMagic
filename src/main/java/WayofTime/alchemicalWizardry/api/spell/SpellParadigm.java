@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.api.spell;
 
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagCompound;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -12,6 +14,70 @@ import net.minecraft.world.World;
 public abstract class SpellParadigm
 {
     protected List<SpellEffect> bufferedEffectList = new LinkedList();
+    /** Samples of what the spell throws away instead of dropping, from the chest on the paradigm block. Null - there is no chest. */
+    protected List<ItemStack> filter;
+
+    public void setFilter(List<ItemStack> filter)
+    {
+        this.filter = filter;
+    }
+
+    /** Ticks before the next cast: the longest one of the effects. */
+    public int getCooldown()
+    {
+        int ticks = SpellSettings.cooldownTicks;
+        for (SpellEffect effect : bufferedEffectList)
+        {
+            ticks = Math.max(ticks, SpellLevels.cooldownOf(SpellSettings.keyOf(this.getClass(), effect.type, effect.modifier)));
+        }
+        return ticks;
+    }
+
+    /** Is the item among the samples. */
+    public static boolean isFiltered(List<ItemStack> filter, ItemStack item)
+    {
+        if (filter != null && item != null)
+        {
+            for (ItemStack sample : filter)
+            {
+                if (sample.isItemEqual(item))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static NBTTagList writeFilter(List<ItemStack> filter)
+    {
+        NBTTagList list = new NBTTagList();
+        for (ItemStack sample : filter)
+        {
+            list.appendTag(sample.writeToNBT(new NBTTagCompound()));
+        }
+        return list;
+    }
+
+    /** Null if nothing was written. */
+    public static List<ItemStack> readFilter(NBTTagCompound tag, String key)
+    {
+        if (!tag.hasKey(key))
+        {
+            return null;
+        }
+        List<ItemStack> filter = new LinkedList<ItemStack>();
+        NBTTagList list = tag.getTagList(key, 10);
+        for (int i = 0; i < list.tagCount(); i++)
+        {
+            ItemStack sample = ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(i));
+            if (sample != null)
+            {
+                filter.add(sample);
+            }
+        }
+        return filter;
+    }
 
     public void addBufferedEffect(SpellEffect effect)
     {

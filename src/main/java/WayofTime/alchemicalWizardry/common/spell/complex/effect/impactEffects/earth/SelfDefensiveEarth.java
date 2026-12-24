@@ -9,7 +9,6 @@ import net.minecraft.world.World;
 
 public class SelfDefensiveEarth extends SelfSpellEffect
 {
-
     public SelfDefensiveEarth(int power, int potency, int cost)
     {
         super(power, potency, cost);
@@ -18,10 +17,8 @@ public class SelfDefensiveEarth extends SelfSpellEffect
     @Override
     public void onSelfUse(World world, EntityPlayer player)
     {
-        int pot = 2 * this.potencyUpgrades + 1;
         int duration = 20 * 60 * (this.powerUpgrades + 1);
-
-        player.addPotionEffect(new PotionEffect(Potion.field_76434_w.id, duration, pot));
-        player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionHeavyHeart.id, duration, pot));
+        player.addPotionEffect(new PotionEffect(Potion.field_76434_w.id, duration, 2 * this.potencyUpgrades + 1));
+        player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionHeavyHeart.id, duration, 0));
     }
 }

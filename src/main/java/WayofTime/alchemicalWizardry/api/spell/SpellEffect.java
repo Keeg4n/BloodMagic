@@ -70,7 +70,7 @@ public class SpellEffect
     	
         Class paraClass = parad.getClass();
         
-        ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, SpellSettings.limitUpgrades(powerEnhancement), SpellSettings.limitUpgrades(potencyEnhancement), costEnhancement);
+        ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, SpellSettings.limitUpgrades(powerEnhancement), SpellSettings.limitUpgrades(potencyEnhancement), SpellSettings.limitUpgrades(costEnhancement));
         
         if(effect != null)
         {
@@ -87,7 +87,7 @@ public class SpellEffect
     	
         Class paraClass = parad.getClass();
         
-    	ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, SpellSettings.limitUpgrades(powerEnhancement), SpellSettings.limitUpgrades(potencyEnhancement), costEnhancement);
+    	ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, SpellSettings.limitUpgrades(powerEnhancement), SpellSettings.limitUpgrades(potencyEnhancement), SpellSettings.limitUpgrades(costEnhancement));
         
     	if(effect == null)
     	{

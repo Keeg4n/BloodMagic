@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
@@ -17,25 +18,12 @@ public class SelfOffensiveEarth extends SelfSpellEffect
     @Override
     public void onSelfUse(World world, EntityPlayer player)
     {
-        int horizRadius = this.powerUpgrades;
-        int vertRadius = this.potencyUpgrades + 1;
+        Vec3 feet = SpellHelper.getEntityBlockVector(player);
+        int count = SpellLevels.pick(Math.max(this.powerUpgrades, this.potencyUpgrades), 1, 3, 5, 9);
 
-        Vec3 blockVec = SpellHelper.getEntityBlockVector(player);
-
-        int posX = (int) (blockVec.xCoord);
-        int posY = (int) (blockVec.yCoord);
-        int posZ = (int) (blockVec.zCoord);
-
-        for (int[] at : SpellGuard.nearestFirst(horizRadius, -vertRadius, -1))
+        for (int[] at : SpellGuard.nearestFirst(1, 0, 0).subList(0, count))
         {
-            int i = at[0];
-            int j = at[1];
-            int k = at[2];
-
-            if (world.rand.nextFloat() < 0.7f)
-            {
-                SpellHelper.smashBlock(world, posX + i, posY + j, posZ + k);
-            }
+            SpellHelper.smashBlock(world, (int) feet.xCoord + at[0], (int) feet.yCoord - 1, (int) feet.zCoord + at[2], 0);
         }
     }
 }

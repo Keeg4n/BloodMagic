@@ -1,10 +1,9 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 
 public class SelfEnvironmentalFire extends SelfSpellEffect
@@ -20,34 +19,14 @@ public class SelfEnvironmentalFire extends SelfSpellEffect
         int posX = (int) Math.round(player.posX - 0.5f);
         int posY = (int) player.posY;
         int posZ = (int) Math.round(player.posZ - 0.5f);
+        double price = SpellLevels.price(125, this.costUpgrades);
 
-        int powRadius = this.powerUpgrades;
-        int potRadius = this.potencyUpgrades - 1;
-
-        for (int[] at : SpellGuard.nearestFirst(powRadius, -powRadius, powRadius))
+        for (int[] at : SpellLevels.smallCube(Math.max(this.powerUpgrades, this.potencyUpgrades)))
         {
-            int i = at[0];
-            int j = at[1];
-            int k = at[2];
-
-            if (world.isAirBlock(posX + i, posY + j, posZ + k) && Blocks.fire.canPlaceBlockAt(world, posX + i, posY + j, posZ + k) && SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
+            if (!world.isAirBlock(posX + at[0], posY + at[1], posZ + at[2]))
             {
-                world.setBlock(posX + i, posY + j, posZ + k, Blocks.fire);
-
+                SpellHelper.smeltBlockInWorld(world, posX + at[0], posY + at[1], posZ + at[2], price);
             }
         }
-
-        for (int[] at : SpellGuard.nearestFirst(potRadius, -potRadius, potRadius))
-        {
-            int i = at[0];
-            int j = at[1];
-            int k = at[2];
-
-            if (!world.isAirBlock(posX + i, posY + j, posZ + k))
-            {
-                SpellHelper.smeltBlockInWorld(world, posX + i, posY + j, posZ + k);
-            }
-        }
-
     }
 }

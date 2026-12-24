@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellSettings;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -70,7 +71,7 @@ public class SpellHelper
     	return APISpellHelper.createVec3(x, y, z);
     }
     
-    public static void smeltBlockInWorld(World world, int posX, int posY, int posZ)
+    public static void smeltBlockInWorld(World world, int posX, int posY, int posZ, double price)
     {
         FurnaceRecipes recipes = FurnaceRecipes.smelting();
 
@@ -83,7 +84,7 @@ public class SpellHelper
         int meta = world.getBlockMetadata(posX, posY, posZ);
 
         ItemStack smeltedStack = recipes.getSmeltingResult(new ItemStack(block, 1, meta));
-        if (smeltedStack != null && smeltedStack.getItem() instanceof ItemBlock && SpellGuard.mayChange(world, posX, posY, posZ))
+        if (smeltedStack != null && smeltedStack.getItem() instanceof ItemBlock && SpellGuard.mayChange(world, posX, posY, posZ, price))
         {
             world.setBlock(posX, posY, posZ, ((ItemBlock) (smeltedStack.getItem())).field_150939_a, smeltedStack.getItemDamage(), 3);
         }
@@ -264,15 +265,20 @@ public class SpellHelper
         return (block == Blocks.water || block == Blocks.flowing_water) && SpellGuard.mayChange(world, posX, posY, posZ) && freezeWaterBlock(world, posX, posY, posZ);
     }
 
+    private static boolean isGroundOrAir(World world, int x, int y, int z)
+    {
+        return world.isAirBlock(x, y, z) || SpellSettings.isNatural(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z));
+    }
+
     /** Swaps two blocks of one column for the working complex spell, if it may change both. */
-    public static void swapWithSpell(Object caller, World world, int x, int y, int z, int otherY)
+    public static void swapWithSpell(Object caller, World world, int x, int y, int z, int otherY, double price)
     {
         if (world.isAirBlock(x, y, z) && world.isAirBlock(x, otherY, z))
         {
             return;
         }
 
-        if (SpellGuard.mayChange(world, x, y, z) && SpellGuard.mayChange(world, x, otherY, z))
+        if (isGroundOrAir(world, x, y, z) && isGroundOrAir(world, x, otherY, z) && SpellGuard.mayChange(world, x, y, z) && SpellGuard.mayChange(world, x, otherY, z, price))
         {
             BlockTeleposer.swapBlocks(caller, world, world, x, y, z, x, otherY, z);
         }
@@ -372,11 +378,11 @@ public class SpellHelper
         return player instanceof FakePlayer || FAKE_PLAYER_PATTERN.matcher(SpellHelper.getUsername(player)).matches();
     }
 
-    public static void smashBlock(World world, int posX, int posY, int posZ)
+    public static void smashBlock(World world, int posX, int posY, int posZ, double price)
     {
         Block block = world.getBlock(posX, posY, posZ);
 
-        if (block != Blocks.stone && block != Blocks.cobblestone && block != Blocks.gravel || !SpellGuard.mayChange(world, posX, posY, posZ))
+        if (block != Blocks.stone && block != Blocks.cobblestone && block != Blocks.gravel || !SpellGuard.mayChange(world, posX, posY, posZ, price))
         {
             return;
         }
@@ -393,19 +399,37 @@ public class SpellHelper
         }
     }
 
+    /** Puts ice or fire of a spell into an empty cell where nobody stands. The block goes away by itself. */
+    public static boolean placeWithSpell(World world, int x, int y, int z, Block block, int meta)
+    {
+        return world.isAirBlock(x, y, z) && world.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1)).isEmpty()
+                && SpellGuard.mayChange(world, x, y, z) && world.setBlock(x, y, z, block, meta, 3);
+    }
+
+    /** Particles seen by everybody around, called on the server. */
+    public static void showParticles(World world, String name, double x, double y, double z, int count, double spread, double speed)
+    {
+        if (world instanceof WorldServer)
+        {
+            ((WorldServer) world).func_147487_a(name, x, y, z, count, spread, spread, spread, speed);
+        }
+    }
+
     public static boolean isBlockFluid(Block block)
     {
         return block instanceof IFluidBlock || block instanceof BlockLiquid;
     }
 
-    public static void evaporateWaterBlock(World world, int posX, int posY, int posZ)
+    public static boolean evaporateWaterBlock(World world, int posX, int posY, int posZ, double price)
     {
         Block block = world.getBlock(posX, posY, posZ);
 
-        if ((block == Blocks.water || block == Blocks.flowing_water) && SpellGuard.mayChange(world, posX, posY, posZ))
+        if ((block == Blocks.water || block == Blocks.flowing_water) && SpellGuard.mayChange(world, posX, posY, posZ, price))
         {
-            world.setBlockToAir(posX, posY, posZ);
+            return world.setBlockToAir(posX, posY, posZ);
         }
+
+        return false;
     }
 
     public static ItemStack getDustForOre(ItemStack item)

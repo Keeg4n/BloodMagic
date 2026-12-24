@@ -39,8 +39,8 @@ public class CSESelfDefensiveFire extends ComplexSpellEffect
 	}
 
 	@Override
-	public int getCostOfEffect() 
-	{
-        return (int) (25 * (3 * this.potencyEnhancement + 1) * (2 * this.powerEnhancement + 1) * Math.pow(0.85, costEnhancement));
+	public int getCostOfEffect()
+    {
+        return (int) (250 * (3 * powerEnhancement + 1) * Math.pow(0.85, costEnhancement));
 	}
 }

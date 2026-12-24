@@ -177,6 +177,11 @@ public class SpellParadigmTool extends SpellParadigm
 
         itemTool.setContainedCrystal(toolStack, crystalStack);
 
+        if (this.filter != null)
+        {
+            toolStack.getTagCompound().setTag("JunkFilter", writeFilter(this.filter));
+        }
+
         return toolStack;
     }
 

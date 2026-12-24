@@ -1,10 +1,11 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
@@ -18,40 +19,23 @@ public class ProjectileDefensiveEarth extends ProjectileImpactEffect
     @Override
     public void onEntityImpact(Entity mop, Entity proj)
     {
+
     }
 
     @Override
     public void onTileImpact(World world, MovingObjectPosition mop)
     {
-        int horizRange = this.powerUpgrades;
-        int vertRange = this.potencyUpgrades;
-
-        int posX = mop.blockX;
-        int posY = mop.blockY;
-        int posZ = mop.blockZ;
-
-        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertRange, vertRange))
+        for (int[] at : SpellLevels.bigCube(this.powerUpgrades))
         {
-            int i = at[0];
-            int j = at[1];
-            int k = at[2];
+            int x = mop.blockX + at[0];
+            int y = mop.blockY + at[1];
+            int z = mop.blockZ + at[2];
+            Block block = world.getBlock(x, y, z);
 
-            if (!world.isAirBlock(posX + i, posY + j, posZ + k))
+            if ((block == Blocks.stone || block == Blocks.cobblestone) && world.rand.nextFloat() < 0.61f + 0.13f * this.potencyUpgrades)
             {
-                Block block = world.getBlock(posX + i, posY + j, posZ + k);
-                if (block == null || block.getBlockHardness(world, posX + i, posY + j, posZ + k) == -1)
-                {
-                    continue;
-                }
-                //block.breakBlock(world, posX+i, posY+j, posZ+k, block.blockID, world.getBlockMetadata(posX+i, posY+j, posZ+k));
-                //world.destroyBlock(posX+i, posY+j, posZ+k, true);
-                if (world.rand.nextFloat() < 0.6f)
-                {
-                    SpellHelper.smashBlock(world, posX + i, posY + j, posZ + k);
-                }
+                SpellHelper.smashBlock(world, x, y, z, 0);
             }
         }
-
     }
-
 }

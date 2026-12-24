@@ -1,10 +1,11 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellWorldEffect;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -17,31 +18,25 @@ public class MeleeDefensiveFire extends MeleeSpellWorldEffect
     }
 
     @Override
-    public void onWorldEffect(World world, EntityPlayer entityPlayer)
+    public void onWorldEffect(World world, EntityPlayer player)
     {
-        ForgeDirection look = SpellHelper.getCompassDirectionForLookVector(entityPlayer.getLookVec());
+        ForgeDirection look = SpellHelper.getCompassDirectionForLookVector(player.getLookVec());
+        int width = SpellLevels.pick(this.potencyUpgrades, 0, 1, 1, 2);
+        int length = SpellLevels.pick(this.powerUpgrades, 3, 5, 6, 8);
+        Vec3 feet = SpellHelper.getEntityBlockVector(player);
 
-        int width = this.potencyUpgrades + 1;
-        int length = 5 * this.powerUpgrades + 3;
-
-        int xOffset = look.offsetX;
-        int zOffset = look.offsetZ;
-
-        Vec3 lookVec = SpellHelper.getEntityBlockVector(entityPlayer);
-
-        int xStart = (int) (lookVec.xCoord) + 1 * xOffset;
-        int zStart = (int) (lookVec.zCoord) + 1 * zOffset;
-        int yStart = (int) (lookVec.yCoord) - 1;
-
-        for (int j = 0; j < length; j++)
+        for (int j = 1; j <= length; j++)
         {
             for (int i = -width; i <= width; i++)
             {
-                for (int k = 0; k < 3; k++)
+                int x = (int) feet.xCoord + i * look.offsetZ + j * look.offsetX;
+                int z = (int) feet.zCoord + i * look.offsetX + j * look.offsetZ;
+
+                for (int y = (int) feet.yCoord - 1; y <= (int) feet.yCoord + 1; y++)
                 {
-                    if (world.isAirBlock(xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset)) && Blocks.fire.canPlaceBlockAt(world, xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset)) && SpellGuard.mayChange(world, xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset)))
+                    if (world.isAirBlock(x, y, z) && ModBlocks.blockSpellFire.canPlaceBlockAt(world, x, y, z) && SpellGuard.mayChange(world, x, y, z))
                     {
-                        world.setBlock(xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset), Blocks.fire);
+                        world.setBlock(x, y, z, ModBlocks.blockSpellFire);
                     }
                 }
             }

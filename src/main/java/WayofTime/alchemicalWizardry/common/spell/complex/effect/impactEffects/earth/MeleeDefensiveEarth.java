@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellCenteredWorldEffect;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -11,25 +12,31 @@ public class MeleeDefensiveEarth extends MeleeSpellCenteredWorldEffect
     public MeleeDefensiveEarth(int power, int potency, int cost)
     {
         super(power, potency, cost);
-        this.setRange(3 * power + 2);
+        this.setRange(Math.min(3 * power + 2, 10));
     }
 
     @Override
     public void onCenteredWorldEffect(EntityPlayer player, World world, int posX, int posY, int posZ)
     {
-        ForgeDirection dir = SpellHelper.getDirectionForLookVector(player.getLook(1));
+        ForgeDirection dir = SpellHelper.getCompassDirectionForLookVector(player.getLookVec());
+        int height = SpellLevels.pick(this.potencyUpgrades, 2, 3, 4, 5);
+        int width = Math.min(3, this.potencyUpgrades);
+        double price = SpellLevels.price(5, this.costUpgrades);
+        int ground = posY;
 
-        int vertRadius = (int) (2 + 1.0f / 2.0f * Math.pow(this.potencyUpgrades, 2) + 1.0f / 2.0f * this.potencyUpgrades);
-        int horizRadius = this.potencyUpgrades + 1;
-
-        int xOff = dir.offsetX;
-        int zOff = dir.offsetZ;
-
-        for (int j = 0; j < vertRadius; j++)
+        //The wall stands on the ground, also when the look ends in it
+        if (!world.isAirBlock(posX, ground, posZ))
         {
-            for (int i = -horizRadius; i <= horizRadius; i++)
+            ground++;
+        }
+        for (int j = 0; j < height; j++)
+        {
+            for (int i = -width; i <= width; i++)
             {
-                SpellHelper.swapWithSpell(this, world, posX + i * zOff, posY + j, posZ + i * xOff, posY + j - vertRadius);
+                if (world.isAirBlock(posX + i * dir.offsetZ, ground + j, posZ + i * dir.offsetX))
+                {
+                    SpellHelper.swapWithSpell(this, world, posX + i * dir.offsetZ, ground + j, posZ + i * dir.offsetX, ground + j - height, price);
+                }
             }
         }
     }

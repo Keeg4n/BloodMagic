@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.api.spell;
 
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,6 +51,8 @@ public class SpellParadigmProjectile extends SpellParadigm
         
         EntitySpellProjectile proj = new EntitySpellProjectile(world, entityPlayer);
         this.prepareProjectile(proj);
+        proj.setPayer(SoulNetworkHandler.getOwnerName(itemStack));
+        proj.setFilter(this.filter);
         world.spawnEntityInWorld(proj);
     }
 

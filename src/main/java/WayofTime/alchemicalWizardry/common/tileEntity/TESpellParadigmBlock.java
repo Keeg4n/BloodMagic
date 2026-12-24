@@ -1,5 +1,10 @@
 package WayofTime.alchemicalWizardry.common.tileEntity;
 
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.inventory.IInventory;
+import java.util.List;
+import java.util.ArrayList;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
@@ -53,14 +58,42 @@ public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigm
         }
         parad.applyAllSpellEffects();
 
-        SpellGuard.Cast last = SpellGuard.enter(new SpellGuard.Cast(entity));
+        parad.setFilter(this.getFilter());
+
+        SpellGuard.Cast cast = new SpellGuard.Cast(entity, 0, SoulNetworkHandler.getOwnerName(spellCasterStack));
+        SpellGuard.Cast last = SpellGuard.enter(cast);
         try
         {
             parad.castSpell(world, entity, spellCasterStack);
         } finally
         {
-            SpellGuard.enter(last);
+            SpellGuard.leave(cast, last);
         }
+        if (cast.isPaid())
+        {
+            SpellGuard.extendCooldown(entity, parad.getCooldown());
+        }
+    }
+
+    /** Samples from the chest on top of this block, null if there is none. */
+    private List<ItemStack> getFilter()
+    {
+        TileEntity above = worldObj.getTileEntity(xCoord, yCoord + 1, zCoord);
+        if (!(above instanceof IInventory))
+        {
+            return null;
+        }
+        IInventory chest = (IInventory) above;
+        List<ItemStack> samples = new ArrayList<ItemStack>();
+        for (int i = 0; i < chest.getSizeInventory() && samples.size() < 27; i++)
+        {
+            ItemStack stack = chest.getStackInSlot(i);
+            if (stack != null && stack.getItem() != null)
+            {
+                samples.add(new ItemStack(stack.getItem(), 1, stack.getItemDamage()));
+            }
+        }
+        return samples;
     }
 
     @Override

@@ -1,13 +1,13 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.wind;
 
+import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
 
 public class ProjectileOffensiveWind extends ProjectileImpactEffect
 {
@@ -21,7 +21,8 @@ public class ProjectileOffensiveWind extends ProjectileImpactEffect
     {
         if (mop instanceof EntityLivingBase)
         {
-            ((EntityLivingBase) mop).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionHeavyHeart.id, 100 * (2 * this.powerUpgrades + 1) / (this.potencyUpgrades + 1), this.potencyUpgrades));
+            int duration = mop instanceof EntityPlayer ? 40 : 100 * (2 * this.powerUpgrades + 1) / (this.potencyUpgrades + 1);
+            ((EntityLivingBase) mop).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionHeavyHeart.id, duration, this.potencyUpgrades));
         }
     }
 

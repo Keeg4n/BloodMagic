@@ -24,25 +24,26 @@ public class ProjectileDefensiveIce extends ProjectileImpactEffect
     @Override
     public void onTileImpact(World world, MovingObjectPosition mop)
     {
-        int horizRadius = this.powerUpgrades + 1;
-        int vertRadius = this.potencyUpgrades;
+        int radius = Math.min(3, this.powerUpgrades);
+        int height = Math.min(1, this.potencyUpgrades);
+        int limit = 25 * (Math.min(3, this.potencyUpgrades) + 1);
+        int changed = 0;
 
-        int posX = mop.blockX;
-        int posY = mop.blockY;
-        int posZ = mop.blockZ;
-
-        for (int[] at : SpellGuard.nearestFirst(horizRadius, 0, 0))
+        for (int[] at : SpellGuard.nearestFirst(radius, 0, 0))
         {
-            int i = at[0];
-            int k = at[2];
+            int x = mop.blockX + at[0];
+            int z = mop.blockZ + at[2];
 
-            for (int j = -vertRadius; j <= vertRadius; j++)
+            for (int y = mop.blockY - height; y <= mop.blockY + height + 1 && changed < limit; y++)
             {
-                SpellHelper.freezeWaterWithSpell(world, posX + i, posY + j, posZ + k);
-
-                if (world.isAirBlock(posX + i, posY + j, posZ + k) && !world.isAirBlock(posX + i, posY + j - 1, posZ + k) && SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
+                if (SpellHelper.freezeWaterWithSpell(world, x, y, z))
                 {
-                    world.setBlock(posX + i, posY + j, posZ + k, Blocks.snow);
+                    changed++;
+                }
+                else if (world.isAirBlock(x, y, z) && Blocks.snow_layer.canPlaceBlockAt(world, x, y, z) && SpellGuard.mayChange(world, x, y, z))
+                {
+                    world.setBlock(x, y, z, Blocks.snow_layer);
+                    changed++;
                 }
             }
         }

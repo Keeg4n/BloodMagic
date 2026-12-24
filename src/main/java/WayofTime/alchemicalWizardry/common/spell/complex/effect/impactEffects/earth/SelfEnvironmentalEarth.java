@@ -1,16 +1,16 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import java.util.List;
-
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
-import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class SelfEnvironmentalEarth extends SelfSpellEffect
 {
@@ -22,16 +22,16 @@ public class SelfEnvironmentalEarth extends SelfSpellEffect
     @Override
     public void onSelfUse(World world, EntityPlayer player)
     {
-        float radius = this.powerUpgrades * 2 + 1.5f;
-        int dur = this.powerUpgrades * 5 * 20 + 60;
+        double radius = SpellLevels.pick(this.powerUpgrades, 1.5, 3, 4.5, 6);
+        int duration = SpellLevels.pick(this.powerUpgrades, 60, 100, 150, 200);
 
         List<Entity> entities = SpellHelper.getEntitiesInRange(world, player.posX, player.posY, player.posZ, radius, radius);
-
         for (Entity entity : entities)
         {
-            if (entity instanceof EntityLivingBase && SpellGuard.mayAffect(entity))
+            if (entity instanceof EntityLivingBase && !entity.equals(player) && SpellGuard.mayAffect(entity))
             {
-                ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(Potion.weakness.id, dur, this.potencyUpgrades));
+                boolean weak = entity instanceof EntityPlayer;
+                ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(Potion.weakness.id, weak ? 60 : duration, weak ? 0 : this.potencyUpgrades));
             }
         }
     }

@@ -235,13 +235,22 @@ public class BloodMagicConfiguration
 
 		String complexSpells = "ComplexSpells";
 		config.addCustomCategoryComment(complexSpells, "Limits of the Complex Spell Crystal");
-		SpellSettings.setDisabledEffects(config.get(complexSpells, "disabledEffects", new String[]{"projectile.fire.offensive", "self.fire.defensive", "self.fire.environmental", "tool.fire.environmental"},
+		SpellSettings.setDisabledEffects(config.get(complexSpells, "disabledSpells", new String[]{"tool.fire.environmental"},
 				"Effects that do nothing and cost nothing: paradigm.element.modifier, where paradigm is projectile, self, melee or tool, element is fire, ice, wind or earth, modifier is default, offensive, defensive or environmental").getStringList());
 		SpellSettings.cooldownTicks = config.get(complexSpells, "cooldown", 20, "Ticks between two casts of one player").getInt();
-		SpellSettings.maxBlocksPerCast = config.get(complexSpells, "maxBlocksPerCast", 125, "Blocks that one cast, one projectile or one block dug by the spell tool may change, 0 - no limit").getInt();
-		SpellSettings.maxUpgrades = config.get(complexSpells, "maxUpgrades", 4, "Power and potency upgrades that count in one effect, each kind on its own, 0 - no limit").getInt();
+		SpellSettings.maxBlocksPerCast = config.get(complexSpells, "blocksPerCast", 729, "Blocks that one cast, one projectile or one block dug by the spell tool may change, 0 - no limit").getInt();
+		SpellSettings.maxUpgrades = config.get(complexSpells, "maxUpgradeLevel", 3, "Upgrades that count in one effect, each kind on its own. The spells are balanced for 3, 0 - no limit").getInt();
 		SpellSettings.maxEffects = config.get(complexSpells, "maxEffects", 0, "Effects in one spell (their damage adds up), 0 - no limit").getInt();
-		SpellSettings.maxProjectileDistance = config.get(complexSpells, "maxProjectileDistance", 64, "Blocks a spell projectile flies from the place where it was fired, 0 - no limit").getInt();
+		SpellSettings.maxProjectileDistance = config.get(complexSpells, "projectileRange", 8, "Blocks a spell projectile flies from the place where it was fired, 0 - no limit").getInt();
+		SpellSettings.setBlockLists(
+				config.get(complexSpells, "naturalBlocks", new String[]{"minecraft:stone", "minecraft:cobblestone", "minecraft:mossy_cobblestone", "minecraft:dirt", "minecraft:grass", "minecraft:mycelium", "minecraft:gravel", "minecraft:sand", "minecraft:sandstone", "minecraft:clay", "minecraft:netherrack", "minecraft:soul_sand", "minecraft:end_stone",
+						"BiomesOPlenty:rocks", "BiomesOPlenty:ashStone", "BiomesOPlenty:ash", "BiomesOPlenty:cragRock", "BiomesOPlenty:driedDirt", "BiomesOPlenty:hardDirt", "BiomesOPlenty:hardSand", "BiomesOPlenty:mud", "BiomesOPlenty:newBopDirt", "BiomesOPlenty:newBopGrass", "BiomesOPlenty:bopGrass", "BiomesOPlenty:originGrass", "BiomesOPlenty:overgrownNetherrack",
+						"Botania:stone", "Botania:biomeStoneA", "divinerpg:twilightStone", "divinerpg:frozenStone", "divinerpg:frozenDirt", "divinerpg:frozenGrass", "divinerpg:edenDirt", "divinerpg:edenGrass", "divinerpg:wildwoodDirt", "divinerpg:wildwoodGrass", "divinerpg:apalachiaDirt", "divinerpg:apalachiaGrass", "divinerpg:skythernDirt", "divinerpg:skythernGrass", "divinerpg:mortumDirt", "divinerpg:mortumGrass", "divinerpg:arcaniteDirt", "divinerpg:arcaniteGrass", "divinerpg:dreamStone", "divinerpg:dreamDirt", "divinerpg:dreamGrass"},
+						"Blocks the world is made of, mod:name or mod:name:metadata. Spells that destroy, lift or build with the ground work only on them").getStringList(),
+				config.get(complexSpells, "junkBlocks", new String[]{"minecraft:stone", "minecraft:cobblestone", "minecraft:sand", "minecraft:gravel", "minecraft:netherrack", "minecraft:dirt",
+						"BiomesOPlenty:rocks", "BiomesOPlenty:ashStone", "BiomesOPlenty:ash", "BiomesOPlenty:driedDirt", "BiomesOPlenty:hardDirt", "BiomesOPlenty:hardSand", "BiomesOPlenty:mud", "BiomesOPlenty:newBopDirt", "Botania:stone", "Botania:biomeStoneA",
+						"divinerpg:twilightStone", "divinerpg:frozenDirt", "divinerpg:edenDirt", "divinerpg:wildwoodDirt", "divinerpg:apalachiaDirt", "divinerpg:skythernDirt", "divinerpg:mortumDirt", "divinerpg:arcaniteDirt", "divinerpg:dreamDirt"},
+						"What the junk filter of the spell tool deletes when there is no chest with samples on the paradigm block").getStringList());
 		SpellSettings.payWithHealth = config.get(complexSpells, "payWithHealth", false, "true: without enough LP the spell is cast anyway and hurts the caster, false: there is no spell").getBoolean();
 
 		String lpCosts = "Lp Costs";

@@ -75,7 +75,7 @@ public class ItemSpellMultiTool extends Item
             damage *= 1.75f;
         }
 
-        damage *= f;
+        damage += f - 1;
         
         if (par3EntityLivingBase instanceof EntityPlayer)
         {
@@ -166,28 +166,21 @@ public class ItemSpellMultiTool extends Item
                             {
                                 world.setBlockToAir(x, y, z);
                             }
-
-                            SpellParadigmTool parad = this.loadParadigmFromStack(stack);
-                            List<ItemStack> newItems = parad.handleItemList(stack, items);
-
-                            if (!world.isRemote)
-                            {
-                                APISpellHelper.spawnItemListInWorld(newItems, world, x + 0.5f, y + 0.5f, z + 0.5f);
-                            }
-
                             world.func_147479_m(x, y, z);
-
                             int cost = 0;
 
-                            SpellGuard.Cast last = SpellGuard.enter(new SpellGuard.Cast(player));
+                            SpellParadigmTool parad = this.loadParadigmFromStack(stack);
+                            SpellGuard.Cast cast = new SpellGuard.Cast(player, 0, SoulNetworkHandler.getOwnerName(stack));
+                            SpellGuard.Cast last = SpellGuard.enter(cast);
                             try
                             {
+                                SpellGuard.keepDrops(parad.handleItemList(stack, items));
                                 cost += parad.digSurroundingArea(stack, world, player, mop, localToolClass, localHardness, toolLevel, this);
-
                                 cost += parad.onBreakBlock(stack, world, player, localBlock, localMeta, x, y, z, ForgeDirection.getOrientation(mop.sideHit));
                             } finally
                             {
-                                SpellGuard.enter(last);
+                                SpellGuard.giveDrops(world, x + 0.5D, y + 0.5D, z + 0.5D);
+                                SpellGuard.leave(cast, last);
                             }
 
                             if (cost > 0)

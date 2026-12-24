@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.LeftClickEffect;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
@@ -14,14 +15,13 @@ public class ToolOffensiveFire extends LeftClickEffect
     @Override
     public int onLeftClickEntity(ItemStack stack, EntityLivingBase attacked, EntityLivingBase weilder)
     {
-        attacked.setFire(3 + 4 * this.powerUpgrades);
-
+        attacked.setFire(3);
         return this.getHitCost();
     }
 
     @Override
     public int getHitCost()
     {
-        return (int) (10 * (1 + this.powerUpgrades) * Math.pow(0.85, this.costUpgrades));
+        return (int) SpellLevels.price(10 * (1 + this.powerUpgrades), this.costUpgrades);
     }
 }

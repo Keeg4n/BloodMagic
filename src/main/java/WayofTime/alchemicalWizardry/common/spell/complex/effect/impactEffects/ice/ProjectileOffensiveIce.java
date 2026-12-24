@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.i
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.MovingObjectPosition;
@@ -18,7 +19,11 @@ public class ProjectileOffensiveIce extends ProjectileImpactEffect
     @Override
     public void onEntityImpact(Entity mop, Entity proj)
     {
-        if (mop instanceof EntityLivingBase)
+        if (mop instanceof EntityPlayer)
+        {
+            ((EntityPlayer) mop).addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 40, 0));
+        }
+        else if (mop instanceof EntityLivingBase)
         {
             ((EntityLivingBase) mop).addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 60 * (this.powerUpgrades + 1), this.potencyUpgrades));
         }

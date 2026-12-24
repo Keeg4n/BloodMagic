@@ -1,5 +1,9 @@
 package WayofTime.alchemicalWizardry.common;
 
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellFlight;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SurfaceWalk;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -68,7 +72,7 @@ import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent;
 
 public class AlchemicalWizardryEventHooks
 {
-	public static Map<String, Boolean> playerFlightBuff = new HashMap();
+	private static final String FLIGHT_BEFORE = "BM:FlightBefore";
 
 	public static Map<Integer, List<CoordAndRange>> respawnMap = new HashMap();
 	public static Map<Integer, List<CoordAndRange>> forceSpawnMap = new HashMap();
@@ -527,6 +531,57 @@ public class AlchemicalWizardryEventHooks
 		}
 	}
 
+	/**
+	 * Flight of the potion effect. What the player could do before is remembered in their data, so the end of the effect takes away only
+	 * its own flight and not the one given by a plugin, also after a restart. Flight that somebody else has switched off stays off.
+	 */
+	private static void updateFlight(EntityPlayer player)
+	{
+		boolean active = player.isPotionActive(AlchemicalWizardry.customPotionFlight);
+		boolean started = player.getEntityData().hasKey(FLIGHT_BEFORE);
+
+		if (active && !started)
+		{
+			player.getEntityData().setBoolean(FLIGHT_BEFORE, player.capabilities.allowFlying);
+			player.capabilities.allowFlying = true;
+			if (!player.worldObj.isRemote)
+			{
+				player.sendPlayerAbilities();
+			}
+		} else if (started && (!active || !player.worldObj.isRemote && !player.capabilities.allowFlying))
+		{
+			boolean before = player.getEntityData().getBoolean(FLIGHT_BEFORE);
+			player.getEntityData().removeTag(FLIGHT_BEFORE);
+
+			if (active)
+			{
+				player.removePotionEffect(AlchemicalWizardry.customPotionFlight.id);
+				SpellFlight.stop(player);
+			} else if (!before && !player.capabilities.isCreativeMode)
+			{
+				player.capabilities.allowFlying = false;
+				player.capabilities.isFlying = false;
+				if (!player.worldObj.isRemote)
+				{
+					player.sendPlayerAbilities();
+				}
+			}
+		}
+	}
+
+	/** Marks what has dropped from a mob, for the spell that collects only the loot of its caster. */
+	@SubscribeEvent
+	public void onLivingDrops(LivingDropsEvent event)
+	{
+		if (event.source != null && event.source.getEntity() instanceof EntityPlayer && !(event.entityLiving instanceof EntityPlayer))
+		{
+			for (EntityItem item : event.drops)
+			{
+				item.getEntityData().setString("BM:KilledBy", event.source.getEntity().getCommandSenderName());
+			}
+		}
+	}
+
 	/** The attack itself may still be refused by the region, so both sides are asked. */
 	private static boolean mayStrikeBack(EntityLivingBase attacked, Entity attacking)
 	{
@@ -702,88 +757,31 @@ public class AlchemicalWizardryEventHooks
 			}
 		}
 
-		if (event.entityLiving.isPotionActive(AlchemicalWizardry.customPotionFlight))
+		if (entityLiving instanceof EntityPlayer)
 		{
-			if (event.entityLiving instanceof EntityPlayer)
+			EntityPlayer player = (EntityPlayer) entityLiving;
+
+			if (!player.worldObj.isRemote)
 			{
-				EntityPlayer entityPlayer = (EntityPlayer) event.entityLiving;
-				String ownerName = SpellHelper.getUsername(entityPlayer);
-				playerFlightBuff.put(ownerName, true);
-				entityPlayer.capabilities.allowFlying = true;
+				SpellFlight.tick(player);
 			}
-		} else
-		{
-			if (event.entityLiving instanceof EntityPlayer)
-			{
-				EntityPlayer entityPlayer = (EntityPlayer) event.entityLiving;
-				String ownerName = SpellHelper.getUsername(entityPlayer);
-
-				if (!playerFlightBuff.containsKey(ownerName))
-				{
-					playerFlightBuff.put(ownerName, false);
-				}
-
-				if (playerFlightBuff.get(ownerName))
-				{
-					playerFlightBuff.put(ownerName, false);
-
-					if (!entityPlayer.capabilities.isCreativeMode)
-					{
-						entityPlayer.capabilities.allowFlying = false;
-						entityPlayer.capabilities.isFlying = false;
-						entityPlayer.sendPlayerAbilities();
-					}
-				}
-			}
+			updateFlight(player);
 		}
 
 		if (entityLiving.isPotionActive(AlchemicalWizardry.customPotionFlameCloak))
 		{
 			entityLiving.worldObj.spawnParticle("flame", x + SpellHelper.gaussian(1), y - 1.3 + SpellHelper.gaussian(0.3), z + SpellHelper.gaussian(1), 0, 0.06d, 0);
-
-			int i = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFlameCloak).getAmplifier();
-			double range = i * 0.5;
-
-			List<Entity> entities = entityLiving.worldObj.isRemote ? null : SpellHelper.getEntitiesInRange(entityLiving.worldObj, x, y, z, range, range);
-			EntityPlayer owner = ClaimGuard.playerOf(entityLiving);
-			if (entities != null)
-			{
-				for (Entity entity : entities)
-				{
-					if (!entity.equals(entityLiving) && entity instanceof EntityLivingBase && !entity.isImmuneToFire() && !((EntityLivingBase) entity).isPotionActive(Potion.fireResistance) && (owner == null || ClaimGuard.canHarm(owner, entity)))
-					{
-						entity.setFire(3);
-					}
-				}
-			}
 		}
 
 		if (entityLiving.isPotionActive(AlchemicalWizardry.customPotionIceCloak))
 		{
 			if (entityLiving.worldObj.getTotalWorldTime() % 2 == 0)
 				entityLiving.worldObj.spawnParticle("reddust", x + SpellHelper.gaussian(1), y - 1.3 + SpellHelper.gaussian(0.3), z + SpellHelper.gaussian(1), 0x74, 0xbb, 0xfb);
+		}
 
-			int r = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionIceCloak).getAmplifier();
-			int horizRange = r + 1;
-			int vertRange = 1;
-
-			if (entityLiving instanceof EntityPlayer && !entityLiving.worldObj.isRemote)
-			{
-				for (int i = -horizRange; i <= horizRange; i++)
-				{
-					for (int k = -horizRange; k <= horizRange; k++)
-					{
-						for (int j = -vertRange - 1; j <= vertRange - 1; j++)
-						{
-							Block block = entityLiving.worldObj.getBlock(xPos + i, yPos + j, zPos + k);
-							if ((block == Blocks.water || block == Blocks.flowing_water) && ClaimQuestions.LIQUIDS.mayTouch((EntityPlayer) entityLiving, entityLiving.worldObj, xPos + i, yPos + j, zPos + k))
-							{
-								SpellHelper.freezeWaterBlock(entityLiving.worldObj, xPos + i, yPos + j, zPos + k);
-							}
-						}
-					}
-				}
-			}
+		if (entityLiving instanceof EntityPlayer)
+		{
+			SurfaceWalk.update((EntityPlayer) entityLiving);
 		}
 
 		if (entityLiving.isPotionActive(AlchemicalWizardry.customPotionHeavyHeart))
@@ -809,11 +807,11 @@ public class AlchemicalWizardryEventHooks
 			entityLiving.worldObj.spawnParticle("flame", x + SpellHelper.gaussian(1), y - 1.3 + SpellHelper.gaussian(0.3), z + SpellHelper.gaussian(1), 0, 0.06d, 0);
 
 			int r = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFireFuse).getAmplifier();
-			int radius = r + 1;
+			float radius = Math.min(2, 1 + r / 3.0F);
 
 			if (entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFireFuse).getDuration() == 1 && !entityLiving.worldObj.isRemote)
 			{
-				HarmlessEffects.explosion(entityLiving.worldObj, ClaimGuard.owner(entityLiving.worldObj, entityLiving.getEntityData().getString("BM:FireFuseOwner")), null, x, y, z, radius);
+				HarmlessEffects.explosion(entityLiving.worldObj, ClaimGuard.owner(entityLiving.worldObj, entityLiving.getEntityData().getString("BM:FireFuseOwner")), null, x, y, z, radius, 8);
 			}
 		}
 	}
