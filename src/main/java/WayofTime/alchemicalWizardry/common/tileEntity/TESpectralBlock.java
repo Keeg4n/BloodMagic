@@ -8,6 +8,7 @@ import net.minecraft.world.World;
 public class TESpectralBlock extends TileEntity
 {
     private int ticksRemaining;
+    private String owner = "";
 
     public TESpectralBlock()
     {
@@ -20,6 +21,7 @@ public class TESpectralBlock extends TileEntity
         super.readFromNBT(par1NBTTagCompound);
 
         ticksRemaining = par1NBTTagCompound.getInteger("ticksRemaining");
+        owner = par1NBTTagCompound.getString("ownerName");
     }
 
     @Override
@@ -28,6 +30,7 @@ public class TESpectralBlock extends TileEntity
         super.writeToNBT(par1NBTTagCompound);
 
         par1NBTTagCompound.setInteger("ticksRemaining", ticksRemaining);
+        par1NBTTagCompound.setString("ownerName", owner);
     }
 
     @Override
@@ -63,6 +66,16 @@ public class TESpectralBlock extends TileEntity
         }
 
         return false;
+    }
+
+    public String getOwner()
+    {
+        return owner;
+    }
+
+    public void setOwner(String owner)
+    {
+        this.owner = owner;
     }
 
     public void setDuration(int dur)

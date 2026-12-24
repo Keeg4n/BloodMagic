@@ -6,7 +6,6 @@ import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ISigil;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpectralBlock;
-import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -18,6 +17,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.AxisAlignedBB;
 
 import java.util.List;
 
@@ -170,27 +171,58 @@ public class SigilOfTheBridge extends EnergyItems implements ArmourUpgrade, ISig
         int posX = (int) Math.round(player.posX - 0.5f);
         int posY = (int) player.posY - (player.isSneaking() ? 2 : 1);
         int posZ = (int) Math.round(player.posZ - 0.5f);
+        List<EntityLivingBase> entities = world.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(posX - range - 1, posY, posZ - range - 1, posX + range + 2, posY + 1, posZ + range + 2));
         int cost = 0;
 
-        for (int ix = posX - range; ix <= posX + range; ix++)
+        //From the feet outwards, so that the limit of questions leaves out the edge first
+        for (int ring = 0; ring <= range; ring++)
         {
-            for (int iz = posZ - range; iz <= posZ + range; iz++)
+            for (int ix = posX - ring; ix <= posX + ring; ix++)
             {
-                if (world.getBlock(ix, posY, iz) == ModBlocks.spectralBlock)
+                for (int iz = posZ - ring; iz <= posZ + ring; iz++)
                 {
-                    TileEntity tile = world.getTileEntity(ix, posY, iz);
-                    if (tile instanceof TESpectralBlock)
+                    if (Math.max(Math.abs(ix - posX), Math.abs(iz - posZ)) != ring || isOccupied(entities, player, ix, posY, iz))
                     {
-                        ((TESpectralBlock) tile).setDuration(100);
+                        continue;
                     }
-                } else if (world.isAirBlock(ix, posY, iz) && ClaimGuard.canTouch(player, world, ix, posY, iz) && TESpectralBlock.createSpectralBlockAtLocation(world, ix, posY, iz, 100) && world.rand.nextInt(2) == 0)
-                {
-                    cost++;
+
+                    if (world.getBlock(ix, posY, iz) == ModBlocks.spectralBlock)
+                    {
+                        TileEntity tile = world.getTileEntity(ix, posY, iz);
+                        //The bridge of another player goes away in its own time
+                        if (tile instanceof TESpectralBlock && player.getCommandSenderName().equals(((TESpectralBlock) tile).getOwner()))
+                        {
+                            ((TESpectralBlock) tile).setDuration(100);
+                        }
+                    } else if (world.isAirBlock(ix, posY, iz) && ClaimQuestions.BRIDGE.mayTouch(player, world, ix, posY, iz) && TESpectralBlock.createSpectralBlockAtLocation(world, ix, posY, iz, 100))
+                    {
+                        TileEntity tile = world.getTileEntity(ix, posY, iz);
+                        ((TESpectralBlock) tile).setOwner(player.getCommandSenderName());
+
+                        if (world.rand.nextInt(2) == 0)
+                        {
+                            cost++;
+                        }
+                    }
                 }
             }
         }
 
         return cost;
+    }
+
+    /** Nobody may be walled in: a block in the cell of a head suffocates. Others get some room, the server sees them a bit behind. */
+    private static boolean isOccupied(List<EntityLivingBase> entities, EntityPlayer holder, int x, int y, int z)
+    {
+        for (EntityLivingBase entity : entities)
+        {
+            double room = entity == holder ? 0 : 0.3;
+            if (entity.boundingBox.expand(room, 0, room).intersectsWith(AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1)))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int getLPUsed(ItemStack par1ItemStack)
