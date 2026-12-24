@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
@@ -22,8 +23,6 @@ import WayofTime.alchemicalWizardry.common.tileEntity.TEWritingTable;
 
 public class RitualEffectAutoAlchemy extends RitualEffect
 {
-    public static final boolean fillToOne = true;
-
     public static final int potentiaDrain = 2;
 
     @Override
@@ -67,10 +66,11 @@ public class RitualEffectAutoAlchemy extends RitualEffect
                 IInventory inputInv1 = null;
                 IInventory inputInv2 = null;
 
-                TileEntity northEntity = world.getTileEntity(x, y, z - 1);
-                TileEntity southEntity = world.getTileEntity(x, y, z + 1);
-                TileEntity eastEntity = world.getTileEntity(x + 1, y, z);
-                TileEntity westEntity = world.getTileEntity(x - 1, y, z);
+                EntityPlayer player = RitualAccess.owner(ritualStone);
+                IInventory northEntity = RitualAccess.inventory(player, world, x, y, z - 1);
+                IInventory southEntity = RitualAccess.inventory(player, world, x, y, z + 1);
+                IInventory eastEntity = RitualAccess.inventory(player, world, x + 1, y, z);
+                IInventory westEntity = RitualAccess.inventory(player, world, x - 1, y, z);
 
                 if (northEntity instanceof TEWritingTable)
                 {
@@ -247,140 +247,15 @@ public class RitualEffectAutoAlchemy extends RitualEffect
 
                 }
 
-                if (world.getWorldTime() % 10 == 0)
+                if (world.getTotalWorldTime() % 10 == 0)
                 {
                     if (flag == 0 && inputInv1 != null)
                     {
-                        for (int i = 0; i < recipe.length; i++)
-                        {
-                            ItemStack recItem = recipe[i];
-                            if (recItem == null)
-                            {
-                                continue;
-                            }
-                            ItemStack alchStack = alchemyEntity.getStackInSlot(i + 1);
-
-                            if (alchStack != null && ((!areItemStacksEqualWithWildcard(recItem, alchStack)) || alchStack.stackSize >= (fillToOne ? 1 : alchStack.getMaxStackSize())))
-                            {
-                                continue;
-                            }
-
-                            for (int j = 0; j < inputInv1.getSizeInventory(); j++)
-                            {
-                                ItemStack curItem = inputInv1.getStackInSlot(j);
-                                if (curItem == null)
-                                {
-                                    continue;
-                                }
-                                
-                            	if(!inputInv1.isItemValidForSlot(j, curItem) || (inputInv1 instanceof ISidedInventory && !((ISidedInventory) inputInv1).canExtractItem(j, curItem, ForgeDirection.DOWN.ordinal())))
-                            	{
-                            		continue;
-                            	}
-                                
-                                if (areItemStacksEqualWithWildcard(recItem, curItem))
-                                {
-                                    if (alchStack == null)
-                                    {
-                                        ItemStack copyStack = recItem.copy();
-                                        copyStack.stackSize = 1;
-                                        alchemyEntity.setInventorySlotContents(i + 1, copyStack);
-
-                                        curItem.stackSize--;
-                                        if (curItem.stackSize <= 0)
-                                        {
-                                            inputInv1.setInventorySlotContents(j, null);
-                                        } else
-                                        {
-                                            inputInv1.setInventorySlotContents(j, curItem);
-                                        }
-
-                                        flag++;
-                                        break;
-
-                                    } else
-                                    {
-                                        alchStack.stackSize++;
-                                        alchemyEntity.setInventorySlotContents(i + 1, alchStack);
-
-                                        curItem.stackSize--;
-                                        if (curItem.stackSize <= 0)
-                                        {
-                                            inputInv1.setInventorySlotContents(j, null);
-                                        } else
-                                        {
-                                            inputInv1.setInventorySlotContents(j, curItem);
-                                        }
-
-                                        flag++;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
+                        flag += this.takeIngredients(recipe, alchemyEntity, inputInv1);
                     }
                     if (flag == 0 && inputInv2 != null)
                     {
-                        for (int i = 0; i < recipe.length; i++)
-                        {
-                            ItemStack recItem = recipe[i];
-                            if (recItem == null)
-                            {
-                                continue;
-                            }
-                            ItemStack alchStack = alchemyEntity.getStackInSlot(i + 1);
-                            if (alchStack != null && ((!areItemStacksEqualWithWildcard(recItem, alchStack)) || alchStack.stackSize >= (fillToOne ? 1 : alchStack.getMaxStackSize())))
-                            {
-                                continue;
-                            }
-
-                            for (int j = 0; j < inputInv2.getSizeInventory(); j++)
-                            {
-                                ItemStack curItem = inputInv2.getStackInSlot(j);
-                                if (curItem == null)
-                                {
-                                    continue;
-                                }
-                                if (areItemStacksEqualWithWildcard(recItem, curItem))
-                                {
-                                    if (alchStack == null)
-                                    {
-                                        ItemStack copyStack = recItem.copy();
-                                        copyStack.stackSize = 1;
-                                        alchemyEntity.setInventorySlotContents(i + 1, copyStack);
-
-                                        curItem.stackSize--;
-                                        if (curItem.stackSize <= 0)
-                                        {
-                                            inputInv2.setInventorySlotContents(j, null);
-                                        } else
-                                        {
-                                            inputInv2.setInventorySlotContents(j, curItem);
-                                        }
-
-                                        flag++;
-                                        break;
-
-                                    } else
-                                    {
-                                        alchStack.stackSize++;
-                                        alchemyEntity.setInventorySlotContents(i + 1, alchStack);
-
-                                        curItem.stackSize--;
-                                        if (curItem.stackSize <= 0)
-                                        {
-                                            inputInv2.setInventorySlotContents(j, null);
-                                        } else
-                                        {
-                                            inputInv2.setInventorySlotContents(j, curItem);
-                                        }
-
-                                        flag++;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
+                        flag += this.takeIngredients(recipe, alchemyEntity, inputInv2);
                     }
                 }
             }
@@ -394,6 +269,49 @@ public class RitualEffectAutoAlchemy extends RitualEffect
                 SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh() * flag);
             }
         }
+    }
+
+    /** Fills the empty slots of the table with one item each, returns how many were moved. */
+    private int takeIngredients(ItemStack[] recipe, TEWritingTable table, IInventory input)
+    {
+        int moved = 0;
+
+        for (int i = 0; i < recipe.length; i++)
+        {
+            ItemStack recItem = recipe[i];
+            if (recItem == null || table.getStackInSlot(i + 1) != null)
+            {
+                continue;
+            }
+
+            for (int j = 0; j < input.getSizeInventory(); j++)
+            {
+                ItemStack curItem = input.getStackInSlot(j);
+                if (curItem == null || !areItemStacksEqualWithWildcard(recItem, curItem))
+                {
+                    continue;
+                }
+
+                if (!input.isItemValidForSlot(j, curItem) || (input instanceof ISidedInventory && !((ISidedInventory) input).canExtractItem(j, curItem, ForgeDirection.DOWN.ordinal())))
+                {
+                    continue;
+                }
+
+                // the item itself goes to the table, the one in the recipe has no NBT and can stand for any damage
+                ItemStack taken = input.decrStackSize(j, 1);
+                if (taken == null)
+                {
+                    continue;
+                }
+
+                table.setInventorySlotContents(i + 1, taken);
+                input.markDirty();
+                moved++;
+                break;
+            }
+        }
+
+        return moved;
     }
 
     @Override
