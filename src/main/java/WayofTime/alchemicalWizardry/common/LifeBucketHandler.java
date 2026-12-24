@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common;
 
 import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.ModItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import net.minecraft.block.Block;
@@ -19,20 +20,34 @@ public class LifeBucketHandler
         if (event.current.getItem() != Items.bucket)
             return;
 
-        ItemStack result = fillCustomBucket(event.world, event.target);
+        MovingObjectPosition pos = event.target;
 
-        if (result == null)
+        if (pos == null || !isLifeEssenceSource(event.world, pos))
             return;
+
+        // refused is cancelled: the vanilla bucket must not try the same block again
+        if (!event.entityPlayer.canPlayerEdit(pos.blockX, pos.blockY, pos.blockZ, pos.sideHit, event.current) || !ClaimGuard.canBreak(event.entityPlayer, event.world, pos.blockX, pos.blockY, pos.blockZ))
+        {
+            event.setCanceled(true);
+            return;
+        }
+
+        ItemStack result = fillCustomBucket(event.world, pos);
 
         event.result = result;
         event.setResult(Result.ALLOW);
     }
 
-    public ItemStack fillCustomBucket(World world, MovingObjectPosition pos)
+    private boolean isLifeEssenceSource(World world, MovingObjectPosition pos)
     {
         Block block = world.getBlock(pos.blockX, pos.blockY, pos.blockZ);
 
-        if (block != null && (block.equals(ModBlocks.blockLifeEssence)) && world.getBlockMetadata(pos.blockX, pos.blockY, pos.blockZ) == 0)
+        return block != null && block.equals(ModBlocks.blockLifeEssence) && world.getBlockMetadata(pos.blockX, pos.blockY, pos.blockZ) == 0;
+    }
+
+    public ItemStack fillCustomBucket(World world, MovingObjectPosition pos)
+    {
+        if (isLifeEssenceSource(world, pos))
         {
             world.setBlockToAir(pos.blockX, pos.blockY, pos.blockZ);
             return new ItemStack(ModItems.bucketLife);
