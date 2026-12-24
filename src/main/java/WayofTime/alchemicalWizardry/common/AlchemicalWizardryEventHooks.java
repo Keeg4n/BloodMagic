@@ -21,6 +21,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.common.ISpecialArmor.ArmorProperties;
@@ -107,7 +108,7 @@ public class AlchemicalWizardryEventHooks
 	}
 
 	/**
-	 * The additional health of Omega Armour takes the damage before the own health does. Last in the row, so the reductions of other mods are
+	 * Charged Omega Armour takes the damage from the network, while there are LP. The additional health takes the rest before the own health does. Last in the row, so the reductions of other mods are
 	 * already in the amount.
 	 */
 	@SubscribeEvent(priority=EventPriority.LOWEST)
@@ -134,6 +135,16 @@ public class AlchemicalWizardryEventHooks
 		}
 
 		APISpellHelper.setPlayerReagentRegenCooldownTag(player, AlchemicalWizardry.omegaRegenPause);
+
+		//Paid here and not by the wear of the armour: hybrid servers do not wear it for magic, falls and other damage that ignores armour
+		if(event.source != DamageSource.outOfWorld)
+		{
+			event.ammount -= payOmegaDamage(player, event.ammount * AlchemicalWizardry.omegaDamageToLP);
+			if(event.ammount <= 0)
+			{
+				return;
+			}
+		}
 
 		float prevHp = APISpellHelper.getCurrentAdditionalHP(player);
 		if(prevHp <= 0)
@@ -175,9 +186,30 @@ public class AlchemicalWizardryEventHooks
 		NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(hp, paradigm.getMaxAdditionalHealth()), player);
 	}
 	
+	/** @return how much of the damage the network has paid for */
+	private float payOmegaDamage(EntityPlayer player, float damage)
+	{
+		ItemStack chest = player.inventory.armorInventory[2];
+		SoulNetworkHandler.checkAndSetItemPlayer(chest, player);
+		if(damage <= 0 || !SoulNetworkHandler.mayUse(chest, player))
+		{
+			return 0;
+		}
+
+		float paid = Math.min(damage, (float)SoulNetworkHandler.getCurrentEssence(SoulNetworkHandler.getOwnerName(chest)) / AlchemicalWizardry.omegaLPPerDamage);
+		if(paid <= 0 || !SoulNetworkHandler.syphonPassively(chest, player, (int)Math.floor((double)paid * AlchemicalWizardry.omegaLPPerDamage)))
+		{
+			return 0;
+		}
+
+		float charge = APISpellHelper.getPlayerCurrentReagentAmount(player) - paid * ((OmegaArmour)chest.getItem()).reagentDrainPerDamage;
+		APISpellHelper.setPlayerCurrentReagentAmount(player, Math.max(charge, 1));
+		return paid;
+	}
+
 	/**
-	 * The charge of Omega Armour. It runs while the armour is worn, slower with an incomplete set, and waits while the armour is off. The
-	 * additional health exists only with the full set.
+	 * The charge of Omega Armour. It runs only while the full set is worn. Without the charge or a piece the armour falls asleep and stays Omega,
+	 * the ritual fills the charge again.
 	 */
 	@SubscribeEvent
 	public void omegaUpdateReagentAndHpEvent(LivingUpdateEvent event)
@@ -191,7 +223,6 @@ public class AlchemicalWizardryEventHooks
 		Reagent reagent = APISpellHelper.getPlayerReagentType(player);
 		float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
 		OmegaParadigm parad = OmegaRegistry.getParadigmForReagent(reagent);
-		int worn = OmegaParadigm.getWornPieces(player);
 		boolean active = reagentAmount > 0 && parad != null && parad.isPlayerWearingFullSet(player);
 
 		if(player.getEntityData().getBoolean("BM:OmegaActive") && !active)
@@ -201,21 +232,16 @@ public class AlchemicalWizardryEventHooks
 			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(0, 0), player);
 		}
 
-		if(worn == 0)
+		for(ItemStack stack : player.inventory.armorInventory)
 		{
-			return;
+			if(stack != null && stack.getItem() instanceof OmegaArmour)
+			{
+				OmegaArmour.setAsleep(stack, !active);
+			}
 		}
 
-		if(reagentAmount <= 0 || parad == null)
+		if(!active)
 		{
-			for(ItemStack stack : player.inventory.armorInventory.clone())
-			{
-				if(stack != null && stack.getItem() instanceof OmegaArmour)
-				{
-					((OmegaArmour)stack.getItem()).revertArmour(player, stack);
-				}
-			}
-			APISpellHelper.setCurrentAdditionalHP(player, 0);
 			return;
 		}
 
@@ -258,11 +284,16 @@ public class AlchemicalWizardryEventHooks
 
 		if(parad.doDrainReagent(player))
 		{
-			reagentAmount -= parad.getCostPerTickOfUse(player) * worn / 4;
+			reagentAmount -= parad.getCostPerTickOfUse(player);
 		}
 
 		reagentAmount = Math.max(0, reagentAmount);
 		APISpellHelper.setPlayerCurrentReagentAmount(player, reagentAmount);
+		if(reagentAmount <= 0)
+		{
+			APISpellHelper.setCurrentAdditionalHP(player, 0);
+			player.addChatMessage(new ChatComponentTranslation("message.omegaarmour.asleep"));
+		}
 		if(active)
 		{
 			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(reagent, reagentAmount, APISpellHelper.getPlayerMaxReagentAmount(player)), player);

@@ -496,7 +496,8 @@ public class AlchemicalWizardry
 
     public static boolean boundArmourNeedsFullSet;
     public static float armourStrengthWithoutLP;
-    public static float omegaPenetrationReduction;
+    public static float omegaDamageToLP;
+    public static int omegaLPPerDamage;
     public static int omegaRegenPause;
     public static int omegaKeyCooldown;
     public static int omegaWaterKeyCost;

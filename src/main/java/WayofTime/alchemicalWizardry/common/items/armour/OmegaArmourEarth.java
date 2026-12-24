@@ -94,7 +94,7 @@ public class OmegaArmourEarth extends OmegaArmour
     }
 	
 	@Override 
-	public Multimap getAttributeModifiers(ItemStack stack) 
+	protected Multimap getOmegaModifiers(ItemStack stack) 
 	{ 
 		Multimap map = HashMultimap.create(); 
 		int yLevel = this.getYLevelStored(stack);

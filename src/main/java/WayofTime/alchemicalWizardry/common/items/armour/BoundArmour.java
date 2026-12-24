@@ -193,7 +193,7 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
     {
     	return 0.9;
     }
-    
+
     @Override
     public ArmorProperties getProperties(EntityLivingBase player, ItemStack armor, DamageSource source, double damage, int slot)
     {
@@ -224,7 +224,7 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
 
         damageAmount *= (armourReduction);
 
-        if (!canPayForDamage(player, armor))
+        if (!canPayForDamage(player, armor, damage))
         {
             damageAmount *= AlchemicalWizardry.armourStrengthWithoutLP;
         }
@@ -267,15 +267,31 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
         return new ArmorProperties(-1, damageAmount, maxAbsorption);
     }
 
-    /** Damage that is left on the armour could not be paid, the network is empty or belongs to somebody else. */
-    private boolean canPayForDamage(EntityLivingBase wearer, ItemStack armour)
+    /** The network has to have enough for this hit and for the damage of all worn pieces that is not paid yet. */
+    private boolean canPayForDamage(EntityLivingBase wearer, ItemStack armour, double hit)
     {
         if (!(wearer instanceof EntityPlayer) || wearer.worldObj.isRemote || ((EntityPlayer) wearer).capabilities.isCreativeMode)
         {
             return true;
         }
 
-        return SoulNetworkHandler.mayUse(armour, (EntityPlayer) wearer) && (armour.getItemDamage() <= 0 || SoulNetworkHandler.canSyphonFromOnlyNetwork(armour, armour.getItemDamage() * LP_PER_DAMAGE));
+        if (!SoulNetworkHandler.mayUse(armour, (EntityPlayer) wearer))
+        {
+            return false;
+        }
+
+        String owner = SoulNetworkHandler.getOwnerName(armour);
+        double owed = hit * LP_PER_DAMAGE;
+
+        for (ItemStack piece : ((EntityPlayer) wearer).inventory.armorInventory)
+        {
+            if (piece != null && piece.getItem() instanceof BoundArmour)
+            {
+                owed += (double) piece.getItemDamage() * LP_PER_DAMAGE;
+            }
+        }
+
+        return owed <= SoulNetworkHandler.getCurrentEssence(owner.equals("") ? SoulNetworkHandler.getUsername((EntityPlayer) wearer) : owner);
     }
 
     @Override

@@ -20,6 +20,7 @@ import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.item.Item;
@@ -29,6 +30,8 @@ import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.common.omega.OmegaParadigm;
 import WayofTime.alchemicalWizardry.ModItems;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -66,18 +69,6 @@ public abstract class OmegaArmour extends BoundArmour
 	}
 	
 	@Override
-    public double getBaseArmourReduction()
-    {
-    	return 0.9;
-    }
-    
-	@Override
-    public double getArmourPenetrationReduction()
-    {
-    	return AlchemicalWizardry.omegaPenetrationReduction;
-    }
-	
-	@Override
     public void onArmorTick(World world, EntityPlayer player, ItemStack itemStack)
     {
 		super.onArmorTick(world, player, itemStack);
@@ -109,7 +100,7 @@ public abstract class OmegaArmour extends BoundArmour
 		
 		if(this.armorType == 1)
 		{
-			if(paradigm.isPlayerWearingFullSet(player))
+			if(!isAsleep(itemStack) && paradigm.isPlayerWearingFullSet(player))
 			{
 				paradigm.onUpdate(world, player, itemStack);
 			}
@@ -128,7 +119,7 @@ public abstract class OmegaArmour extends BoundArmour
 		super.repairArmour(world, player, itemStack);
 		int repaired = damage - itemStack.getItemDamage();
 		
-		if(repaired > 0)
+		if(repaired > 0 && !isAsleep(itemStack))
 		{
 			float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
 			
@@ -137,7 +128,8 @@ public abstract class OmegaArmour extends BoundArmour
 		}
 	}
 	
-	public void revertArmour(EntityPlayer player, ItemStack itemStack)
+	/** The Bound piece inside, with the sockets the Omega piece has now: the ritual makes another element from it. */
+	public ItemStack getBoundStack(ItemStack itemStack)
 	{
 		ItemStack stack = this.getContainedArmourStack(itemStack);
 		
@@ -149,9 +141,48 @@ public abstract class OmegaArmour extends BoundArmour
 			SoulNetworkHandler.checkAndSetItemOwner(stack, SoulNetworkHandler.getOwnerName(itemStack));
 		}
 		
+		this.saveInternalInventory(stack, this.getInternalInventory(itemStack));
 		stack.setItemDamage(Math.max(stack.getItemDamage(), itemStack.getItemDamage()));
-		player.inventory.armorInventory[3-this.armorType] = stack;
+		return stack;
 	}
+	
+	/** Omega Armour sleeps without the charge or the full set: it stays Omega, but protects like Bound Armour and gives nothing else. */
+	public static boolean isAsleep(ItemStack stack)
+	{
+		return stack.hasTagCompound() && stack.getTagCompound().getBoolean("OmegaAsleep");
+	}
+	
+	public static void setAsleep(ItemStack stack, boolean asleep)
+	{
+		if(isAsleep(stack) == asleep)
+		{
+			return;
+		}
+		if(!stack.hasTagCompound())
+		{
+			stack.setTagCompound(new NBTTagCompound());
+		}
+		stack.getTagCompound().setBoolean("OmegaAsleep", asleep);
+	}
+	
+	@Override
+	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced)
+	{
+		super.addInformation(stack, player, list, advanced);
+		if(isAsleep(stack))
+		{
+			list.add(StatCollector.translateToLocal("tooltip.omegaarmour.asleep"));
+		}
+	}
+	
+	@Override
+	public Multimap getAttributeModifiers(ItemStack stack)
+	{
+		return isAsleep(stack) ? HashMultimap.create() : this.getOmegaModifiers(stack);
+	}
+	
+	/** What the piece adds to the health and the damage while the armour is awake. */
+	protected abstract Multimap getOmegaModifiers(ItemStack stack);
 	
 	public ItemStack getSubstituteStack(ItemStack boundStack, int stability, int affinity, int enchantability, int enchantmentLevel, Random rand)
 	{

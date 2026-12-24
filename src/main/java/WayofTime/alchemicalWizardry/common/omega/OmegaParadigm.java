@@ -4,6 +4,7 @@ import java.util.Random;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.ModItems;
@@ -38,33 +39,36 @@ public class OmegaParadigm
 		this.config = config;
 	}
 	
+	/**
+	 * Makes the worn set this Omega set. Bound pieces and pieces of another element are transformed, pieces of this element stay as they are,
+	 * so standing in the ritual with the full set only fills its charge again.
+	 */
 	public boolean convertPlayerArmour(EntityPlayer player, int x, int y, int z, int stability, int affinity, int enchantability, int enchantmentLevel)
 	{
 		ItemStack[] armours = player.inventory.armorInventory;
+		OmegaArmour[] omega = new OmegaArmour[]{boots, leggings, chestPiece, helmet};
+		Item[] bound = new Item[]{ModItems.boundBoots, ModItems.boundLeggings, ModItems.boundPlate, ModItems.boundHelmet};
 		
-		ItemStack helmetStack = armours[3];
-		ItemStack chestStack = armours[2];
-		ItemStack leggingsStack = armours[1];
-		ItemStack bootsStack = armours[0];
-		
-		if(helmetStack != null && helmetStack.getItem() == ModItems.boundHelmet && chestStack != null && chestStack.getItem() == ModItems.boundPlate && leggingsStack != null && leggingsStack.getItem() == ModItems.boundLeggings && bootsStack != null && bootsStack.getItem() == ModItems.boundBoots)
-		{			
-			long worldSeed = player.worldObj.getSeed();
-			Random rand = new Random(worldSeed + stability * (affinity + 7) * 94 + 84321*x - 17423*y + 76*z - 1623451*enchantability + 2 * enchantmentLevel);
-			ItemStack omegaHelmetStack = helmet.getSubstituteStack(helmetStack, stability, affinity, enchantability, enchantmentLevel, rand);
-			ItemStack omegaChestStack = chestPiece.getSubstituteStack(chestStack, stability, affinity, enchantability, enchantmentLevel, rand);
-			ItemStack omegaLeggingsStack = leggings.getSubstituteStack(leggingsStack, stability, affinity, enchantability, enchantmentLevel, rand);
-			ItemStack omegaBootsStack = boots.getSubstituteStack(bootsStack, stability, affinity, enchantability, enchantmentLevel, rand);
-			
-			armours[3] = omegaHelmetStack;
-			armours[2] = omegaChestStack;
-			armours[1] = omegaLeggingsStack;
-			armours[0] = omegaBootsStack;
-			
-			return true;
+		for(int i=0; i<4; i++)
+		{
+			if(armours[i] == null || armours[i].getItem() != bound[i] && !(armours[i].getItem() instanceof OmegaArmour && ((OmegaArmour)armours[i].getItem()).armorType == 3 - i))
+			{
+				return false;
+			}
 		}
 		
-		return false;
+		long worldSeed = player.worldObj.getSeed();
+		Random rand = new Random(worldSeed + stability * (affinity + 7) * 94 + 84321*x - 17423*y + 76*z - 1623451*enchantability + 2 * enchantmentLevel);
+		
+		for(int i=3; i>=0; i--)
+		{
+			if(armours[i].getItem() != omega[i])
+			{
+				ItemStack boundStack = armours[i].getItem() instanceof OmegaArmour ? ((OmegaArmour)armours[i].getItem()).getBoundStack(armours[i]) : armours[i];
+				armours[i] = omega[i].getSubstituteStack(boundStack, stability, affinity, enchantability, enchantmentLevel, rand);
+			}
+		}
+		return true;
 	}
 	
 	public ReagentRegenConfiguration getRegenConfig(EntityPlayer player)
@@ -120,20 +124,6 @@ public class OmegaParadigm
 		ItemStack bootsStack = armours[0];
 		
 		return helmetStack != null && helmetStack.getItem() == helmet && chestStack != null && chestStack.getItem() == chestPiece && leggingsStack != null && leggingsStack.getItem() == leggings && bootsStack != null && bootsStack.getItem() == boots;
-	}
-	
-	/** The number of Omega pieces on the player. Every one of them needs its part of the reagent to stay what it is. */
-	public static int getWornPieces(EntityPlayer player)
-	{
-		int worn = 0;
-		for(ItemStack stack : player.inventory.armorInventory)
-		{
-			if(stack != null && stack.getItem() instanceof OmegaArmour)
-			{
-				worn++;
-			}
-		}
-		return worn;
 	}
 	
 	/** Called every tick while the full set is worn. */
