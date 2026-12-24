@@ -89,7 +89,7 @@ public class RitualEffectLava extends RitualEffect
             if (currentEssence < this.getCostPerRefresh())
             {
                 SoulNetworkHandler.causeNauseaToPlayer(owner);
-            } else
+            } else if (ClaimGuard.canTouch(RitualAccess.owner(ritualStone), world, x, y + 1, z))
             {
                 for (int i = 0; i < 10; i++)
                 {

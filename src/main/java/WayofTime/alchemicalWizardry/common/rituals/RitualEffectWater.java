@@ -47,6 +47,8 @@ public class RitualEffectWater extends RitualEffect
         boolean hasAquasalus = this.canDrainReagent(ritualStone, ReagentRegistry.aquasalusReagent, aquasalusDrain, false);
         boolean hasOffensa = this.canDrainReagent(ritualStone, ReagentRegistry.offensaReagent, offensaDrain, false);
 
+        EntityPlayer player = RitualAccess.owner(ritualStone);
+
         if (hasAquasalus)
         {
             int hydrationRange = 4;
@@ -58,7 +60,7 @@ public class RitualEffectWater extends RitualEffect
                 {
                     for (int k = -hydrationRange; k <= hydrationRange; k++)
                     {
-                        if (SpellHelper.hydrateSoil(world, x + i, y + j, z + k))
+                        if (RitualAccess.hydrateSoil(player, world, x + i, y + j, z + k))
                         {
                             this.canDrainReagent(ritualStone, ReagentRegistry.aquasalusReagent, aquasalusDrain, true);
                         }
@@ -72,7 +74,6 @@ public class RitualEffectWater extends RitualEffect
             boolean hasReductus = this.canDrainReagent(ritualStone, ReagentRegistry.reductusReagent, reductusDrain, false);
             boolean drainReductus = world.getWorldTime() % 100 == 0;
 
-            EntityPlayer player = RitualAccess.owner(ritualStone);
             int range = 10;
             List<Entity> list = SpellHelper.getEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, range);
             for (Entity entity : list)
@@ -115,7 +116,7 @@ public class RitualEffectWater extends RitualEffect
             if (currentEssence < this.getCostPerRefresh())
             {
                 SoulNetworkHandler.causeNauseaToPlayer(owner);
-            } else
+            } else if (ClaimGuard.canTouch(player, world, x, y + 1, z))
             {
                 for (int i = 0; i < 10; i++)
                 {
@@ -160,17 +161,9 @@ public class RitualEffectWater extends RitualEffect
 
                         if (hasCrystallos)
                         {
-                            boolean success = false;
-                            if (!world.isAirBlock(x + i, y + j, z + k) && SpellHelper.freezeWaterBlock(world, x + i, y + j, z + k))
-                            {
-                                success = true;
-                            } else
-                            {
-                                if (world.rand.nextInt(100) == 0 && world.isSideSolid(x + i, y + j - 1, z + k, ForgeDirection.UP))
-                                {
-                                    success = true;
-                                }
-                            }
+                            Block frozen = world.getBlock(x + i, y + j, z + k);
+                            boolean success = (frozen == Blocks.water || frozen == Blocks.flowing_water) && ClaimGuard.canTouch(player, world, x + i, y + j, z + k)
+                                    && SpellHelper.freezeWaterBlock(world, x + i, y + j, z + k);
 
                             if (success)
                             {

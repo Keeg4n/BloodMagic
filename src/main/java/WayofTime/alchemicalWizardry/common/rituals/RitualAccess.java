@@ -1,9 +1,11 @@
 package WayofTime.alchemicalWizardry.common.rituals;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.S2CPacketSpawnGlobalEntity;
@@ -14,6 +16,7 @@ import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.tile.IBloodAltar;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 /** What a ritual may reach on behalf of its owner. */
 public final class RitualAccess
@@ -52,6 +55,19 @@ public final class RitualAccess
     public static boolean canMove(EntityPlayer owner, Entity entity)
     {
         return ClaimGuard.canHarm(owner, entity) || canTake(owner, entity);
+    }
+
+    /** Turns dry soil into wet farmland if the owner may change it. */
+    public static boolean hydrateSoil(EntityPlayer owner, World world, int x, int y, int z)
+    {
+        Block block = world.getBlock(x, y, z);
+        if (block != Blocks.dirt && block != Blocks.grass && (block != Blocks.farmland || world.getBlockMetadata(x, y, z) != 0))
+        {
+            return false;
+        }
+
+        // covered farmland turns back into dirt at once
+        return !world.getBlock(x, y + 1, z).getMaterial().isSolid() && ClaimGuard.canTouch(owner, world, x, y, z) && SpellHelper.hydrateSoil(world, x, y, z);
     }
 
     /** The altar around the stone, 5 blocks to the sides and 10 up and down. */

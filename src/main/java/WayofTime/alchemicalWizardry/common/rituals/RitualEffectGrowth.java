@@ -6,8 +6,10 @@ import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IPlantable;
 import net.minecraft.block.IGrowable;
@@ -48,6 +50,8 @@ public class RitualEffectGrowth extends RitualEffect
                 return;
             }
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             if (this.canDrainReagent(ritualStone, ReagentRegistry.aquasalusReagent, aquasalusDrain, false))
             {
                 int hydrationRange = hasVirtus ? 4 : 1;
@@ -60,7 +64,7 @@ public class RitualEffectGrowth extends RitualEffect
                             
                             if (this.canDrainReagent(ritualStone, ReagentRegistry.aquasalusReagent, aquasalusDrain, false))
                             {
-                                if (SpellHelper.hydrateSoil(world, x + i, y + k, z + j))
+                                if (RitualAccess.hydrateSoil(player, world, x + i, y + k, z + j))
                                 {
                                     this.canDrainReagent(ritualStone, ReagentRegistry.aquasalusReagent, aquasalusDrain, true);
                                 }
@@ -83,7 +87,7 @@ public class RitualEffectGrowth extends RitualEffect
                         
                         Block block = world.getBlock(x + i, y + k, z + j);
     
-                        if (block instanceof IPlantable || block instanceof IGrowable)
+                        if ((block instanceof IPlantable || block instanceof IGrowable) && ClaimGuard.canTouch(player, world, x + i, y + k, z + j))
                         {
                             {
                                 SpellHelper.sendIndexedParticleToAllAround(world, x, y, z, 20, world.provider.dimensionId, 3, x, y, z);
