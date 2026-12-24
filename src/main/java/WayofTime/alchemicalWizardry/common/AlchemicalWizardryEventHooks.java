@@ -56,6 +56,7 @@ import WayofTime.alchemicalWizardry.common.omega.ReagentRegenConfiguration;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
 import WayofTime.alchemicalWizardry.common.items.sigil.ClaimQuestions;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.Optional;
@@ -768,7 +769,7 @@ public class AlchemicalWizardryEventHooks
 
 			if (entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFireFuse).getDuration() == 1 && !entityLiving.worldObj.isRemote)
 			{
-				entityLiving.worldObj.createExplosion(null, x, y, z, radius, false);
+				HarmlessEffects.explosion(entityLiving.worldObj, ClaimGuard.owner(entityLiving.worldObj, entityLiving.getEntityData().getString("BM:FireFuseOwner")), null, x, y, z, radius);
 			}
 		}
 	}

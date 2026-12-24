@@ -75,6 +75,7 @@ public class RitualEffectLava extends RitualEffect
                         continue;
                     }
 
+                    entity.getEntityData().setString("BM:FireFuseOwner", ritualStone.getOwner());
                     entity.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionFireFuse.id, 100, 0));
                     this.canDrainReagent(ritualStone, ReagentRegistry.offensaReagent, offensaDrain, true);
                     SoulNetworkHandler.syphonFromNetwork(owner, fireFuseCost);
