@@ -1,142 +1,79 @@
 buildscript {
     repositories {
         mavenCentral()
-        maven { url = "http://files.minecraftforge.net/maven" }
-        maven { url = "https://oss.sonatype.org/content/repositories/snapshots/" }
+        maven {
+            name = "forge"
+            url = "https://maven.minecraftforge.net/"
+        }
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:1.2-SNAPSHOT'
-		classpath 'org.ajoberstar:gradle-git:0.10.1'
+        classpath ('com.anatawa12.forge:ForgeGradle:1.2-1.1.+') {
+            changing = true
+        }
     }
+}
+
+plugins {
+    id 'java-library'
 }
 
 apply plugin: 'forge'
 
-ext.configFile = file "build.properties"
-configFile.withReader {
-    def prop = new Properties()
-    prop.load(it)
-    project.ext.config = new ConfigSlurper().parse prop
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+version = project.version
+group = project.group
+archivesBaseName = project.archives_base_name
+
+minecraft {
+    version = project.minecraft_version + "-" + project.forge_version
+    runDir = "run"
+    replaceIn "GAPIChecker.java"
+    replace "@VERSION@", "1.0.1-20"
 }
 
-version = config.mc_version + "-" + config.mod_version + "-" + config.build_number
-group= config.package_group
-archivesBaseName = config.mod_name
-
-import org.ajoberstar.grgit.Grgit
-
-def gitHash = 'unknown'
-if (new File(projectDir, '.git').exists()) {
-    def repo = Grgit.open(project.file('.'))
-    gitHash = repo.log().find().abbreviatedId
+sourceSets {
+    // Guide-API sources, only to compile against (not in git, see BUILDING.md)
+    guideapi {
+        java { srcDirs = ['libs/guideapi'] }
+    }
+    main {
+        java { srcDirs = ['src/main/java', 'src/api/java'] }
+    }
 }
 
 repositories {
-    maven {
-        name 'CB Maven FS'
-        url "http://chickenbones.net/maven/"
-    }
-    maven {
-        name 'DVS1 Maven FS'
-        url 'http://dvs1.progwml6.com/files/maven'
-    }
-    maven {
-    	name 'TehNut Repo'
-    	url 'http://tehnut.info/maven/'
-    }
-    maven {
-        name 'tterrag Repo'
-        url 'http://maven.tterrag.com/'
-    }
-	ivy {
-		name "MineTweaker3"
-        artifactPattern "http://minetweaker3.powerofbytes.com/download/[module]-[revision].[ext]"
-    }	
+    mavenCentral()
 }
 
 dependencies {
-    compile "codechicken:CodeChickenLib:" + config.mc_version + "-" + config.cclib_version + ":dev"
-    compile "codechicken:CodeChickenCore:" + config.mc_version + "-" + config.ccc_version + ":dev"
-    compile "codechicken:NotEnoughItems:" + config.mc_version + "-" + config.nei_version + ":dev"
-	compile name: 'MineTweaker3', version: config.minetweaker_version, ext: 'jar'
-	compile "codechicken:ForgeMultipart:1.7.10-1.1.0.314:dev"
-	compile "info.amerifrance.guideapi:Guide-API:" + config.mc_version + "-" + config.guideapi_version + ":deobf"
-    compile "team.chisel:Chisel:" + config.chisel_version + ":api"
+    // only to compile the integrations, in game these mods are installed separately (libs/ is not in git)
+    compileOnly fileTree(dir: 'libs', include: '*.jar')
+    guideapiCompileOnly fileTree(dir: 'libs', include: '*.jar')
+    compileOnly sourceSets.guideapi.output
 }
 
-minecraft {
-    version = config.mc_version + "-" + config.forge_version
-    runDir = "run"
-	
-	replaceIn "GAPIChecker.java"
-	replace "@VERSION@", config.guideapi_version
+configurations {
+    guideapiImplementation.extendsFrom(implementation, minecraft, minecraftDeps)
 }
 
 processResources {
     inputs.property "version", project.version
     inputs.property "mcversion", project.minecraft.version
-
-    from(sourceSets.main.resources.srcDirs) {
-        include '**/*.info'
-        include '**/*.properties'
-
+    exclude '**/*.db'
+    filesMatching(['**/*.info', '**/*.properties']) {
         expand 'version': project.version, 'mcversion': project.minecraft.version
     }
-    from(sourceSets.main.resources.srcDirs) {
-        exclude '**/*.info'
-        exclude '**/*.properties'
-		exclude '**/*.db'
-    }
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-nowarn'
 }
 
 jar {
-    dependsOn "incrementBuildNumber"
-	classifier = ''
-	 manifest.mainAttributes(
-            "Built-By": System.getProperty('user.name'),
-            "Created-By": "${System.getProperty('java.vm.version')} + (${System.getProperty('java.vm.vendor')})",
-            "Implementation-Title": project.name,
-            "Implementation-Version": project.version,
-            "Git-Hash": gitHash
-    )
+    // API stubs of other mods are not packed
+    exclude 'thaumcraft/**', 'forestry/**', 'vazkii/**', 'pneumaticCraft/**'
+    manifest.attributes("Implementation-Title": project.name, "Implementation-Version": project.version)
 }
-
-// add a source jar
-task sourceJar(type: Jar) {
-    from sourceSets.main.allSource
-    classifier = 'sources'
-}
-
-// add a javadoc jar
-task javadocJar(type: Jar, dependsOn: javadoc) {
-    from javadoc.destinationDir
-    classifier = 'javadoc'
-}
-
-// because the normal output has been made to be obfuscated
-task deobfJar(type: Jar) {
-    from sourceSets.main.output
-    classifier = 'deobf'
-}
-
-tasks.build.dependsOn sourceJar, javadocJar, deobfJar
-
-tasks.withType(JavaCompile) { task ->
-    task.options.encoding = 'UTF-8'
-}
-
-task("incrementBuildNumber") {
-	// increment build number
-	doFirst {
-		// increment
-		config.build_number = (config.build_number.toString().toInteger()) + 1
-
-		// write back to the file
-		configFile.withWriter {
-			config.toProperties().store(it, "")
-		}
-	}
-}
-
-// Uncomment this line if you want to auto-upload to CurseForge when you build. This requires you to setup curse.gradle yourself.
-// fileTree('gradle').include('curse.gradle').collect().sort().each { apply from: it }
