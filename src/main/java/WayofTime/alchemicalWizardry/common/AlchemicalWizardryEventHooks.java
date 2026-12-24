@@ -715,7 +715,7 @@ public class AlchemicalWizardryEventHooks
 
 		if (entityLiving.isPotionActive(AlchemicalWizardry.customPotionIceCloak))
 		{
-			if (entityLiving.worldObj.getWorldTime() % 2 == 0)
+			if (entityLiving.worldObj.getTotalWorldTime() % 2 == 0)
 				entityLiving.worldObj.spawnParticle("reddust", x + SpellHelper.gaussian(1), y - 1.3 + SpellHelper.gaussian(0.3), z + SpellHelper.gaussian(1), 0x74, 0xbb, 0xfb);
 
 			int r = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionIceCloak).getAmplifier();

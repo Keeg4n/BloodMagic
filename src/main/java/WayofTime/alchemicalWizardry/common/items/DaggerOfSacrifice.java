@@ -20,6 +20,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraft.entity.IEntityOwnable;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.common.IDemon;
 import WayofTime.alchemicalWizardry.common.demonVillage.demonHoard.demon.IHoardDemon;
@@ -78,8 +79,10 @@ public class DaggerOfSacrifice extends EnergyItems
 
         if (par3EntityLivingBase instanceof EntityPlayer)
         {
-            EntityPlayer owner = ClaimGuard.playerOf(par2EntityLivingBase);
-            if (owner != null && owner != par3EntityLivingBase || !ClaimGuard.canHarm((EntityPlayer) par3EntityLivingBase, par2EntityLivingBase))
+            //The owner of a pet may be offline, only the saved id is known then
+            IEntityOwnable pet = par2EntityLivingBase instanceof IEntityOwnable ? (IEntityOwnable) par2EntityLivingBase : null;
+            boolean foreignPet = pet != null && pet.func_152113_b() != null && !pet.func_152113_b().isEmpty() && pet.getOwner() != par3EntityLivingBase;
+            if (foreignPet || !ClaimGuard.canHarm((EntityPlayer) par3EntityLivingBase, par2EntityLivingBase))
             {
                 return false;
             }
