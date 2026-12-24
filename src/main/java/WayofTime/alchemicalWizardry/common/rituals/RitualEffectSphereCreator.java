@@ -19,6 +19,8 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.block.BlockTeleposer;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import net.minecraft.entity.player.EntityPlayer;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class RitualEffectSphereCreator extends RitualEffect
 {
@@ -38,11 +40,6 @@ public class RitualEffectSphereCreator extends RitualEffect
         int z = ritualStone.getZCoord();
 
 //        boolean hasPotentia = this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, false);
-
-        if (world.getWorldTime() % 1 != 0)
-        {
-            return;
-        }
 
         if (currentEssence < this.getCostPerRefresh())
         {
@@ -110,6 +107,7 @@ public class RitualEffectSphereCreator extends RitualEffect
         	
         	int yP = y + negYOffset;
         	int yN = y - negYOffset;
+        	EntityPlayer player = RitualAccess.owner(ritualStone);
         	
         	boolean incrementNext = false;
         	
@@ -126,6 +124,12 @@ public class RitualEffectSphereCreator extends RitualEffect
                             continue;
                         }
                     	
+                    	if (yN + j < 0 || yP + j >= world.getHeight())
+                    	{
+                    		k++;
+                    		continue;
+                    	}
+                    	
                     	if(incrementNext)
                     	{
                     		this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
@@ -141,7 +145,14 @@ public class RitualEffectSphereCreator extends RitualEffect
                             continue;
                         }
 
-                        if(BlockTeleposer.swapBlocks(this, world, world, x + i, yN + j, z + k, x + i, yP + j, z + k, false, 2))
+                        if (world.getBlock(x + i, yN + j, z + k).getBlockHardness(world, x + i, yN + j, z + k) < 0)
+                        {
+                        	k++;
+                            continue;
+                        }
+
+                        if (ClaimGuard.canBreak(player, world, x + i, yN + j, z + k) && ClaimGuard.canPlace(player, world, x + i, yP + j, z + k)
+                        		&& BlockTeleposer.swapBlocks(this, world, world, x + i, yN + j, z + k, x + i, yP + j, z + k, false, 2))
                         {
                             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
                             if(this.canDrainReagent(ritualStone, ReagentRegistry.terraeReagent, terraeDrain, true))
