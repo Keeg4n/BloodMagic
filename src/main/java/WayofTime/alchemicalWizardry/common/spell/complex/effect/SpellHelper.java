@@ -445,7 +445,8 @@ public class SpellHelper
         return false;
     }
 
-    public static ItemStack getDustForOre(ItemStack item)
+    /** What the ore dictionary has for this ore under the prefix, "dust" or "cluster" for example. Only for the ores of the config, else null. */
+    public static ItemStack getOreProduct(ItemStack item, String prefix)
     {
         String oreName = OreDictionary.getOreName(OreDictionary.getOreID(item));
 
@@ -470,9 +471,7 @@ public class SpellHelper
                 return null;
             }
 
-            String dustName = oreName.replace("ore", "dust");
-
-            ArrayList<ItemStack> items = OreDictionary.getOres(dustName);
+            ArrayList<ItemStack> items = OreDictionary.getOres(oreName.replace("ore", prefix));
 
             if (items != null && items.size() >= 1)
             {

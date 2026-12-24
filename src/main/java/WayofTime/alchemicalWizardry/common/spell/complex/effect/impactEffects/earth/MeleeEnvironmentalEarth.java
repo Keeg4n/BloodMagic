@@ -38,13 +38,32 @@ public class MeleeEnvironmentalEarth extends MeleeSpellCenteredWorldEffect
                 continue;
             }
 
-            ItemStack dust = SpellHelper.getDustForOre(new ItemStack(block, 1, world.getBlockMetadata(x, y, z)));
-            if (dust != null && SpellGuard.mayChange(world, x, y, z, price))
+            ItemStack crushed = crush(new ItemStack(block, 1, world.getBlockMetadata(x, y, z)), full);
+            if (crushed != null && SpellGuard.mayChange(world, x, y, z, price))
             {
-                dust.stackSize = full ? 2 : 1;
                 world.setBlockToAir(x, y, z);
-                world.spawnEntityInWorld(new EntityItem(world, x + 0.5, y + 0.5, z + 0.5, dust));
+                world.spawnEntityInWorld(new EntityItem(world, x + 0.5, y + 0.5, z + 0.5, crushed));
             }
         }
+    }
+
+    /**
+     * The full spell doubles the ore, a weaker one does not. A native cluster of Thaumcraft smelts into two ingots, without Thaumcraft it is
+     * dust. Returns null if there is neither.
+     */
+    private static ItemStack crush(ItemStack ore, boolean full)
+    {
+        ItemStack cluster = SpellHelper.getOreProduct(ore, "cluster");
+        if (cluster != null)
+        {
+            return full ? cluster : ore;
+        }
+
+        ItemStack dust = SpellHelper.getOreProduct(ore, "dust");
+        if (dust != null)
+        {
+            dust.stackSize = full ? 2 : 1;
+        }
+        return dust;
     }
 }
