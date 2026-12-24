@@ -2,29 +2,35 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModBlocks;
+import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEPlinth;
 import net.minecraft.block.Block;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class RitualEffectBiomeChanger extends RitualEffect
 {
@@ -44,7 +50,7 @@ public class RitualEffectBiomeChanger extends RitualEffect
 
             if (world.rand.nextInt(15) == 0)
             {
-                world.addWeatherEffect(new EntityLightningBolt(world, x - 1 + world.rand.nextInt(3), y + 1, z - 1 + world.rand.nextInt(3)));
+                RitualAccess.showLightning(world, x - 1 + world.rand.nextInt(3), y + 1, z - 1 + world.rand.nextInt(3));
             }
 
             return;
@@ -138,6 +144,8 @@ public class RitualEffectBiomeChanger extends RitualEffect
                 }
             }
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+            List<Int3> usedPlinths = new ArrayList<Int3>();
             float temperature = 0.5f;
             float humidity = 0.5f;
             float acceptableRange = 0.1f;
@@ -153,7 +161,7 @@ public class RitualEffectBiomeChanger extends RitualEffect
                     }
 
                     boolean isItemConsumed = false;
-                    TileEntity tileEntity = world.getTileEntity(x + i, y, z + j);
+                    IInventory tileEntity = RitualAccess.inventory(player, world, x + i, y, z + j);
 
                     if (!(tileEntity instanceof TEPlinth))
                     {
@@ -236,18 +244,14 @@ public class RitualEffectBiomeChanger extends RitualEffect
 
                     if (isItemConsumed)
                     {
-                        tilePlinth.setInventorySlotContents(0, null);
-                        world.markBlockForUpdate(x + i, y, z + j);
-                        world.addWeatherEffect(new EntityLightningBolt(world, x + i, y + 1, z + j));
+                        usedPlinths.add(new Int3(x + i, y, z + j));
                     }
                 }
             }
 
-            boolean wantsSnow = false;
-            boolean wantsRain = true;
-            int biomeID = 1;
+            int biomeID = BiomeGenBase.plains.biomeID;
+            boolean hasMatch = false;
             BiomeGenBase[] biomeList = BiomeGenBase.getBiomeGenArray();
-            int iteration = 0;
 
             for (BiomeGenBase biome : biomeList)
             {
@@ -263,30 +267,37 @@ public class RitualEffectBiomeChanger extends RitualEffect
 
                 if (Math.abs(rainfall - humidity) < acceptableRange && Math.abs(temperature - temp) < acceptableRange)
                 {
-                    biomeID = iteration;
+                    biomeID = biome.biomeID;
                     if (biomeSkip == 0)
                     {
+                        hasMatch = true;
                         break;
                     } else
                     {
                         biomeSkip--;
                     }
                 }
-
-                iteration++;
             }
             
-            // Default to Plains if too much biome skip is used
-            if (biomeSkip != 0)
+            // Default to Plains if nothing fits or too much biome skip is used, the offerings stay then
+            if (hasMatch)
             {
-                biomeID = 1;
+                for (Int3 pos : usedPlinths)
+                {
+                    this.takeOffering(world, pos);
+                }
+            } else
+            {
+                biomeID = BiomeGenBase.plains.biomeID;
             }
+
+            Set<Chunk> changedChunks = new HashSet<Chunk>();
 
             for (int i = 0; i < 2 * range + 1; i++)
             {
                 for (int j = 0; j < 2 * range + 1; j++)
                 {
-                    if (boolList[i][j])
+                    if (boolList[i][j] && ClaimGuard.canTouch(player, world, x - range + i, y, z - range + j))
                     {
                         Chunk chunk = world.getChunkFromBlockCoords(x - range + i, z - range + j);
                         byte[] byteArray = chunk.getBiomeArray();
@@ -305,12 +316,64 @@ public class RitualEffectBiomeChanger extends RitualEffect
 
                         byteArray[moduZ * 16 + moduX] = (byte) biomeID;
                         chunk.setBiomeArray(byteArray);
+                        chunk.setChunkModified();
+                        changedChunks.add(chunk);
                     }
                 }
             }
 
+            this.sendChunks(world, changedChunks);
             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
             ritualStone.setActive(false);
+        }
+    }
+
+    /** One item is used, an empty bucket stays. */
+    private void takeOffering(World world, Int3 pos)
+    {
+        TEPlinth plinth = (TEPlinth) world.getTileEntity(pos.xCoord, pos.yCoord, pos.zCoord);
+        ItemStack taken = plinth.decrStackSize(0, 1);
+
+        if (taken != null && taken.getItem().hasContainerItem(taken))
+        {
+            ItemStack container = taken.getItem().getContainerItem(taken);
+            if (plinth.getStackInSlot(0) == null)
+            {
+                plinth.setInventorySlotContents(0, container);
+            } else
+            {
+                RitualAccess.drop(world, pos.xCoord + 0.5, pos.yCoord + 1.5, pos.zCoord + 0.5, container);
+            }
+        }
+
+        world.markBlockForUpdate(pos.xCoord, pos.yCoord, pos.zCoord);
+        RitualAccess.showLightning(world, pos.xCoord, pos.yCoord + 1, pos.zCoord);
+    }
+
+    /** Biomes only reach the client with a whole chunk. */
+    private void sendChunks(World world, Set<Chunk> chunks)
+    {
+        if (!(world instanceof WorldServer))
+        {
+            return;
+        }
+
+        for (Object found : world.playerEntities)
+        {
+            if (!(found instanceof EntityPlayerMP))
+            {
+                continue;
+            }
+
+            EntityPlayerMP player = (EntityPlayerMP) found;
+            for (Chunk chunk : chunks)
+            {
+                ChunkCoordIntPair pos = chunk.getChunkCoordIntPair();
+                if (((WorldServer) world).getPlayerManager().isPlayerWatchingChunk(player, pos.chunkXPos, pos.chunkZPos) && !player.loadedChunks.contains(pos))
+                {
+                    player.loadedChunks.add(pos);
+                }
+            }
         }
     }
 
