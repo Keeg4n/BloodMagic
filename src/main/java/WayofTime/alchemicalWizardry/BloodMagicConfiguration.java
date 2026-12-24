@@ -14,6 +14,7 @@ import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraftforge.common.config.Configuration;
 import WayofTime.alchemicalWizardry.api.rituals.Rituals;
+import WayofTime.alchemicalWizardry.api.spell.SpellSettings;
 import WayofTime.alchemicalWizardry.client.renderer.ColourThreshold;
 import WayofTime.alchemicalWizardry.client.renderer.RenderHelper;
 import WayofTime.alchemicalWizardry.common.block.ImperfectRitualStone;
@@ -220,6 +221,17 @@ public class BloodMagicConfiguration
 //		ItemIncense.maxValue = config.get("TestIncenseSettings", "MaxValue", 100).getInt();
 //		PlayerSacrificeHandler.scalingOfSacrifice = (float) config.get("TestIncenseSettings", "ScalingFactor", 0.0025f).getDouble();
 //		PlayerSacrificeHandler.soulFrayDuration = config.get("TestIncenseSettings", "SoulFrayDuration", 400).getInt();
+
+		String complexSpells = "ComplexSpells";
+		config.addCustomCategoryComment(complexSpells, "Limits of the Complex Spell Crystal");
+		SpellSettings.setDisabledEffects(config.get(complexSpells, "disabledEffects", new String[]{"projectile.fire.offensive", "self.fire.defensive", "self.fire.environmental", "tool.fire.environmental"},
+				"Effects that do nothing and cost nothing: paradigm.element.modifier, where paradigm is projectile, self, melee or tool, element is fire, ice, wind or earth, modifier is default, offensive, defensive or environmental").getStringList());
+		SpellSettings.cooldownTicks = config.get(complexSpells, "cooldown", 20, "Ticks between two casts of one player").getInt();
+		SpellSettings.maxBlocksPerCast = config.get(complexSpells, "maxBlocksPerCast", 125, "Blocks that one cast, one projectile or one block dug by the spell tool may change, 0 - no limit").getInt();
+		SpellSettings.maxUpgrades = config.get(complexSpells, "maxUpgrades", 4, "Power and potency upgrades that count in one effect, each kind on its own, 0 - no limit").getInt();
+		SpellSettings.maxEffects = config.get(complexSpells, "maxEffects", 0, "Effects in one spell (their damage adds up), 0 - no limit").getInt();
+		SpellSettings.maxProjectileDistance = config.get(complexSpells, "maxProjectileDistance", 64, "Blocks a spell projectile flies from the place where it was fired, 0 - no limit").getInt();
+		SpellSettings.payWithHealth = config.get(complexSpells, "payWithHealth", false, "true: without enough LP the spell is cast anyway and hurts the caster, false: there is no spell").getBoolean();
 
 		String lpCosts = "Lp Costs";
 		AlchemicalWizardry.sigilAirCost = config.get(lpCosts, "Air Sigil", 50).getInt();

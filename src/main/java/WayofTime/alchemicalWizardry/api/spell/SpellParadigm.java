@@ -1,10 +1,12 @@
 package WayofTime.alchemicalWizardry.api.spell;
 
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.World;
 
 public abstract class SpellParadigm
@@ -62,6 +64,32 @@ public abstract class SpellParadigm
         {
             this.applySpellEffect(effect);
         }
+    }
+
+    /**
+     * Takes out the effects switched off in the config, they cost nothing. Returns false if there is no spell to cast after that.
+     */
+    public boolean checkSettings(EntityPlayer player)
+    {
+        if (SpellSettings.maxEffects > 0 && bufferedEffectList.size() > SpellSettings.maxEffects)
+        {
+            player.addChatMessage(new ChatComponentTranslation("message.complexspell.toomany", SpellSettings.maxEffects));
+            return false;
+        }
+
+        boolean dropped = false;
+        for (Iterator<SpellEffect> iterator = bufferedEffectList.iterator(); iterator.hasNext(); )
+        {
+            SpellEffect effect = iterator.next();
+            if (SpellSettings.isDisabled(this.getClass(), effect))
+            {
+                iterator.remove();
+                dropped = true;
+                player.addChatMessage(new ChatComponentTranslation("message.complexspell.disabled", SpellSettings.keyOf(this.getClass(), effect.type, effect.modifier)));
+            }
+        }
+
+        return !dropped || !bufferedEffectList.isEmpty();
     }
 
     public SpellEffect getBufferedEffect()

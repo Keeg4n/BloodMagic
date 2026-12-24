@@ -7,7 +7,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
-import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 
 public class SpellParadigmProjectile extends SpellParadigm
 {
@@ -43,7 +43,7 @@ public class SpellParadigmProjectile extends SpellParadigm
     {
     	int cost = this.getTotalCost();
         
-        if(!SoulNetworkHandler.syphonAndDamageFromNetwork(itemStack, entityPlayer, cost))
+        if(!SpellGuard.pay(itemStack, entityPlayer, cost))
         {
         	return;
         }

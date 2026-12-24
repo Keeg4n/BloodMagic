@@ -19,4 +19,10 @@ public abstract class LeftClickEffect implements ILeftClickEffect
 
     @Override
     public abstract int onLeftClickEntity(ItemStack stack, EntityLivingBase attacked, EntityLivingBase weilder);
+
+    @Override
+    public int getHitCost()
+    {
+        return 0;
+    }
 }

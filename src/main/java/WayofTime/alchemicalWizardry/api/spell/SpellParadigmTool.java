@@ -17,6 +17,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.api.items.ItemSpellMultiTool;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 
 public class SpellParadigmTool extends SpellParadigm
 {
@@ -96,7 +97,7 @@ public class SpellParadigmTool extends SpellParadigm
 
         int cost = this.getTotalCost();
         
-        if(!SoulNetworkHandler.syphonAndDamageFromNetwork(crystal, entityPlayer, cost))
+        if(!SpellGuard.pay(crystal, entityPlayer, cost))
         {
         	return;
         }
@@ -277,6 +278,18 @@ public class SpellParadigmTool extends SpellParadigm
         for (ILeftClickEffect effect : this.leftClickEffectList)
         {
             total += effect.onLeftClickEntity(stack, attacked, weilder);
+        }
+
+        return total;
+    }
+
+    /** LP for one hit, to be paid before {@link #onLeftClickEntity}. */
+    public int getLeftClickCost()
+    {
+        int total = 0;
+        for (ILeftClickEffect effect : this.leftClickEffectList)
+        {
+            total += effect.getHitCost();
         }
 
         return total;

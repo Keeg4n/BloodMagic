@@ -10,6 +10,7 @@ import WayofTime.alchemicalWizardry.api.spell.SpellParadigmProjectile;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmSelf;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmTool;
 import WayofTime.alchemicalWizardry.api.tile.ISpellParadigmTile;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 
 public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigmTile
 {
@@ -46,8 +47,20 @@ public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigm
     {
         SpellParadigm parad = this.getSpellParadigm();
         this.modifySpellParadigm(parad);
+        if (!parad.checkSettings(entity))
+        {
+            return;
+        }
         parad.applyAllSpellEffects();
-        parad.castSpell(world, entity, spellCasterStack);
+
+        SpellGuard.Cast last = SpellGuard.enter(new SpellGuard.Cast(entity));
+        try
+        {
+            parad.castSpell(world, entity, spellCasterStack);
+        } finally
+        {
+            SpellGuard.enter(last);
+        }
     }
 
     @Override

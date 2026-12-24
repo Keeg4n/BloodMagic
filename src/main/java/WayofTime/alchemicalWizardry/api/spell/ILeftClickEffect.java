@@ -6,4 +6,7 @@ import net.minecraft.item.ItemStack;
 public interface ILeftClickEffect
 {
     int onLeftClickEntity(ItemStack stack, EntityLivingBase attacked, EntityLivingBase weilder);
+
+    /** LP for one hit, asked before the effect. */
+    int getHitCost();
 }

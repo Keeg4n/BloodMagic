@@ -63,14 +63,14 @@ public class SpellEffect
     
     public void modifyParadigm(SpellParadigm parad) //When modifying the paradigm it will instead get the class name and ask the registry
     {
-    	if(parad == null)
+    	if(parad == null || SpellSettings.isDisabled(parad.getClass(), this))
     	{
     		return;
     	}
     	
         Class paraClass = parad.getClass();
         
-        ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, powerEnhancement, potencyEnhancement, costEnhancement);
+        ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, SpellSettings.limitUpgrades(powerEnhancement), SpellSettings.limitUpgrades(potencyEnhancement), costEnhancement);
         
         if(effect != null)
         {
@@ -80,14 +80,14 @@ public class SpellEffect
     
     public int getCostOfEffect(SpellParadigm parad)
     {
-    	if(parad == null)
+    	if(parad == null || SpellSettings.isDisabled(parad.getClass(), this))
     	{
     		return 0;
     	}
     	
         Class paraClass = parad.getClass();
         
-    	ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, powerEnhancement, potencyEnhancement, costEnhancement);
+    	ComplexSpellEffect effect = SpellEffectRegistry.getSpellEffect(paraClass, type, modifier, SpellSettings.limitUpgrades(powerEnhancement), SpellSettings.limitUpgrades(potencyEnhancement), costEnhancement);
         
     	if(effect == null)
     	{

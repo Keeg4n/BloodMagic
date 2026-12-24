@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.items;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpellParadigmBlock;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -69,6 +70,11 @@ public class ItemComplexSpellCrystal extends EnergyItems
 
                 if (tileEntity instanceof TESpellParadigmBlock)
                 {
+                    if (!SpellGuard.startCooldown(par3EntityPlayer))
+                    {
+                        return par1ItemStack;
+                    }
+
                     TESpellParadigmBlock tileParad = (TESpellParadigmBlock) tileEntity;
 
                     tileParad.castSpell(par2World, par3EntityPlayer, par1ItemStack);
