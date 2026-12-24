@@ -131,6 +131,7 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.omegaKeyCooldown = Math.max(20, config.get("Armour", "omegaKeyCooldown", 100, "Ticks between two uses of the Omega Armour key.").getInt(100));
 		AlchemicalWizardry.omegaKeyCharge = Math.max(0, config.get("Armour", "omegaKeyCharge", 20, "How much of the charge one use of the Omega Armour key takes.").getInt(20));
 		AlchemicalWizardry.omegaFlightGlyphs = Math.max(0, config.get("Armour", "omegaFlightGlyphs", 16, "Stability glyphs in the walls around the ritual Symmetry of the Omega that make the armour fly.").getInt(16));
+		AlchemicalWizardry.omegaFlightBoost = (float) Math.max(0, config.get("Armour", "omegaFlightBoost", 0.075, "Additional speed of the Omega Armour in flight, read by the client. The game itself has 0.05, awakened ichorcloth adds 0.075.").getDouble(0.075));
 		AlchemicalWizardry.boundToolCost = Math.max(0, config.get("Bound Tools", "lpPerBlock", 8, "LP for every block taken by the right click of the bound pickaxe, axe and shovel.").getInt(8));
 
 		AlchemicalWizardry.ritualDisabledWater = config.get("Ritual Blacklist", "Ritual of the Full Spring", false).getBoolean(false);

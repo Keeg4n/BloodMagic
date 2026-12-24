@@ -735,6 +735,7 @@ public class AlchemicalWizardryEventHooks
 				OmegaFlight.update(player);
 			}
 			PotionFlight.update(player);
+			OmegaFlight.speedUp(player);
 		}
 
 		if (entityLiving.isPotionActive(AlchemicalWizardry.customPotionFlameCloak))

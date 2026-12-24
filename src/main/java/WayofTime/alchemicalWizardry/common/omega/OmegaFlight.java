@@ -10,7 +10,7 @@ import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 
 /**
  * The flight of Omega Armour that was made with stability glyphs: free while the full set is worn and has a charge. The flight itself is the
- * potion effect of the mod, given for a short time and renewed. Server side only.
+ * potion effect of the mod, given for a short time and renewed.
  */
 public final class OmegaFlight
 {
@@ -24,7 +24,7 @@ public final class OmegaFlight
 	{
 	}
 	
-	/** Every tick of the player. */
+	/** Every tick of the player, server side only. */
 	public static void update(EntityPlayer player)
 	{
 		byte state = player.getEntityData().getByte(STATE);
@@ -37,6 +37,15 @@ public final class OmegaFlight
 		{
 			player.getEntityData().setByte(STATE, ON);
 			player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionFlight.id, 30, 0, true));
+		}
+	}
+	
+	/** Every tick of the player: flies forward as fast as awakened ichorcloth. Only the client of the player knows which keys are pressed. */
+	public static void speedUp(EntityPlayer player)
+	{
+		if(player.capabilities.isFlying && player.moveForward > 0 && isWorn(player) && !OmegaArmour.isAsleep(player.inventory.armorInventory[2]))
+		{
+			player.moveFlying(0, 1, AlchemicalWizardry.omegaFlightBoost);
 		}
 	}
 	

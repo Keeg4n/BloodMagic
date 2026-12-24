@@ -504,6 +504,7 @@ public class AlchemicalWizardry
     public static int omegaKeyCooldown;
     public static int omegaKeyCharge;
     public static int omegaFlightGlyphs;
+    public static float omegaFlightBoost;
     public static int boundToolCost;
 
     public static List<Class> wellBlacklist;
