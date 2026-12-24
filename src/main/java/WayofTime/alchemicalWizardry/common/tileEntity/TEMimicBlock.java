@@ -142,7 +142,7 @@ public class TEMimicBlock extends TileEntity
     
     public static boolean createMimicBlockAtLocation(World world, int x, int y, int z, int duration, Block block, int meta)
     {
-    	return createMimicBlockAtLocation(world, x, y, z, duration, block, meta);
+    	return createMimicBlockAtLocation(world, x, y, z, duration, block, meta, null);
     }
 
     public void setDuration(int dur)

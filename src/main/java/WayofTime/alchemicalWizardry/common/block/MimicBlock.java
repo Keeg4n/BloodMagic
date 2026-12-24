@@ -68,6 +68,10 @@ public class MimicBlock extends BlockContainer
     public IIcon getIcon(IBlockAccess blockAccess, int x, int y, int z, int side)
     {
         TileEntity TE = blockAccess.getTileEntity(x, y, z);
+        if(!(TE instanceof TEMimicBlock))
+        {
+        	return this.blockIcon;
+        }
         TEMimicBlock mimic = (TEMimicBlock)TE;
         Block block = mimic.getBlock();
         int meta = mimic.getMetaOfMimic();
@@ -122,7 +126,7 @@ public class MimicBlock extends BlockContainer
 		
         TEMimicBlock TE = (TEMimicBlock)tile;
 
-        if (TE != null) 
+        if (TE != null && TE.getBlock() != null) 
         {
             Block block = TE.getBlock();
 
@@ -163,8 +167,8 @@ public class MimicBlock extends BlockContainer
 	@Override
 	public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z)
     {
-		TEMimicBlock tile = (TEMimicBlock)world.getTileEntity(x, y, z);
-		Block block = tile.getBlock();
+		TileEntity tile = world.getTileEntity(x, y, z);
+		Block block = tile instanceof TEMimicBlock ? ((TEMimicBlock)tile).getBlock() : null;
 		
         return block != null ? block.getCollisionBoundingBoxFromPool(world, x, y, z) : super.getCollisionBoundingBoxFromPool(world, x, y, z);
     }
