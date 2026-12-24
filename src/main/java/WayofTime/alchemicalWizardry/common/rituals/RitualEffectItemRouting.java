@@ -1,16 +1,13 @@
 package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Random;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.api.Int3;
@@ -26,186 +23,183 @@ import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RitualEffectItemRouting extends RitualEffect
 {
-	Random rand = new Random();
-	
+    /** How far from the ritual a focus may point, in blocks. */
+    public static int maxDistance = 128;
+
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
     {
         String owner = ritualStone.getOwner();
-
-        int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
         int x = ritualStone.getXCoord();
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
-        if (world.getWorldTime() % 20 != 0)
+        if (world.getTotalWorldTime() % 20 != 0)
         {
             return;
         }
-                
-        Map<Int3, IInventory> tileMap = new HashMap();
-                
-        List<IInventory> outputList = new ArrayList();
-        for(int i=0; i<4; i++) //Check output foci chests, return if none available
+
+        EntityPlayer player = RitualAccess.owner(ritualStone);
+
+        List<IInventory> outputList = new ArrayList<IInventory>();
+        List<IInventory> inputList = new ArrayList<IInventory>();
+        for (int i = 0; i < 4; i++)
         {
-        	Int3 outputFocusChest = this.getOutputBufferChestLocation(i);
-        	TileEntity outputFocusInv = world.getTileEntity(x + outputFocusChest.xCoord, y + outputFocusChest.yCoord, z + outputFocusChest.zCoord);
-        	if(outputFocusInv instanceof IInventory)
-        	{
-        		outputList.add((IInventory)outputFocusInv);
-        	}
+            Int3 outputPos = this.getOutputBufferChestLocation(i);
+            IInventory outputInv = RitualAccess.inventory(player, world, x + outputPos.xCoord, y + outputPos.yCoord, z + outputPos.zCoord);
+            if (outputInv != null)
+            {
+                outputList.add(outputInv);
+            }
+
+            Int3 inputPos = this.getInputBufferChestLocation(i);
+            IInventory inputInv = RitualAccess.inventory(player, world, x + inputPos.xCoord, y + inputPos.yCoord, z + inputPos.zCoord);
+            if (inputInv != null)
+            {
+                inputList.add(inputInv);
+            }
         }
-        
-        if(outputList.isEmpty())
+
+        if (outputList.isEmpty() || inputList.isEmpty())
         {
-        	return;
+            return;
         }
-        
-        for(IInventory outputFocusInventory : outputList)
-		{
-			{        				    				
-				OutputRoutingFocus outputFocus;;
-				
-				RoutingFocusParadigm parad = new RoutingFocusParadigm();
-				
-				TileEntity outputChest = null; //Destination
-				ForgeDirection inputDirection;
-				
-				{        				    					
-					IInventory outputChestInventory = null;
-					
-					boolean lastItemWasFocus = true;
-					
-					for(int j=0; j<outputFocusInventory.getSizeInventory(); j++)
-					{
-						ItemStack keyStack = outputFocusInventory.getStackInSlot(j);
-						if(keyStack == null)
-						{
-							continue;	
-						}
-						
-						if(keyStack.getItem() instanceof OutputRoutingFocus)
-						{
-							if(!lastItemWasFocus)
-							{    							
-								parad.clear();
-							}
-							
-							outputFocus = (OutputRoutingFocus)keyStack.getItem();
-							
-							parad.addRoutingFocusPosAndFacing(outputFocus.getPosAndFacing(keyStack));
-							parad.addLogic(outputFocus.getLogic(keyStack));
-							lastItemWasFocus = true;
-							continue;
-						}else
-						{
-							lastItemWasFocus = false;
-						}
-						
-						for(RoutingFocusPosAndFacing posAndFacing : parad.locationList)
-						{
-							if(posAndFacing == null)
-							{
-								continue;
-							}
-							inputDirection = posAndFacing.facing;
-							if(outputChest == null || !posAndFacing.location.equals(new Int3(outputChest.xCoord, outputChest.yCoord, outputChest.zCoord)))
-							{
-								outputChest = world.getTileEntity(posAndFacing.location.xCoord, posAndFacing.location.yCoord, posAndFacing.location.zCoord);
-								if(outputChest instanceof IInventory)
-								{
-									outputChestInventory = (IInventory)outputChest;
-								}else
-								{
-									continue;
-								}
-							}
-        
-					        for(int i=0; i<4; i++)
-					        {
-					        	Int3 inputFocusChest = this.getInputBufferChestLocation(i);
-					        	TileEntity inputFocusInv = world.getTileEntity(x + inputFocusChest.xCoord, y + inputFocusChest.yCoord, z + inputFocusChest.zCoord);
-					        	if(inputFocusInv instanceof IInventory)
-					        	{
-					        		for(int ji=0; ji<((IInventory) inputFocusInv).getSizeInventory(); ji++) //Iterate through foci inventory
-					        		{
-					        			ItemStack inputFocusStack = ((IInventory) inputFocusInv).getStackInSlot(ji);
-					        			if(inputFocusStack != null && inputFocusStack.getItem() instanceof InputRoutingFocus)
-					        			{
-					        				InputRoutingFocus inputFocus = (InputRoutingFocus)inputFocusStack.getItem();
-					        				TileEntity inputChest = world.getTileEntity(inputFocus.xCoord(inputFocusStack), inputFocus.yCoord(inputFocusStack), inputFocus.zCoord(inputFocusStack));
-					        				if(inputChest instanceof IInventory)
-					        				{
-					        					IInventory inputChestInventory = (IInventory)inputChest;
-					        					ForgeDirection syphonDirection = inputFocus.getSetDirection(inputFocusStack);
-					        					boolean[] canSyphonList = new boolean[inputChestInventory.getSizeInventory()];
-					        					if(inputChest instanceof ISidedInventory)
-					        					{
-					        						int[] validSlots = ((ISidedInventory) inputChest).getAccessibleSlotsFromSide(syphonDirection.ordinal());
-					        						for(int in : validSlots)
-					        						{
-					        							canSyphonList[in] = true;
-					        						}
-					        					}else
-					        					{
-					        						for(int ni=0; ni<inputChestInventory.getSizeInventory(); ni++)
-					        						{
-					        							canSyphonList[ni] = true;
-					        						}
-					        					}
-					        					
-					        					for(int ni=0; ni<inputChestInventory.getSizeInventory(); ni++)
-					        					{
-					        						if(canSyphonList[ni])
-					        						{
-					        							ItemStack syphonedStack = inputChestInventory.getStackInSlot(ni); //Has a syphoned item linked, next need to find a destination
-					        							if(syphonedStack == null || (inputChestInventory instanceof ISidedInventory && !((ISidedInventory)inputChestInventory).canExtractItem(ni, syphonedStack, syphonDirection.ordinal())))
-					        							{
-					        								continue;
-					        							}
-					        							        							
-					        							int size = syphonedStack.stackSize;
-        				    								
-    				    								if(parad.doesItemMatch(keyStack, syphonedStack))
-    				    								{
-    				    									ItemStack newStack = null;
-    				    									if(parad.maximumAmount <= 0)
-    				    									{
-        				    									newStack = SpellHelper.insertStackIntoInventory(syphonedStack, outputChestInventory, inputDirection);
-    				    									}else
-    				    									{
-    				    										newStack = SpellHelper.insertStackIntoInventory(syphonedStack, outputChestInventory, inputDirection, parad.maximumAmount);
-    				    									}
-    				    									if(size == newStack.stackSize)
-    				    									{
-    				    										continue;
-    				    									}
-    				    									
-    				    									int numberSyphoned = size - newStack.stackSize;
-    				    									
-    				            							if(newStack != null && newStack.stackSize <= 0)
-    				            							{
-        				            							size = newStack.stackSize;
-    				            								newStack = null;
-    				            							}
-    				            							inputChestInventory.setInventorySlotContents(ni, newStack);
-//        				                					break;
-    				    								}
-        				    						}
-        				    					}
-        				    				}
-        				    			}
-        							}
-        						}
-        					}
-        				}
-        			}
-        		}
-        	}
+
+        if (SoulNetworkHandler.getCurrentEssence(owner) < this.getCostPerRefresh())
+        {
+            SoulNetworkHandler.causeNauseaToPlayer(owner);
+            return;
+        }
+
+        List<RoutingFocusPosAndFacing> sources = new ArrayList<RoutingFocusPosAndFacing>();
+        for (IInventory inputInv : inputList)
+        {
+            for (int i = 0; i < inputInv.getSizeInventory(); i++)
+            {
+                ItemStack stack = inputInv.getStackInSlot(i);
+                if (stack != null && stack.getItem() instanceof InputRoutingFocus)
+                {
+                    sources.add(((InputRoutingFocus) stack.getItem()).getPosAndFacing(stack));
+                }
+            }
+        }
+
+        boolean moved = false;
+        for (IInventory outputFocusInventory : outputList)
+        {
+            RoutingFocusParadigm parad = new RoutingFocusParadigm();
+            boolean lastItemWasFocus = true;
+
+            for (int j = 0; j < outputFocusInventory.getSizeInventory(); j++)
+            {
+                ItemStack keyStack = outputFocusInventory.getStackInSlot(j);
+                if (keyStack == null)
+                {
+                    continue;
+                }
+
+                if (keyStack.getItem() instanceof OutputRoutingFocus)
+                {
+                    if (!lastItemWasFocus)
+                    {
+                        parad.clear();
+                    }
+
+                    OutputRoutingFocus outputFocus = (OutputRoutingFocus) keyStack.getItem();
+                    parad.addRoutingFocusPosAndFacing(outputFocus.getPosAndFacing(keyStack));
+                    parad.addLogic(outputFocus.getLogic(keyStack));
+                    lastItemWasFocus = true;
+                    continue;
+                }
+
+                lastItemWasFocus = false;
+
+                for (RoutingFocusPosAndFacing target : parad.locationList)
+                {
+                    IInventory targetInv = this.getLinkedInventory(ritualStone, player, target);
+                    if (targetInv == null)
+                    {
+                        continue;
+                    }
+
+                    for (RoutingFocusPosAndFacing source : sources)
+                    {
+                        IInventory sourceInv = this.getLinkedInventory(ritualStone, player, source);
+                        if (sourceInv != null && sourceInv != targetInv)
+                        {
+                            moved |= this.moveItems(parad, keyStack, sourceInv, source.facing, targetInv, target.facing);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (moved)
+        {
+            SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
         }
     }
-    
+
+    /**
+     * The inventory a focus points at. The coordinates in a focus can be anything and the claims can change after it was set, so the owner's
+     * right to open the inventory is asked on every run.
+     */
+    private IInventory getLinkedInventory(IMasterRitualStone ritualStone, EntityPlayer player, RoutingFocusPosAndFacing focus)
+    {
+        if (focus == null)
+        {
+            return null;
+        }
+
+        Int3 pos = focus.location;
+        if (Math.abs((long) pos.xCoord - ritualStone.getXCoord()) > maxDistance || Math.abs((long) pos.zCoord - ritualStone.getZCoord()) > maxDistance)
+        {
+            return null;
+        }
+
+        return RitualAccess.inventory(player, ritualStone.getWorld(), pos.xCoord, pos.yCoord, pos.zCoord);
+    }
+
+    private boolean moveItems(RoutingFocusParadigm parad, ItemStack keyStack, IInventory source, ForgeDirection sourceSide, IInventory target, ForgeDirection targetSide)
+    {
+        ISidedInventory sided = source instanceof ISidedInventory ? (ISidedInventory) source : null;
+        int[] slots = sided == null ? null : sided.getAccessibleSlotsFromSide(sourceSide.ordinal());
+        int amount = sided == null ? source.getSizeInventory() : slots.length;
+        boolean moved = false;
+
+        for (int i = 0; i < amount; i++)
+        {
+            int slot = sided == null ? i : slots[i];
+            ItemStack stack = source.getStackInSlot(slot);
+            if (stack == null || (sided != null && !sided.canExtractItem(slot, stack, sourceSide.ordinal())) || !parad.doesItemMatch(keyStack, stack))
+            {
+                continue;
+            }
+
+            int size = stack.stackSize;
+            // the stack itself is given, not a copy: both blocks can open the same storage
+            ItemStack rest;
+            if (parad.maximumAmount <= 0)
+            {
+                rest = SpellHelper.insertStackIntoInventory(stack, target, targetSide);
+            } else
+            {
+                rest = SpellHelper.insertStackIntoInventory(stack, target, targetSide, parad.maximumAmount);
+            }
+
+            if (rest.stackSize < size)
+            {
+                source.setInventorySlotContents(slot, rest.stackSize <= 0 ? null : rest);
+                source.markDirty();
+                target.markDirty();
+                moved = true;
+            }
+        }
+
+        return moved;
+    }
+
     public Int3 getInputBufferChestLocation(int number)
     {
     	switch(number)
