@@ -341,8 +341,13 @@ public class AlchemicalWizardryEventHooks
 
 			if (list != null)
 			{
-				for (CoordAndRange coords : list)
+				for (Iterator<CoordAndRange> it = list.iterator(); it.hasNext();)
 				{
+					CoordAndRange coords = it.next();
+					if (!event.world.blockExists(coords.xCoord, coords.yCoord, coords.zCoord))
+					{
+						continue;
+					}
 					TileEntity tile = event.world.getTileEntity(coords.xCoord, coords.yCoord, coords.zCoord);
 
 					if (tile instanceof TEMasterStone && ((TEMasterStone) tile).isRunning && ((TEMasterStone) tile).getCurrentRitual().equals(respawnRitual))
@@ -366,7 +371,7 @@ public class AlchemicalWizardryEventHooks
 						}
 					} else
 					{
-						list.remove(coords);
+						it.remove();
 					}
 				}
 			}
@@ -385,8 +390,13 @@ public class AlchemicalWizardryEventHooks
 
 			if (list != null)
 			{
-				for (CoordAndRange coords : list)
+				for (Iterator<CoordAndRange> it = list.iterator(); it.hasNext();)
 				{
+					CoordAndRange coords = it.next();
+					if (!event.world.blockExists(coords.xCoord, coords.yCoord, coords.zCoord))
+					{
+						continue;
+					}
 					TileEntity tile = event.world.getTileEntity(coords.xCoord, coords.yCoord, coords.zCoord);
 
 					if (tile instanceof TEMasterStone && ((TEMasterStone) tile).isRunning && ((TEMasterStone) tile).getCurrentRitual().equals(forceSpawnRitual))
@@ -410,7 +420,7 @@ public class AlchemicalWizardryEventHooks
 						}
 					} else
 					{
-						list.remove(coords);
+						it.remove();
 					}
 				}
 			}
