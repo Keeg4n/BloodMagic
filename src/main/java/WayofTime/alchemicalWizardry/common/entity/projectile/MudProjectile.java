@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.entity.projectile;
 
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -58,7 +59,10 @@ public class MudProjectile extends EnergyBlastProjectile
                 return;
             }
 
-            this.onImpact(mop.entityHit);
+            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            {
+                this.onImpact(mop.entityHit);
+            }
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
         }

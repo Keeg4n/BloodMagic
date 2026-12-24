@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.common.entity.projectile;
 
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.spell.simple.SpellTeleport;
 import net.minecraft.entity.Entity;
@@ -66,7 +68,10 @@ public class TeleportProjectile extends EnergyBlastProjectile
                 return;
             }
 
-            this.onImpact(mop.entityHit);
+            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            {
+                this.onImpact(mop.entityHit);
+            }
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
             if (isEntityTeleport)
@@ -79,7 +84,7 @@ public class TeleportProjectile extends EnergyBlastProjectile
                     {
                         EnderTeleportEvent event = new EnderTeleportEvent(entityplayermp, this.posX, this.posY, this.posZ, 5.0F);
 
-                        if (!MinecraftForge.EVENT_BUS.post(event))
+                        if (!MinecraftForge.EVENT_BUS.post(event) && ClaimGuard.canTeleport(entityplayermp, worldObj, event.targetX, event.targetY, event.targetZ))
                         {
                             if (shootingEntity.isRiding())
                             {
@@ -113,7 +118,7 @@ public class TeleportProjectile extends EnergyBlastProjectile
                         if (entityplayermp.worldObj == this.worldObj)
                         {
                             EnderTeleportEvent event = new EnderTeleportEvent(entityplayermp, this.posX, this.posY, this.posZ, 5.0F);
-                            if (!MinecraftForge.EVENT_BUS.post(event))
+                            if (!MinecraftForge.EVENT_BUS.post(event) && ClaimGuard.canTeleport(entityplayermp, worldObj, event.targetX, event.targetY, event.targetZ))
                             {
                                 if (shootingEntity.isRiding())
                                 {

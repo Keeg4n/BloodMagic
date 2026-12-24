@@ -2,8 +2,8 @@ package WayofTime.alchemicalWizardry.common.spell.simple;
 
 import WayofTime.alchemicalWizardry.common.entity.projectile.LightningBoltProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
@@ -97,7 +97,7 @@ public class SpellLightningBolt extends HomSpell
 
         for (int i = 0; i < 5; i++)
         {
-            par2World.addWeatherEffect(new EntityLightningBolt(par2World, xCoord + itemRand.nextInt(64) - 32, yCoord + itemRand.nextInt(8) - 8, zCoord + itemRand.nextInt(64) - 32));
+            SpellGuard.strike(par3EntityPlayer, par2World, xCoord + itemRand.nextInt(64) - 32, yCoord + itemRand.nextInt(8) - 8, zCoord + itemRand.nextInt(64) - 32);
         }
 
         for (int i = 0; i < 8; i++)

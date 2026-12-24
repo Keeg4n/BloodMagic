@@ -2,6 +2,8 @@ package WayofTime.alchemicalWizardry.common.spell.simple;
 
 import WayofTime.alchemicalWizardry.common.entity.projectile.TeleportProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
@@ -120,6 +122,11 @@ public class SpellTeleport extends HomSpell
                         continue;
                     }
                 }
+
+                if (!SpellGuard.canAffect(par3EntityPlayer, entityLiving))
+                {
+                    continue;
+                }
                 SpellTeleport.teleportRandomly(entityLiving, 128);
             }
         }
@@ -201,7 +208,8 @@ public class SpellTeleport extends HomSpell
             {
                 SpellTeleport.moveEntityViaTeleport(entityLiving, entityLiving.posX, entityLiving.posY, entityLiving.posZ);
 
-                if (entityLiving.worldObj.getCollidingBoundingBoxes(entityLiving, entityLiving.boundingBox).isEmpty() && !entityLiving.worldObj.isAnyLiquid(entityLiving.boundingBox))
+                if (entityLiving.worldObj.getCollidingBoundingBoxes(entityLiving, entityLiving.boundingBox).isEmpty() && !entityLiving.worldObj.isAnyLiquid(entityLiving.boundingBox)
+                        && (!(entityLiving instanceof EntityPlayer) || ClaimGuard.canTeleport((EntityPlayer) entityLiving, entityLiving.worldObj, entityLiving.posX, entityLiving.posY, entityLiving.posZ)))
                 {
                     flag = true;
                 }

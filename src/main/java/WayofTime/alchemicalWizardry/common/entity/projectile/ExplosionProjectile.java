@@ -2,10 +2,12 @@ package WayofTime.alchemicalWizardry.common.entity.projectile;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 
 public class ExplosionProjectile extends EnergyBlastProjectile
 {
@@ -55,15 +57,29 @@ public class ExplosionProjectile extends EnergyBlastProjectile
                 return;
             }
             
-            this.onImpact(mop.entityHit);
+            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            {
+                this.onImpact(mop.entityHit);
+            }
 
-            worldObj.createExplosion(this, this.posX, this.posY, this.posZ, (float) (2), causesEnvDamage);
+            this.explode();
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
-            worldObj.createExplosion(this, this.posX, this.posY, this.posZ, (float) (2), causesEnvDamage);
+            this.explode();
         }
 
         this.setDead();
+    }
+
+    private void explode()
+    {
+        if (shootingEntity instanceof EntityPlayer)
+        {
+            SpellGuard.explode((EntityPlayer) shootingEntity, worldObj, this.posX, this.posY, this.posZ, 2, causesEnvDamage);
+        } else if (shootingEntity != null)
+        {
+            worldObj.createExplosion(this, this.posX, this.posY, this.posZ, (float) (2), causesEnvDamage && worldObj.getGameRules().getGameRuleBooleanValue("mobGriefing"));
+        }
     }
 
     @Override

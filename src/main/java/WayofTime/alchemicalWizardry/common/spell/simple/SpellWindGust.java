@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.spell.simple;
 
 import WayofTime.alchemicalWizardry.common.entity.projectile.WindGustProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -81,6 +82,11 @@ public class SpellWindGust extends HomSpell
                 {
                     continue;
                 }
+            }
+
+            if (!SpellGuard.canAffect(par3EntityPlayer, entityLiving))
+            {
+                continue;
             }
             entityLiving.motionX = Math.sin(-yaw) * 2;
             entityLiving.motionY = 2;
@@ -164,6 +170,11 @@ public class SpellWindGust extends HomSpell
                 {
                     continue;
                 }
+            }
+
+            if (!SpellGuard.canAffect(par3EntityPlayer, entityLiving))
+            {
+                continue;
             }
 
             double posXDif = entityLiving.posX - par3EntityPlayer.posX;

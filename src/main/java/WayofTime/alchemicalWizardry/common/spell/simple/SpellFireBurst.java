@@ -2,12 +2,13 @@ package WayofTime.alchemicalWizardry.common.spell.simple;
 
 import WayofTime.alchemicalWizardry.common.entity.projectile.FireProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSource;
 import net.minecraft.world.World;
 
 import java.util.Iterator;
@@ -108,8 +109,13 @@ public class SpellFireBurst extends HomSpell
                 }
             }
 
+            if (!SpellGuard.canAffect(par3EntityPlayer, entityLiving))
+            {
+                continue;
+            }
+
             entityLiving.setFire(100);
-            entityLiving.attackEntityFrom(DamageSource.inFire, 2);
+            entityLiving.attackEntityFrom(new EntityDamageSource("inFire", par3EntityPlayer).setFireDamage(), 2);
         }
         return par1ItemStack;
     }
@@ -135,9 +141,9 @@ public class SpellFireBurst extends HomSpell
             {
                 for (int k = -1; k <= 1; k++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k) && Blocks.fire.canPlaceBlockAt(par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
                     {
-                        if (par2World.rand.nextFloat() < 0.8F)
+                        if (par2World.rand.nextFloat() < 0.8F && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k))
                         {
                             par2World.setBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY + j, (int) par3EntityPlayer.posZ + k, Blocks.fire);
                         }

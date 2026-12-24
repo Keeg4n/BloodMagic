@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.spell.simple;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.common.entity.projectile.WaterProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -102,6 +103,11 @@ public class SpellWateryGrave extends HomSpell
                 }
             }
 
+            if (!SpellGuard.canAffect(par3EntityPlayer, entityLiving))
+            {
+                continue;
+            }
+
             int x = 1;
 
             if (entityLiving.isImmuneToFire())
@@ -146,7 +152,7 @@ public class SpellWateryGrave extends HomSpell
             {
                 for (int j = -range; j <= range; j++)
                 {
-                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY, (int) par3EntityPlayer.posZ + j))
+                    if (par2World.isAirBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY, (int) par3EntityPlayer.posZ + j) && SpellGuard.mayPlace(par3EntityPlayer, par2World, (int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY, (int) par3EntityPlayer.posZ + j))
                     {
                         par2World.setBlock((int) par3EntityPlayer.posX + i, (int) par3EntityPlayer.posY, (int) par3EntityPlayer.posZ + j, Blocks.water);
                     }

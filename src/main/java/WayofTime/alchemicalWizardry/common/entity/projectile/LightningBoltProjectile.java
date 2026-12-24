@@ -1,9 +1,9 @@
 package WayofTime.alchemicalWizardry.common.entity.projectile;
 
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
@@ -51,12 +51,15 @@ public class LightningBoltProjectile extends EnergyBlastProjectile
                 return;
             }
 
-            this.onImpact(mop.entityHit);
+            if (worldObj.isRemote || SpellGuard.mayHarm(shootingEntity, mop.entityHit))
+            {
+                this.onImpact(mop.entityHit);
+            }
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
             if (causeLightning)
             {
-                this.worldObj.addWeatherEffect(new EntityLightningBolt(this.worldObj, this.posX, this.posY, this.posZ));
+                SpellGuard.strike(shootingEntity, worldObj, this.posX, this.posY, this.posZ);
             }
         }
 
@@ -75,7 +78,7 @@ public class LightningBoltProjectile extends EnergyBlastProjectile
             {
                 if (causeLightning)
                 {
-                    this.worldObj.addWeatherEffect(new EntityLightningBolt(this.worldObj, ((EntityLivingBase) mop).posX, ((EntityLivingBase) mop).posY, ((EntityLivingBase) mop).posZ));
+                    SpellGuard.strike(shootingEntity, worldObj, ((EntityLivingBase) mop).posX, ((EntityLivingBase) mop).posY, ((EntityLivingBase) mop).posZ);
                 } else
                 {
                     doDamage(projectileDamage, mop);
