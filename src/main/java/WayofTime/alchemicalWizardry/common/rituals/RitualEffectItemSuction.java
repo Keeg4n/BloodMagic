@@ -5,9 +5,9 @@ import java.util.List;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
@@ -34,13 +34,10 @@ public class RitualEffectItemSuction extends RitualEffect
         int x = ritualStone.getXCoord();
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
-        TileEntity tile = world.getTileEntity(x, y + 1, z);
-        IInventory tileEntity;
+        EntityPlayer player = RitualAccess.owner(ritualStone);
+        IInventory tileEntity = RitualAccess.inventory(player, world, x, y + 1, z);
 
-        if (tile instanceof IInventory)
-        {
-            tileEntity = (IInventory) tile;
-        } else
+        if (tileEntity == null)
         {
             return;
         }
@@ -72,7 +69,10 @@ public class RitualEffectItemSuction extends RitualEffect
                     {
                         continue;
                     }
-                    ItemStack item = itemEntity.getEntityItem();
+                    if (!RitualAccess.canTake(player, itemEntity))
+                    {
+                        continue;
+                    }
                     ItemStack copyStack = itemEntity.getEntityItem().copy();
 
                     int pastAmount = copyStack.stackSize;

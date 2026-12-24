@@ -7,6 +7,7 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.block.BlockSpectralContainer;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
@@ -50,7 +51,7 @@ public class RitualEffectLava extends RitualEffect
 
             int range = 5;
             List<EntityLivingBase> entityList = SpellHelper.getLivingEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, range);
-            EntityPlayer player = SpellHelper.getPlayerForUsername(owner);
+            EntityPlayer player = RitualAccess.owner(ritualStone);
 
             for (EntityLivingBase entity : entityList)
             {
@@ -67,6 +68,11 @@ public class RitualEffectLava extends RitualEffect
 
                             continue;
                         }
+                    }
+
+                    if (!ClaimGuard.canHarm(player, entity))
+                    {
+                        continue;
                     }
 
                     entity.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionFireFuse.id, 100, 0));

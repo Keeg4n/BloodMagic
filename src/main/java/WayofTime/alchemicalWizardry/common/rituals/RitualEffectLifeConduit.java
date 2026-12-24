@@ -29,25 +29,9 @@ public class RitualEffectLifeConduit extends RitualEffect
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
-        IBloodAltar tileAltar = null;
-        boolean testFlag = false;
+        IBloodAltar tileAltar = RitualAccess.findAltar(world, x, y, z);
 
-        for (int i = -5; i <= 5; i++)
-        {
-            for (int j = -5; j <= 5; j++)
-            {
-                for (int k = -10; k <= 10; k++)
-                {
-                    if (world.getTileEntity(x + i, y + k, z + j) instanceof IBloodAltar)
-                    {
-                        tileAltar = (IBloodAltar) world.getTileEntity(x + i, y + k, z + j);
-                        testFlag = true;
-                    }
-                }
-            }
-        }
-
-        if (!testFlag)
+        if (tileAltar == null)
         {
             return;
         }

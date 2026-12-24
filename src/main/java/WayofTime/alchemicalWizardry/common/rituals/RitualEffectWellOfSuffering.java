@@ -7,6 +7,7 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.tile.IBloodAltar;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.AxisAlignedBB;
@@ -41,25 +42,9 @@ public class RitualEffectWellOfSuffering extends RitualEffect
             return;
         }
 
-        IBloodAltar tileAltar = null;
-        boolean testFlag = false;
+        IBloodAltar tileAltar = RitualAccess.findAltar(world, x, y, z);
 
-        for (int i = -5; i <= 5; i++)
-        {
-            for (int j = -5; j <= 5; j++)
-            {
-                for (int k = -10; k <= 10; k++)
-                {
-                    if (world.getTileEntity(x + i, y + k, z + j) instanceof IBloodAltar)
-                    {
-                        tileAltar = (IBloodAltar) world.getTileEntity(x + i, y + k, z + j);
-                        testFlag = true;
-                    }
-                }
-            }
-        }
-
-        if (!testFlag)
+        if (tileAltar == null)
         {
             return;
         }
@@ -80,9 +65,10 @@ public class RitualEffectWellOfSuffering extends RitualEffect
             SoulNetworkHandler.causeNauseaToPlayer(owner);
         } else
         {
+            EntityPlayer player = RitualAccess.owner(ritualStone);
             for (EntityLivingBase livingEntity : list)
             {
-                if (!livingEntity.isEntityAlive() || livingEntity instanceof EntityPlayer || AlchemicalWizardry.wellBlacklist.contains(livingEntity.getClass()))
+                if (!livingEntity.isEntityAlive() || livingEntity instanceof EntityPlayer || AlchemicalWizardry.wellBlacklist.contains(livingEntity.getClass()) || !ClaimGuard.canHarm(player, livingEntity))
                 {
                     continue;
                 }

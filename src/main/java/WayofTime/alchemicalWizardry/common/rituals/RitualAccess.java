@@ -12,6 +12,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.tile.IBloodAltar;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 /** What a ritual may reach on behalf of its owner. */
@@ -42,6 +43,52 @@ public final class RitualAccess
     public static boolean canTake(EntityPlayer owner, Entity entity)
     {
         return ClaimGuard.canTouch(owner, entity.worldObj, MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.posY), MathHelper.floor_double(entity.posZ));
+    }
+
+    /**
+     * May the ritual push or throw an entity, which harms nobody by itself: anyone the owner may hit, and anyone who stands where the owner
+     * may build. So a lift or an expulsion works in its own claim with pvp off and does nothing in the claim of a neighbour.
+     */
+    public static boolean canMove(EntityPlayer owner, Entity entity)
+    {
+        return ClaimGuard.canHarm(owner, entity) || canTake(owner, entity);
+    }
+
+    /** The altar around the stone, 5 blocks to the sides and 10 up and down. */
+    public static IBloodAltar findAltar(World world, int x, int y, int z)
+    {
+        TileEntity altar = null;
+
+        for (int chunkX = (x - 5) >> 4; chunkX <= (x + 5) >> 4; chunkX++)
+        {
+            for (int chunkZ = (z - 5) >> 4; chunkZ <= (z + 5) >> 4; chunkZ++)
+            {
+                if (!world.blockExists(chunkX << 4, y, chunkZ << 4))
+                {
+                    continue;
+                }
+
+                for (Object found : world.getChunkFromChunkCoords(chunkX, chunkZ).chunkTileEntityMap.values())
+                {
+                    TileEntity tile = (TileEntity) found;
+                    if (tile instanceof IBloodAltar && !tile.isInvalid() && Math.abs(tile.xCoord - x) <= 5 && Math.abs(tile.zCoord - z) <= 5 && Math.abs(tile.yCoord - y) <= 10
+                            && (altar == null || isFurther(tile, altar)))
+                    {
+                        altar = tile;
+                    }
+                }
+            }
+        }
+
+        return (IBloodAltar) altar;
+    }
+
+    /** Of several altars the last one by x, z, y is used. */
+    private static boolean isFurther(TileEntity tile, TileEntity than)
+    {
+        if (tile.xCoord != than.xCoord) return tile.xCoord > than.xCoord;
+        if (tile.zCoord != than.zCoord) return tile.zCoord > than.zCoord;
+        return tile.yCoord > than.yCoord;
     }
 
     public static void drop(World world, double x, double y, double z, ItemStack stack)

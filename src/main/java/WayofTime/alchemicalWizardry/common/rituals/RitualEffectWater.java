@@ -7,6 +7,7 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.block.BlockSpectralContainer;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -71,6 +72,7 @@ public class RitualEffectWater extends RitualEffect
             boolean hasReductus = this.canDrainReagent(ritualStone, ReagentRegistry.reductusReagent, reductusDrain, false);
             boolean drainReductus = world.getWorldTime() % 100 == 0;
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
             int range = 10;
             List<Entity> list = SpellHelper.getEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, range);
             for (Entity entity : list)
@@ -97,7 +99,7 @@ public class RitualEffectWater extends RitualEffect
                         }
                     }
 
-                    if (!livingEntity.isPotionActive(AlchemicalWizardry.customPotionDrowning))
+                    if (!livingEntity.isPotionActive(AlchemicalWizardry.customPotionDrowning) && ClaimGuard.canHarm(player, livingEntity))
                     {
                         livingEntity.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionDrowning.id, 100, 0));
                         this.canDrainReagent(ritualStone, ReagentRegistry.offensaReagent, offensaDrain, true);

@@ -6,6 +6,7 @@ import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.entity.Entity;
@@ -49,6 +50,8 @@ public class RitualEffectContainment extends RitualEffect
             int d0 = hasTerrae ? 10 : 5;
             List<Entity> entityList = SpellHelper.getEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, d0, d0);
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             for (Entity entity : entityList)
             {
                 if (!(entity instanceof EntityLivingBase))
@@ -58,7 +61,7 @@ public class RitualEffectContainment extends RitualEffect
 
                 EntityLivingBase livingEntity = (EntityLivingBase) entity;
 
-                if (livingEntity instanceof EntityPlayer)
+                if (livingEntity instanceof EntityPlayer || !ClaimGuard.canHarm(player, livingEntity))
                 {
                     continue;
                 }

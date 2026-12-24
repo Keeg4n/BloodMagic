@@ -6,6 +6,7 @@ import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.api.tile.IBloodAltar;
 import net.minecraft.entity.player.EntityPlayer;
@@ -43,25 +44,9 @@ public class RitualEffectFeatheredKnife extends RitualEffect
             return;
         }
 
-        IBloodAltar tileAltar = null;
-        boolean testFlag = false;
+        IBloodAltar tileAltar = RitualAccess.findAltar(world, x, y, z);
 
-        for (int i = -5; i <= 5; i++)
-        {
-            for (int j = -5; j <= 5; j++)
-            {
-                for (int k = -10; k <= 10; k++)
-                {
-                    if (world.getTileEntity(x + i, y + k, z + j) instanceof IBloodAltar)
-                    {
-                        tileAltar = (IBloodAltar) world.getTileEntity(x + i, y + k, z + j);
-                        testFlag = true;
-                    }
-                }
-            }
-        }
-
-        if (!testFlag)
+        if (tileAltar == null)
         {
             return;
         }
@@ -84,6 +69,7 @@ public class RitualEffectFeatheredKnife extends RitualEffect
             boolean hasSanctus = this.canDrainReagent(ritualStone, ReagentRegistry.sanctusReagent, sanctusDrain, false);
 
             EntityPlayer ownerPlayer = SpellHelper.getPlayerForUsername(owner);
+            EntityPlayer attacker = RitualAccess.owner(ritualStone);
             for (EntityPlayer player : list)
             {
                 hasSanctus = hasSanctus && this.canDrainReagent(ritualStone, ReagentRegistry.sanctusReagent, sanctusDrain, false);
@@ -93,7 +79,7 @@ public class RitualEffectFeatheredKnife extends RitualEffect
                 {
                     if (!SpellHelper.isFakePlayer(world, player))
                     {
-                        if (player.getHealth() / player.getMaxHealth() > threshold)
+                        if (player.getHealth() / player.getMaxHealth() > threshold && ClaimGuard.canHarm(attacker, player))
                         {
                             player.setHealth(player.getHealth() - 1);
                             entityCount++;
