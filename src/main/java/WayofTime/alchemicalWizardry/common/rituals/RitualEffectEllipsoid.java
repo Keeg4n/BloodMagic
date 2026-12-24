@@ -10,19 +10,18 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class RitualEffectEllipsoid extends RitualEffect
 {
+    public static int maxRadius = 32;
+
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
     {
@@ -34,161 +33,157 @@ public class RitualEffectEllipsoid extends RitualEffect
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
-        TileEntity tile = world.getTileEntity(x, y + 1, z);
+        EntityPlayer player = RitualAccess.owner(ritualStone);
+        IInventory sizes = RitualAccess.inventory(player, world, x, y + 1, z);
 
-        if (!(tile instanceof IInventory) || ((IInventory) tile).getSizeInventory() < 3)
+        if (sizes == null || sizes.getSizeInventory() < 3)
         {
             return;
         }
 
-        ItemStack item1 = ((IInventory) tile).getStackInSlot(0);
-        ItemStack item2 = ((IInventory) tile).getStackInSlot(1);
-        ItemStack item3 = ((IInventory) tile).getStackInSlot(2);
-
-        int xSize = item1 == null ? 0 : item1.stackSize;
-        int ySize = item2 == null ? 0 : item2.stackSize;
-        int zSize = item3 == null ? 0 : item3.stackSize;
+        int xSize = this.getRadius(sizes.getStackInSlot(0));
+        int ySize = this.getRadius(sizes.getStackInSlot(1));
+        int zSize = this.getRadius(sizes.getStackInSlot(2));
 
         int cost = 5;
 
         if (currentEssence < cost)
         {
-            EntityPlayer entityOwner = SpellHelper.getPlayerForUsername(owner);
-
-            if (entityOwner == null)
-            {
-                return;
-            }
-
-            entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
-        } else
-        {
-        	tile = world.getTileEntity(x, y-1, z);
-        	if(!(tile instanceof IInventory))
-        	{
-        		return;
-        	}
-        	
-        	ItemBlock placedBlock = null;
-        	ItemStack stack = null;
-        	int slot = 0;
-        	IInventory inv = (IInventory)tile;
-
-        	while(slot < inv.getSizeInventory())
-        	{
-        		stack = inv.getStackInSlot(slot);
-        		if(stack == null)
-        		{
-        			slot++;
-        			continue;
-        		}
-        		
-        		if(stack.getItem() instanceof ItemBlock)
-        		{
-        			placedBlock = (ItemBlock)stack.getItem();
-        			break;
-        		}
-        		
-        		slot++;
-        	}
-        	
-        	if(placedBlock == null || stack == null || slot >= inv.getSizeInventory())
-        	{
-        		return;
-        	}
-        	
-            int count = 10;
-            
-            Int3 lastPos = this.getLastPosition(ritualStone.getCustomRitualTag());
-        	
-        	int i = -xSize;
-        	int j = -ySize;
-        	int k = -zSize;
-        	
-        	if(lastPos != null)
-        	{
-        		i = Math.min(xSize, Math.max(-xSize, lastPos.xCoord));
-        		j = Math.min(ySize, Math.max(-ySize, lastPos.yCoord));
-        		k = Math.min(zSize, Math.max(-zSize, lastPos.zCoord));
-        	}
-            
-        	boolean incrementNext = false;
-        	
-            while(j <= ySize)
-            {
-            	if(y + j < 0)
-            	{
-            		j++;
-            		continue;
-            	}
-            	while(i <= xSize)
-                {
-                    while(k <= zSize)
-                    {
-                        if (Math.pow(i * (ySize - 0.50f) * (zSize - 0.50f), 2) + Math.pow(j * (xSize - 0.50f) * (zSize - 0.50f), 2) + Math.pow(k * (xSize - 0.50f) * (ySize - 0.50f), 2) <= Math.pow((xSize - 1 + 0.50f) * (ySize - 1 + 0.50f) * (zSize - 1 + 0.50f), 2))
-                        {
-                        	k++;
-                            continue;
-                        }
-
-                        if (Math.pow(i * (ySize + 0.50f) * (zSize + 0.50f), 2) + Math.pow(j * (xSize + 0.50f) * (zSize + 0.50f), 2) + Math.pow(k * (xSize + 0.50f) * (ySize + 0.50f), 2) >= Math.pow((xSize + 0.50f) * (ySize + 0.50f) * (zSize + 0.50f), 2))
-                        {
-                        	k++;
-                            continue;
-                        }
-                        
-                        if(incrementNext || count <= 0)
-                    	{
-                    		this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
-                    		return;
-                    	}
-                        
-                        count--;
-
-                        Block block = world.getBlock(x + i, y + j, z + k);
-                        
-                        if (!block.isAir(world, x + i, y + j, z + k))
-                        {
-                        	k++;
-                            continue;
-                        } else
-                        {
-                        	//This is pulled from the ItemBlock's placing calls
-                        	int i1 = placedBlock.getMetadata(stack.getItemDamage());
-                            int j1 = placedBlock.field_150939_a.onBlockPlaced(world, x + i, y + j, z + k, 0, 0, 0, 0, i1);
-
-                            if (placedBlock.placeBlockAt(stack, null, world, x + i, y + j, z + k, 0, 0, 0, 0, j1))
-                            {
-                                world.playSoundEffect((double)(x + i + 0.5F), (double)(y + j + 0.5F), (double)(z + k + 0.5F), placedBlock.field_150939_a.stepSound.func_150496_b(), (placedBlock.field_150939_a.stepSound.getVolume() + 1.0F) / 2.0F, placedBlock.field_150939_a.stepSound.getPitch() * 0.8F);
-                                --stack.stackSize;
-                                if(stack.stackSize <= 0)
-                                {
-                                	inv.setInventorySlotContents(slot, null);
-                                }
-                                
-                                this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
-                                
-                                incrementNext = true;
-                                SoulNetworkHandler.syphonFromNetwork(owner, cost);    
-                                
-                            }
-                            
-//                        	world.setBlock(x + i, y + j, z + k, Blocks.stone);
-                        	
-                            k++;
-                        }                      
-                    }
-                    k = -zSize;
-                    i++;
-                }
-            	i = -xSize;
-            	j++;
-                this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
-                return;
-            }
-            
-            this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(-xSize, -ySize, -zSize));
+            SoulNetworkHandler.causeNauseaToPlayer(owner);
+            return;
         }
+
+        IInventory inv = RitualAccess.inventory(player, world, x, y - 1, z);
+        if (inv == null)
+        {
+            return;
+        }
+
+        ItemStack stack = null;
+        int slot = 0;
+
+        for (; slot < inv.getSizeInventory(); slot++)
+        {
+            stack = inv.getStackInSlot(slot);
+            if (stack != null && stack.stackSize > 0 && stack.getItem() instanceof ItemBlock)
+            {
+                break;
+            }
+        }
+
+        if (slot >= inv.getSizeInventory())
+        {
+            return;
+        }
+
+        Int3 lastPos = this.getLastPosition(ritualStone.getCustomRitualTag());
+
+        int i = -xSize;
+        int j = -ySize;
+        int k = -zSize;
+
+        if (lastPos != null)
+        {
+            i = Math.min(xSize, Math.max(-xSize, lastPos.xCoord));
+            j = Math.min(ySize, Math.max(-ySize, lastPos.yCoord));
+            k = Math.min(zSize + 1, Math.max(-zSize, lastPos.zCoord));
+
+            if (lastPos.yCoord > ySize && world.getTotalWorldTime() % 20 != 0)
+            {
+                // finished, only the top layer is looked after
+                return;
+            }
+        }
+
+        // at most one block is placed and ten places are tried in a run, the walk goes on from the next place
+        int count = 10;
+
+        while (j <= ySize)
+        {
+            while (i <= xSize)
+            {
+                while (k <= zSize)
+                {
+                    if (y + j < 0 || y + j >= world.getHeight() || !this.isOnSurface(i, j, k, xSize, ySize, zSize))
+                    {
+                        k++;
+                        continue;
+                    }
+
+                    if (count <= 0)
+                    {
+                        this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
+                        return;
+                    }
+
+                    count--;
+
+                    int xPos = x + i;
+                    int yPos = y + j;
+                    int zPos = z + k;
+                    k++;
+
+                    if (!world.blockExists(xPos, yPos, zPos) || !world.getBlock(xPos, yPos, zPos).isAir(world, xPos, yPos, zPos))
+                    {
+                        continue;
+                    }
+
+                    // saved first: a block that fails to be placed must not be tried again after a restart
+                    this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
+
+                    if (ClaimGuard.canPlace(player, world, xPos, yPos, zPos) && this.placeBlock(player, inv, slot, world, xPos, yPos, zPos))
+                    {
+                        SoulNetworkHandler.syphonFromNetwork(owner, cost);
+                        count = 0;
+                    }
+                }
+                k = -zSize;
+                i++;
+            }
+            i = -xSize;
+            j++;
+            this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
+            return;
+        }
+
+        this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(-xSize, -ySize, -zSize));
+    }
+
+    private int getRadius(ItemStack stack)
+    {
+        return stack == null ? 0 : Math.min(maxRadius, stack.stackSize);
+    }
+
+    private boolean isOnSurface(int i, int j, int k, int xSize, int ySize, int zSize)
+    {
+        return !this.isInside(i, j, k, xSize - 0.50f, ySize - 0.50f, zSize - 0.50f) && this.isInside(i, j, k, xSize + 0.50f, ySize + 0.50f, zSize + 0.50f);
+    }
+
+    private boolean isInside(int i, int j, int k, float xSize, float ySize, float zSize)
+    {
+        return Math.pow(i * ySize * zSize, 2) + Math.pow(j * xSize * zSize, 2) + Math.pow(k * xSize * ySize, 2) <= Math.pow(xSize * ySize * zSize, 2);
+    }
+
+    /** Places one block of the slot the way its item does it, blocks of other mods expect a player there. */
+    private boolean placeBlock(EntityPlayer player, IInventory inv, int slot, World world, int x, int y, int z)
+    {
+        ItemStack stack = inv.getStackInSlot(slot);
+        ItemBlock item = (ItemBlock) stack.getItem();
+        Block block = item.field_150939_a;
+
+        ItemStack single = stack.copy();
+        single.stackSize = 1;
+
+        int meta = block.onBlockPlaced(world, x, y, z, 0, 0, 0, 0, item.getMetadata(stack.getItemDamage()));
+        if (!item.placeBlockAt(single, player, world, x, y, z, 0, 0, 0, 0, meta))
+        {
+            return false;
+        }
+
+        world.playSoundEffect(x + 0.5F, y + 0.5F, z + 0.5F, block.stepSound.func_150496_b(), (block.stepSound.getVolume() + 1.0F) / 2.0F, block.stepSound.getPitch() * 0.8F);
+        inv.decrStackSize(slot, 1);
+        inv.markDirty();
+        return true;
     }
 
     @Override
