@@ -4,11 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class MeteorParadigm
 {
@@ -36,7 +39,7 @@ public class MeteorParadigm
         }
     }
 
-    public void createMeteorImpact(World world, int x, int y, int z, boolean[] flags)
+    public void createMeteorImpact(World world, int x, int y, int z, boolean[] flags, Entity meteor, EntityPlayer owner)
     {
         boolean hasTerrae = false;
         boolean hasOrbisTerrae = false;
@@ -66,7 +69,7 @@ public class MeteorParadigm
             chance += 100;
         }
 
-        world.createExplosion(null, x, y, z, newRadius * 4, AlchemicalWizardry.doMeteorsDestroyBlocks);
+        new MeteorExplosion(world, meteor, owner, x, y, z, newRadius * 4, AlchemicalWizardry.doMeteorsDestroyBlocks).explode();
 
         float iceChance = hasCrystallos ? 1 : 0;
         float soulChance = hasIncendium ? 1 : 0;
@@ -85,7 +88,7 @@ public class MeteorParadigm
                         continue;
                     }
 
-                    if (!world.isAirBlock(x + i, y + j, z + k))
+                    if (!world.isAirBlock(x + i, y + j, z + k) || !ClaimGuard.canPlace(owner, world, x + i, y + j, z + k))
                     {
                         continue;
                     }
@@ -107,7 +110,7 @@ public class MeteorParadigm
                             ItemStack blockStack = mpc.getValidBlockParadigm();
                             if(blockStack != null && blockStack.getItem() instanceof ItemBlock)
                             {
-                            	((ItemBlock)blockStack.getItem()).placeBlockAt(blockStack, null, world, x + i, y + j, z + k, 0, 0, 0, 0, blockStack.getItemDamage());
+                            	((ItemBlock)blockStack.getItem()).placeBlockAt(blockStack.copy(), owner, world, x + i, y + j, z + k, 0, 0, 0, 0, blockStack.getItemDamage());
                             	world.markBlockForUpdate(x + i, y + j, z + k);
                                 hasPlacedBlock = true;
                                 break;

@@ -1,15 +1,18 @@
 package WayofTime.alchemicalWizardry.common.entity.projectile;
 
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.summoning.meteor.MeteorRegistry;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
 public class EntityMeteor extends EnergyBlastProjectile
 {
     private int meteorID;
+    private String ownerName = "";
 
     public boolean hasTerrae;
     public boolean hasOrbisTerrae;
@@ -29,6 +32,12 @@ public class EntityMeteor extends EnergyBlastProjectile
         this.meteorID = meteorID;
     }
 
+    /** The owner of the ritual, answers for everything the impact destroys and builds. */
+    public void setOwnerName(String ownerName)
+    {
+        this.ownerName = ownerName == null ? "" : ownerName;
+    }
+
     @Override
     public void writeEntityToNBT(NBTTagCompound par1NBTTagCompound)
     {
@@ -40,6 +49,7 @@ public class EntityMeteor extends EnergyBlastProjectile
         par1NBTTagCompound.setBoolean("hasCrystallos", hasCrystallos);
         par1NBTTagCompound.setBoolean("hasIncendium", hasIncendium);
         par1NBTTagCompound.setBoolean("hasTennebrae", hasTennebrae);
+        par1NBTTagCompound.setString("ownerName", ownerName);
     }
 
     @Override
@@ -53,6 +63,7 @@ public class EntityMeteor extends EnergyBlastProjectile
         hasIncendium = par1NBTTagCompound.getBoolean("hasIncendium");
         hasCrystallos = par1NBTTagCompound.getBoolean("hasCrystallos");
         hasTennebrae = par1NBTTagCompound.getBoolean("hasTennebrae");
+        ownerName = par1NBTTagCompound.getString("ownerName");
     }
 
     @Override
@@ -74,7 +85,7 @@ public class EntityMeteor extends EnergyBlastProjectile
             this.onImpact(mop.entityHit);
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
-            MeteorRegistry.createMeteorImpact(worldObj, mop.blockX, mop.blockY, mop.blockZ, this.meteorID, new boolean[]{hasTerrae, hasOrbisTerrae, hasCrystallos, hasIncendium, hasTennebrae});
+            this.createImpact(mop.blockX, mop.blockY, mop.blockZ);
         }
 
         this.setDead();
@@ -83,8 +94,13 @@ public class EntityMeteor extends EnergyBlastProjectile
     @Override
     public void onImpact(Entity mop)
     {
-        MeteorRegistry.createMeteorImpact(worldObj, (int) this.posX, (int) this.posY, (int) this.posZ, meteorID, new boolean[]{hasTerrae, hasOrbisTerrae, hasCrystallos, hasIncendium, hasTennebrae});
+        this.createImpact(MathHelper.floor_double(this.posX), MathHelper.floor_double(this.posY), MathHelper.floor_double(this.posZ));
 
         this.setDead();
+    }
+
+    private void createImpact(int x, int y, int z)
+    {
+        MeteorRegistry.createMeteorImpact(worldObj, x, y, z, meteorID, new boolean[]{hasTerrae, hasOrbisTerrae, hasCrystallos, hasIncendium, hasTennebrae}, this, ClaimGuard.owner(worldObj, ownerName));
     }
 }

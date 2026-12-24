@@ -1,5 +1,7 @@
 package WayofTime.alchemicalWizardry.common.summoning.meteor;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
@@ -26,11 +28,11 @@ public class MeteorRegistry
         }
     }
 
-    public static void createMeteorImpact(World world, int x, int y, int z, int paradigmID, boolean[] flags)
+    public static void createMeteorImpact(World world, int x, int y, int z, int paradigmID, boolean[] flags, Entity meteor, EntityPlayer owner)
     {
         if (paradigmID < paradigmList.size())
         {
-            paradigmList.get(paradigmID).createMeteorImpact(world, x, y, z, flags);
+            paradigmList.get(paradigmID).createMeteorImpact(world, x, y, z, flags, meteor, owner);
         }
     }
 

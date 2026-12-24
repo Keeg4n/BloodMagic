@@ -56,13 +56,16 @@ public class RitualEffectSummonMeteor extends RitualEffect
                 return;
             }
 
+            EntityPlayer player = RitualAccess.owner(ritualStone);
+
             for (EntityItem entityItem : entities)
             {
-                if (entityItem != null && MeteorRegistry.isValidParadigmItem(entityItem.getEntityItem()))
+                if (entityItem != null && MeteorRegistry.isValidParadigmItem(entityItem.getEntityItem()) && RitualAccess.canTake(player, entityItem))
                 {
                     int meteorID = MeteorRegistry.getParadigmIDForItem(entityItem.getEntityItem());
                     EntityMeteor meteor = new EntityMeteor(world, x + 0.5f, 257, z + 0.5f, meteorID);
                     meteor.motionY = -1.0f;
+                    meteor.setOwnerName(owner);
 
                     if (this.canDrainReagent(ritualStone, ReagentRegistry.terraeReagent, 1000, true))
                     {
@@ -88,11 +91,10 @@ public class RitualEffectSummonMeteor extends RitualEffect
                     SpellHelper.takeItems(entityItem, 1);
                     world.spawnEntityInWorld(meteor);
                     ritualStone.setActive(false);
+                    SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
                     break;
                 }
             }
-
-            SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
         }
     }
 
