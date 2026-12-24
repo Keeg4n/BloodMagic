@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.tileEntity;
 
 import net.minecraft.inventory.ISidedInventory;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
@@ -20,6 +21,9 @@ import WayofTime.alchemicalWizardry.common.NewPacketHandler;
 import WayofTime.alchemicalWizardry.common.alchemy.CombinedPotionRegistry;
 import WayofTime.alchemicalWizardry.common.alchemy.ICombinationalCatalyst;
 import WayofTime.alchemicalWizardry.common.items.potion.AlchemyFlask;
+import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class TEWritingTable extends TEInventory implements ISidedInventory
@@ -301,7 +305,7 @@ public class TEWritingTable extends TEInventory implements ISidedInventory
     public void updateEntity()
     {
         int progressNeeded = 100;
-        long worldTime = worldObj.getWorldTime();
+        long worldTime = worldObj.getTotalWorldTime();
 
         if (worldObj.isRemote)
         {
@@ -429,7 +433,9 @@ public class TEWritingTable extends TEInventory implements ISidedInventory
                             this.setInventorySlotContents(6, flaskStack);
                         } else
                         {
-                            worldObj.createExplosion(null, xCoord + 0.5, yCoord + 1, zCoord + 0.5, 2, false);
+                            //The owner of the orb on the table answers for it
+                            EntityPlayer owner = getStackInSlot(0) == null ? null : ClaimGuard.owner(worldObj, EnergyItems.getOwnerName(getStackInSlot(0)));
+                            HarmlessEffects.explosion(worldObj, owner, null, xCoord + 0.5, yCoord + 1, zCoord + 0.5, 2);
                         }
 
                         this.decrStackSize(this.getPotionFlaskPosition(), 1);
@@ -623,7 +629,7 @@ public class TEWritingTable extends TEInventory implements ISidedInventory
                         worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
                     }
                 }
-            } else if (getStackInSlot(6).getItem() == getResultingItemStack().getItem() && getResultingItemStack().stackSize <= (getStackInSlot(6).getMaxStackSize() - getStackInSlot(6).stackSize))
+            } else if (getStackInSlot(6).isItemEqual(getResultingItemStack()) && ItemStack.areItemStackTagsEqual(getStackInSlot(6), getResultingItemStack()) && getResultingItemStack().stackSize <= (getStackInSlot(6).getMaxStackSize() - getStackInSlot(6).stackSize))
             {
                 if (worldTime % 4 == 0)
                 {

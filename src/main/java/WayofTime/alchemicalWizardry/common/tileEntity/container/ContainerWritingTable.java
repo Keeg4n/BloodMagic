@@ -21,7 +21,14 @@ public class ContainerWritingTable extends Container
         addSlotToContainer(new Slot(tileEntity, 3, 51, 110));
         addSlotToContainer(new Slot(tileEntity, 4, 109, 110));
         addSlotToContainer(new Slot(tileEntity, 5, 127, 52));
-        addSlotToContainer(new Slot(tileEntity, 6, 80, 67));
+        addSlotToContainer(new Slot(tileEntity, 6, 80, 67)
+        {
+            @Override
+            public boolean isItemValid(ItemStack stack)
+            {
+                return false; // the result is only taken out
+            }
+        });
         bindPlayerInventory(inventoryPlayer);
     }
 
