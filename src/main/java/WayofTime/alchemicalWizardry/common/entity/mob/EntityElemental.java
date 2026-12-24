@@ -570,7 +570,7 @@ public class EntityElemental extends EntityDemon
 
                 if ((par2 < 0.0D || d5 < d6 * d6) && (d4 == -1.0D || d5 < d4))
                 {
-                    if (par1Entity != entityLiving1)
+                    if (par1Entity != entityLiving1 && (!(par1Entity instanceof EntityDemon) || ((EntityDemon) par1Entity).mayAttack(entityLiving1)))
                     {
                         d4 = d5;
                         entityLiving = entityLiving1;

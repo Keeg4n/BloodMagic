@@ -3,10 +3,10 @@ package WayofTime.alchemicalWizardry.common.entity.mob;
 import pneumaticCraft.api.PneumaticRegistry;
 import cpw.mods.fml.common.Optional;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
+import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.common.book.BloodMagicGuide;
 import amerifrance.guideapi.api.GuideRegistry;
@@ -50,7 +50,7 @@ public class MailOrderEntityItem extends EntityItem
 		
 		if(!worldObj.isRemote && this.ticksExisted > 100 && !this.isDead)
 		{
-			worldObj.addWeatherEffect(new EntityLightningBolt(worldObj, this.posX, this.posY, this.posZ));
+			HarmlessEffects.lightning(worldObj, this.posX, this.posY, this.posZ);
 
 			if(AlchemicalWizardry.isPneumaticCraftLoaded)
 			{

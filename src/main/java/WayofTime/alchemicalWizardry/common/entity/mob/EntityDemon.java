@@ -1,6 +1,8 @@
 package WayofTime.alchemicalWizardry.common.entity.mob;
 
 import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IEntityOwnable;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -10,6 +12,7 @@ import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.ModItems;
 import WayofTime.alchemicalWizardry.common.IDemon;
 import WayofTime.alchemicalWizardry.common.items.DemonPlacer;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class EntityDemon extends EntityTameable implements IDemon
@@ -53,6 +56,30 @@ public class EntityDemon extends EntityTameable implements IDemon
     public void setAggro(boolean aggro)
     {
         this.isAggro = aggro;
+    }
+
+    /** A tamed demon answers with its owner: it does not hit those whom the owner may not hit. Wild ones are ordinary mobs. */
+    protected boolean mayAttack(EntityLivingBase target)
+    {
+        if (worldObj.isRemote || !this.isTamed())
+        {
+            return true;
+        }
+
+        EntityLivingBase owner = this.getOwner();
+
+        if (target == owner || owner != null && target instanceof IEntityOwnable && ((IEntityOwnable) target).getOwner() == owner)
+        {
+            return false;
+        }
+
+        return ClaimGuard.canHarm(owner instanceof EntityPlayer ? (EntityPlayer) owner : null, target);
+    }
+
+    @Override
+    public void setAttackTarget(EntityLivingBase target)
+    {
+        super.setAttackTarget(target == null || this.mayAttack(target) ? target : null);
     }
 
     @Override
@@ -105,7 +132,7 @@ public class EntityDemon extends EntityTameable implements IDemon
     {
         super.onLivingUpdate();
 
-        if (!this.isAggro() && worldObj.getWorldTime() % 100 == 0)
+        if (!this.isAggro() && worldObj.getTotalWorldTime() % 100 == 0)
         {
             this.heal(1);
         }
