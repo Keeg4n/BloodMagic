@@ -23,6 +23,8 @@ public class MeleeOffensiveFire extends ExtrapolatedMeleeEntityEffect
     {
         if (entity instanceof EntityLivingBase)
         {
+            //The explosion comes much later, whoever makes it has to know whose it is
+            entity.getEntityData().setString("BM:FireFuseOwner", entityPlayer.getCommandSenderName());
             ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionFireFuse.id, 20 * (7 - this.powerUpgrades), this.potencyUpgrades));
             return true;
         }
