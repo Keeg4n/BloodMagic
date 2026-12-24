@@ -51,8 +51,7 @@ public class RitualEffectOmegaStalling extends RitualEffect
                 {
                 	if(SoulNetworkHandler.canSyphonFromOnlyNetwork(owner, getCostPerRefresh()))
                 	{
-                		Reagent reagent = APISpellHelper.getPlayerReagentType(player);
-                    	OmegaParadigm parad = OmegaRegistry.getParadigmForReagent(reagent);
+                    	OmegaParadigm parad = OmegaRegistry.getOmegaParadigmOfWeilder(player);
                     	if(parad != null)
                     	{
                     		float costOffset = parad.getCostPerTickOfUse(player);

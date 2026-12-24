@@ -13,7 +13,7 @@ public class OmegaParadigmWind extends OmegaParadigm
 {
 	public OmegaParadigmWind(OmegaArmour helmet, OmegaArmour chestPiece, OmegaArmour leggings, OmegaArmour boots) 
 	{
-		super(ReagentRegistry.aetherReagent,  helmet, chestPiece, leggings, boots, new ReagentRegenConfiguration(50, 1, 10));
+		super(ReagentRegistry.aetherReagent,  helmet, chestPiece, leggings, boots, new ReagentRegenConfiguration(50, 1, 1));
 	}
 	
 	@Override

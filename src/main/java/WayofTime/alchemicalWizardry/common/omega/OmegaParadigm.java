@@ -41,7 +41,7 @@ public class OmegaParadigm
 	
 	/**
 	 * Makes the worn set this Omega set. Bound pieces and pieces of another element are transformed, pieces of this element stay as they are,
-	 * so standing in the ritual with the full set only fills its charge again.
+	 * so standing in the ritual with the full set only fills its charge. Returns false if there is nothing to do.
 	 */
 	public boolean convertPlayerArmour(EntityPlayer player, int x, int y, int z, int stability, int affinity, int enchantability, int enchantmentLevel)
 	{
@@ -60,15 +60,23 @@ public class OmegaParadigm
 		long worldSeed = player.worldObj.getSeed();
 		Random rand = new Random(worldSeed + stability * (affinity + 7) * 94 + 84321*x - 17423*y + 76*z - 1623451*enchantability + 2 * enchantmentLevel);
 		
+		float factor = 1 + (float)Math.sqrt(stability / 700f);
+		boolean changed = false;
+		
 		for(int i=3; i>=0; i--)
 		{
+			changed |= armours[i].getItem() != omega[i] || OmegaArmour.getChargeFactor(armours[i]) < factor || OmegaArmour.getCharge(armours[i]) < OmegaArmour.getMaxCharge(armours[i]);
+			
 			if(armours[i].getItem() != omega[i])
 			{
 				ItemStack boundStack = armours[i].getItem() instanceof OmegaArmour ? ((OmegaArmour)armours[i].getItem()).getBoundStack(armours[i]) : armours[i];
 				armours[i] = omega[i].getSubstituteStack(boundStack, stability, affinity, enchantability, enchantmentLevel, rand);
+				OmegaArmour.setChargeFactor(armours[i], factor);
 			}
+			OmegaArmour.setChargeFactor(armours[i], Math.max(factor, OmegaArmour.getChargeFactor(armours[i])));
+			OmegaArmour.setCharge(armours[i], OmegaArmour.getMaxCharge(armours[i]));
 		}
-		return true;
+		return changed;
 	}
 	
 	public ReagentRegenConfiguration getRegenConfig(EntityPlayer player)
@@ -101,7 +109,8 @@ public class OmegaParadigm
 		return 1;
 	}
 	
-	public boolean doDrainReagent(EntityPlayer player)
+	/** The Duet of the Fused Souls: the armour is charged even in a fight. */
+	public boolean isStalled(EntityPlayer player)
 	{
 		ItemStack[] armours = player.inventory.armorInventory;
 		
@@ -109,9 +118,9 @@ public class OmegaParadigm
 		
 		if(chestStack != null && chestStack.getItem() == this.chestPiece)
 		{
-			return !((OmegaArmour)chestStack.getItem()).hasOmegaStalling(chestStack);
+			return ((OmegaArmour)chestStack.getItem()).hasOmegaStalling(chestStack);
 		}
-		return true;
+		return false;
 	}
 	
 	public boolean isPlayerWearingFullSet(EntityPlayer player)
@@ -124,6 +133,51 @@ public class OmegaParadigm
 		ItemStack bootsStack = armours[0];
 		
 		return helmetStack != null && helmetStack.getItem() == helmet && chestStack != null && chestStack.getItem() == chestPiece && leggingsStack != null && leggingsStack.getItem() == leggings && bootsStack != null && bootsStack.getItem() == boots;
+	}
+	
+	/** The charge of all worn Omega pieces. */
+	public static float getCharge(EntityPlayer player)
+	{
+		float charge = 0;
+		for(ItemStack stack : player.inventory.armorInventory)
+		{
+			charge += isOmega(stack) ? OmegaArmour.getCharge(stack) : 0;
+		}
+		return charge;
+	}
+	
+	public static float getMaxCharge(EntityPlayer player)
+	{
+		float charge = 0;
+		for(ItemStack stack : player.inventory.armorInventory)
+		{
+			charge += isOmega(stack) ? OmegaArmour.getMaxCharge(stack) : 0;
+		}
+		return charge;
+	}
+	
+	/** Takes the same part of the charge from every worn piece. Returns how much was there to take. */
+	public static float drainCharge(EntityPlayer player, float amount)
+	{
+		float total = getCharge(player);
+		float part = total <= 0 ? 0 : Math.min(1, amount / total);
+		if(part <= 0)
+		{
+			return 0;
+		}
+		for(ItemStack stack : player.inventory.armorInventory)
+		{
+			if(isOmega(stack))
+			{
+				OmegaArmour.setCharge(stack, part >= 1 ? 0 : OmegaArmour.getCharge(stack) * (1 - part));
+			}
+		}
+		return Math.min(amount, total);
+	}
+	
+	private static boolean isOmega(ItemStack stack)
+	{
+		return stack != null && stack.getItem() instanceof OmegaArmour;
 	}
 	
 	/** Called every tick while the full set is worn. */

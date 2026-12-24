@@ -14,13 +14,12 @@ import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMimicBlock;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
-import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 
 public class OmegaParadigmWater extends OmegaParadigm
 {
 	public OmegaParadigmWater(OmegaArmour helmet, OmegaArmour chestPiece, OmegaArmour leggings, OmegaArmour boots) 
 	{
-		super(ReagentRegistry.aquasalusReagent,  helmet, chestPiece, leggings, boots, new ReagentRegenConfiguration(50, 1, 10));
+		super(ReagentRegistry.aquasalusReagent,  helmet, chestPiece, leggings, boots, new ReagentRegenConfiguration(50, 1, 1));
 	}
 	
 	@Override
@@ -64,9 +63,8 @@ public class OmegaParadigmWater extends OmegaParadigm
 	public void onOmegaKeyPressed(EntityPlayer player, ItemStack stack)
 	{
 		World world = player.worldObj;
-		float charge = APISpellHelper.getPlayerCurrentReagentAmount(player);
 		
-		if(world.isRemote || charge <= AlchemicalWizardry.omegaWaterKeyCost)
+		if(world.isRemote || getCharge(player) <= AlchemicalWizardry.omegaWaterKeyCharge)
 		{
 			return;
 		}
@@ -119,7 +117,7 @@ public class OmegaParadigmWater extends OmegaParadigm
 		
 		if(placed)
 		{
-			APISpellHelper.setPlayerCurrentReagentAmount(player, charge - AlchemicalWizardry.omegaWaterKeyCost);
+			drainCharge(player, AlchemicalWizardry.omegaWaterKeyCharge);
 		}
 	}
 }

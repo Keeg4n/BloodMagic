@@ -116,7 +116,6 @@ public class RitualEffectOmegaTest extends RitualEffect
     		return;
     	}
     	
-    	int tickDuration = isTesting ? 20 * 30 : 15 * 20 * 60 + (int)((15 * 20 * 60) * Math.sqrt(stab / 700f));
     	
     	int affinity = 0;
         
@@ -125,11 +124,7 @@ public class RitualEffectOmegaTest extends RitualEffect
         	OmegaParadigm waterParadigm = OmegaRegistry.getParadigmForReagent(reagent);
         	if(waterParadigm != null && waterParadigm.convertPlayerArmour(player, x, y, z, stab, affinity, enchantability, enchantmentLevel))
         	{
-        		APISpellHelper.setPlayerCurrentReagentAmount(player, tickDuration);
-            	APISpellHelper.setPlayerMaxReagentAmount(player, tickDuration);
-            	APISpellHelper.setPlayerReagentType(player, reagent);
             	APISpellHelper.setCurrentAdditionalMaxHP(player, waterParadigm.getMaxAdditionalHealth());
-    			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(reagent, APISpellHelper.getPlayerCurrentReagentAmount(player), APISpellHelper.getPlayerMaxReagentAmount(player)), (EntityPlayerMP)player);
     			
     			if(!isTesting)
     			{

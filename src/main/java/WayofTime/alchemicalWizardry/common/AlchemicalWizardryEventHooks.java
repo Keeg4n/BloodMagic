@@ -108,7 +108,7 @@ public class AlchemicalWizardryEventHooks
 	}
 
 	/**
-	 * Charged Omega Armour takes the damage from the network, while there are LP. The additional health takes the rest before the own health does. Last in the row, so the reductions of other mods are
+	 * Omega Armour takes the damage while it has charge. The additional health takes the rest before the own health does. Last in the row, so the reductions of other mods are
 	 * already in the amount.
 	 */
 	@SubscribeEvent(priority=EventPriority.LOWEST)
@@ -120,9 +120,9 @@ public class AlchemicalWizardryEventHooks
 		}
 
 		EntityPlayerMP player = (EntityPlayerMP)event.entityLiving;
-		OmegaParadigm paradigm = OmegaRegistry.getParadigmForReagent(APISpellHelper.getPlayerReagentType(player));
+		OmegaParadigm paradigm = OmegaRegistry.getOmegaParadigmOfWeilder(player);
 
-		if(paradigm == null || APISpellHelper.getPlayerCurrentReagentAmount(player) <= 0 || !paradigm.isPlayerWearingFullSet(player))
+		if(paradigm == null)
 		{
 			return;
 		}
@@ -136,10 +136,16 @@ public class AlchemicalWizardryEventHooks
 
 		APISpellHelper.setPlayerReagentRegenCooldownTag(player, AlchemicalWizardry.omegaRegenPause);
 
-		//Paid here and not by the wear of the armour: hybrid servers do not wear it for magic, falls and other damage that ignores armour
+		ItemStack chest = player.inventory.armorInventory[2];
+		if(OmegaArmour.isAsleep(chest) || !paradigm.isPlayerWearingFullSet(player) || !SoulNetworkHandler.mayUse(chest, player))
+		{
+			return;
+		}
+
+		//Taken here and not by the wear of the armour: hybrid servers do not wear it for magic, falls and other damage that ignores armour
 		if(event.source != DamageSource.outOfWorld)
 		{
-			event.ammount -= payOmegaDamage(player, event.ammount * AlchemicalWizardry.omegaDamageToLP);
+			event.ammount -= OmegaParadigm.drainCharge(player, event.ammount * AlchemicalWizardry.omegaDamageAbsorption);
 			if(event.ammount <= 0)
 			{
 				return;
@@ -186,30 +192,9 @@ public class AlchemicalWizardryEventHooks
 		NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(hp, paradigm.getMaxAdditionalHealth()), player);
 	}
 	
-	/** @return how much of the damage the network has paid for */
-	private float payOmegaDamage(EntityPlayer player, float damage)
-	{
-		ItemStack chest = player.inventory.armorInventory[2];
-		SoulNetworkHandler.checkAndSetItemPlayer(chest, player);
-		if(damage <= 0 || !SoulNetworkHandler.mayUse(chest, player))
-		{
-			return 0;
-		}
-
-		float paid = Math.min(damage, (float)SoulNetworkHandler.getCurrentEssence(SoulNetworkHandler.getOwnerName(chest)) / AlchemicalWizardry.omegaLPPerDamage);
-		if(paid <= 0 || !SoulNetworkHandler.syphonPassively(chest, player, (int)Math.floor((double)paid * AlchemicalWizardry.omegaLPPerDamage)))
-		{
-			return 0;
-		}
-
-		float charge = APISpellHelper.getPlayerCurrentReagentAmount(player) - paid * ((OmegaArmour)chest.getItem()).reagentDrainPerDamage;
-		APISpellHelper.setPlayerCurrentReagentAmount(player, Math.max(charge, 1));
-		return paid;
-	}
-
 	/**
-	 * The charge of Omega Armour. It runs only while the full set is worn. Without the charge or a piece the armour falls asleep and stays Omega,
-	 * the ritual fills the charge again.
+	 * The charge of Omega Armour is spent on damage only and comes back from the network of the owner after a pause. Without the charge or the
+	 * full set the armour falls asleep and stays Omega. An empty set wakes up with a tenth of the charge.
 	 */
 	@SubscribeEvent
 	public void omegaUpdateReagentAndHpEvent(LivingUpdateEvent event)
@@ -220,17 +205,20 @@ public class AlchemicalWizardryEventHooks
 		}
 
 		EntityPlayerMP player = (EntityPlayerMP)event.entityLiving;
-		Reagent reagent = APISpellHelper.getPlayerReagentType(player);
-		float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
-		OmegaParadigm parad = OmegaRegistry.getParadigmForReagent(reagent);
-		boolean active = reagentAmount > 0 && parad != null && parad.isPlayerWearingFullSet(player);
+		OmegaParadigm parad = OmegaRegistry.getOmegaParadigmOfWeilder(player);
+		long time = player.worldObj.getTotalWorldTime();
+		boolean paused = omegaRegenPaused(player);
 
-		if(player.getEntityData().getBoolean("BM:OmegaActive") && !active)
+		if(time % 20 == 0 && (!paused || parad != null && parad.isStalled(player)))
 		{
-			player.getEntityData().setBoolean("BM:OmegaActive", false);
-			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(null, 0, 0), player);
-			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(0, 0), player);
+			chargeOmegaArmour(player);
 		}
+
+		float charge = OmegaParadigm.getCharge(player);
+		float maxCharge = OmegaParadigm.getMaxCharge(player);
+		boolean fullSet = parad != null && parad.isPlayerWearingFullSet(player);
+		boolean wasActive = player.getEntityData().getBoolean("BM:OmegaActive");
+		boolean active = fullSet && charge > 0 && (wasActive || charge >= maxCharge / 10);
 
 		for(ItemStack stack : player.inventory.armorInventory)
 		{
@@ -242,61 +230,86 @@ public class AlchemicalWizardryEventHooks
 
 		if(!active)
 		{
+			if(wasActive)
+			{
+				player.getEntityData().setBoolean("BM:OmegaActive", false);
+				APISpellHelper.setCurrentAdditionalHP(player, 0);
+				NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(null, 0, 0), player);
+				NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(0, 0), player);
+				if(fullSet)
+				{
+					player.addChatMessage(new ChatComponentTranslation("message.omegaarmour.asleep"));
+				}
+			}
 			return;
 		}
 
-		if(active)
-		{
-			int maxHealth = parad.getMaxAdditionalHealth();
-			float health = APISpellHelper.getCurrentAdditionalHP(player);
-			float newHealth = Math.min(health, maxHealth);
-			long time = player.worldObj.getTotalWorldTime();
+		int maxHealth = parad.getMaxAdditionalHealth();
+		float health = APISpellHelper.getCurrentAdditionalHP(player);
+		float newHealth = Math.min(health, maxHealth);
 
-			if(!omegaRegenPaused(player))
+		if(!paused)
+		{
+			ReagentRegenConfiguration config = parad.getRegenConfig(player);
+			int tickRate = config.tickRate;
+
+			if(player.isPotionActive(Potion.regeneration))
 			{
-				ReagentRegenConfiguration config = parad.getRegenConfig(player);
-				int tickRate = config.tickRate;
-				
-				if(player.isPotionActive(Potion.regeneration))
-				{
-					int i = player.getActivePotionEffect(Potion.regeneration).getAmplifier();
-					double factor = Math.pow(1.5, i+1);
-					tickRate = Math.max((int)(tickRate / factor), 1);
-				}
-				
-				if(time % tickRate == 0 && newHealth < maxHealth)
-				{
-					float addedAmount = Math.min(Math.min((reagentAmount / config.costPerPoint), config.healPerTick), maxHealth - newHealth);
-					reagentAmount -= addedAmount * config.costPerPoint;
-					newHealth += addedAmount;
-				}
+				int i = player.getActivePotionEffect(Potion.regeneration).getAmplifier();
+				double factor = Math.pow(1.5, i+1);
+				tickRate = Math.max((int)(tickRate / factor), 1);
 			}
 
-			//A client that has just joined or changed the world knows nothing, so the bar is sent again from time to time
-			if(newHealth != health || !player.getEntityData().getBoolean("BM:OmegaActive") || time % 100 == 0)
+			if(time % tickRate == 0 && newHealth < maxHealth)
 			{
-				APISpellHelper.setCurrentAdditionalHP(player, newHealth);
-				APISpellHelper.setCurrentAdditionalMaxHP(player, maxHealth);
-				NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(newHealth, maxHealth), player);
+				float addedAmount = Math.min(Math.min(charge / config.costPerPoint, config.healPerTick), maxHealth - newHealth);
+				OmegaParadigm.drainCharge(player, addedAmount * config.costPerPoint);
+				newHealth += addedAmount;
 			}
-			player.getEntityData().setBoolean("BM:OmegaActive", true);
 		}
 
-		if(parad.doDrainReagent(player))
+		//A client that has just joined or changed the world knows nothing, so the bars are sent again from time to time
+		boolean refresh = !wasActive || time % 100 == 0;
+		if(newHealth != health || refresh)
 		{
-			reagentAmount -= parad.getCostPerTickOfUse(player);
+			APISpellHelper.setCurrentAdditionalHP(player, newHealth);
+			APISpellHelper.setCurrentAdditionalMaxHP(player, maxHealth);
+			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(newHealth, maxHealth), player);
 		}
 
-		reagentAmount = Math.max(0, reagentAmount);
-		APISpellHelper.setPlayerCurrentReagentAmount(player, reagentAmount);
-		if(reagentAmount <= 0)
+		charge = OmegaParadigm.getCharge(player);
+		if(refresh || charge != player.getEntityData().getFloat("BM:OmegaChargeSent"))
 		{
-			APISpellHelper.setCurrentAdditionalHP(player, 0);
-			player.addChatMessage(new ChatComponentTranslation("message.omegaarmour.asleep"));
+			player.getEntityData().setFloat("BM:OmegaChargeSent", charge);
+			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(((OmegaArmour)player.inventory.armorInventory[2].getItem()).reagent, charge, maxCharge), player);
 		}
-		if(active)
+		player.getEntityData().setBoolean("BM:OmegaActive", true);
+	}
+
+	/** Once a second every worn piece gets its part of the charge, as much as the network can pay for. */
+	private void chargeOmegaArmour(EntityPlayer player)
+	{
+		for(ItemStack stack : player.inventory.armorInventory)
 		{
-			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(reagent, reagentAmount, APISpellHelper.getPlayerMaxReagentAmount(player)), player);
+			if(stack == null || !(stack.getItem() instanceof OmegaArmour))
+			{
+				continue;
+			}
+
+			float missing = OmegaArmour.getMaxCharge(stack) - OmegaArmour.getCharge(stack);
+			if(missing <= 0)
+			{
+				continue;
+			}
+
+			SoulNetworkHandler.checkAndSetItemPlayer(stack, player);
+			float added = Math.min(missing, AlchemicalWizardry.omegaChargePerSecond / 4);
+			added = Math.min(added, (float)SoulNetworkHandler.getCurrentEssence(SoulNetworkHandler.getOwnerName(stack)) / AlchemicalWizardry.omegaLPPerDamage);
+
+			if(added > 0 && SoulNetworkHandler.syphonPassively(stack, player, (int)Math.floor((double)added * AlchemicalWizardry.omegaLPPerDamage)))
+			{
+				OmegaArmour.setCharge(stack, OmegaArmour.getCharge(stack) + added);
+			}
 		}
 	}
 

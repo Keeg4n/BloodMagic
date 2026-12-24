@@ -46,8 +46,6 @@ public abstract class OmegaArmour extends BoundArmour
 	
 	protected List<Enchantment> illegalEnchantmentList = new LinkedList();
 	
-	public float reagentDrainPerDamage = 0.1f;
-	
 	public OmegaArmour(int armorType) 
 	{
 		super(armorType);
@@ -112,22 +110,6 @@ public abstract class OmegaArmour extends BoundArmour
 		}
     }
 	
-	@Override
-	public void repairArmour(World world, EntityPlayer player, ItemStack itemStack)
-	{
-		int damage = itemStack.getItemDamage();
-		super.repairArmour(world, player, itemStack);
-		int repaired = damage - itemStack.getItemDamage();
-		
-		if(repaired > 0 && !isAsleep(itemStack))
-		{
-			float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
-			
-			reagentAmount -= repaired * reagentDrainPerDamage;
-			APISpellHelper.setPlayerCurrentReagentAmount(player, Math.max(0, reagentAmount));
-		}
-	}
-	
 	/** The Bound piece inside, with the sockets the Omega piece has now: the ritual makes another element from it. */
 	public ItemStack getBoundStack(ItemStack itemStack)
 	{
@@ -165,10 +147,58 @@ public abstract class OmegaArmour extends BoundArmour
 		stack.getTagCompound().setBoolean("OmegaAsleep", asleep);
 	}
 	
+	/** The charge is the damage this piece still can take. A piece without the tag (creative tab, an older version) is full. */
+	public static float getCharge(ItemStack stack)
+	{
+		return stack.hasTagCompound() && stack.getTagCompound().hasKey("OmegaCharge") ? Math.min(stack.getTagCompound().getFloat("OmegaCharge"), getMaxCharge(stack)) : getMaxCharge(stack);
+	}
+	
+	public static void setCharge(ItemStack stack, float charge)
+	{
+		if(!stack.hasTagCompound())
+		{
+			stack.setTagCompound(new NBTTagCompound());
+		}
+		stack.getTagCompound().setFloat("OmegaCharge", Math.max(0, Math.min(charge, getMaxCharge(stack))));
+	}
+	
+	public static float getMaxCharge(ItemStack stack)
+	{
+		return AlchemicalWizardry.omegaCharge / 4f * getChargeFactor(stack);
+	}
+	
+	/** The better the ritual was built, the more the armour holds: from 1 on. */
+	public static float getChargeFactor(ItemStack stack)
+	{
+		return stack.hasTagCompound() && stack.getTagCompound().hasKey("OmegaChargeFactor") ? stack.getTagCompound().getFloat("OmegaChargeFactor") : 1;
+	}
+	
+	public static void setChargeFactor(ItemStack stack, float factor)
+	{
+		if(!stack.hasTagCompound())
+		{
+			stack.setTagCompound(new NBTTagCompound());
+		}
+		stack.getTagCompound().setFloat("OmegaChargeFactor", factor);
+	}
+	
+	@Override
+	public boolean showDurabilityBar(ItemStack stack)
+	{
+		return getCharge(stack) < getMaxCharge(stack);
+	}
+	
+	@Override
+	public double getDurabilityForDisplay(ItemStack stack)
+	{
+		return 1 - getCharge(stack) / getMaxCharge(stack);
+	}
+	
 	@Override
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced)
 	{
 		super.addInformation(stack, player, list, advanced);
+		list.add(StatCollector.translateToLocalFormatted("tooltip.omegaarmour.charge", (int)getCharge(stack), (int)getMaxCharge(stack)));
 		if(isAsleep(stack))
 		{
 			list.add(StatCollector.translateToLocal("tooltip.omegaarmour.asleep"));

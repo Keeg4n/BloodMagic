@@ -5,7 +5,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -67,7 +66,7 @@ public class MessageKeyPressed implements IMessage, IMessageHandler<MessageKeyPr
     {
         OmegaArmour armour = (OmegaArmour) chestStack.getItem();
 
-        if (player.getHealth() <= 0 || armour.paradigm == null || !armour.paradigm.isPlayerWearingFullSet(player) || APISpellHelper.getPlayerCurrentReagentAmount(player) <= 0)
+        if (player.getHealth() <= 0 || armour.paradigm == null || !armour.paradigm.isPlayerWearingFullSet(player) || OmegaArmour.isAsleep(chestStack))
         {
             return;
         }

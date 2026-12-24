@@ -122,11 +122,13 @@ public class BloodMagicConfiguration
 
 		AlchemicalWizardry.boundArmourNeedsFullSet = config.get("Armour", "boundArmourNeedsFullSet", true, "Bound and Omega Armour protect only when all four pieces are worn. If false, every piece takes its quarter of the damage.").getBoolean(true);
 		AlchemicalWizardry.armourStrengthWithoutLP = (float) Math.max(0, Math.min(1, config.get("Armour", "armourStrengthWithoutLP", 0.5, "Part of the protection of Bound and Omega Armour that is left while the network can not pay for their damage. 1 - full protection, 0 - none.").getDouble(0.5)));
-		AlchemicalWizardry.omegaDamageToLP = (float) Math.max(0, Math.min(1, config.get("Armour", "omegaDamageToLP", 1.0, "Part of every hit that charged Omega Armour takes from the network instead of the wearer. 1 - everything while there are LP. What is left goes through the armour as with Bound Armour.").getDouble(1.0)));
-		AlchemicalWizardry.omegaLPPerDamage = Math.max(1, config.get("Armour", "omegaLPPerDamage", 75, "LP for one point of damage (half a heart) that charged Omega Armour takes from the network.").getInt(75));
-		AlchemicalWizardry.omegaRegenPause = Math.max(0, config.get("Armour", "omegaRegenPause", 400, "Ticks without a hit before the additional health of Omega Armour starts to grow back.").getInt(400));
+		AlchemicalWizardry.omegaDamageAbsorption = (float) Math.max(0, Math.min(1, config.get("Armour", "omegaDamageAbsorption", 1.0, "Part of every hit that charged Omega Armour takes instead of the wearer. 1 - everything. What is left goes through the armour as with Bound Armour.").getDouble(1.0)));
+		AlchemicalWizardry.omegaCharge = Math.max(4, config.get("Armour", "omegaCharge", 1000, "Damage that the full set of Omega Armour takes before it is empty. A better ritual structure gives more.").getInt(1000));
+		AlchemicalWizardry.omegaChargePerSecond = (float) Math.max(0, config.get("Armour", "omegaChargePerSecond", 10.0, "How much of the charge the full set gets back from the network of the owner every second, when there was no hit for omegaRegenPause ticks.").getDouble(10.0));
+		AlchemicalWizardry.omegaLPPerDamage = Math.max(1, config.get("Armour", "omegaLPPerDamage", 75, "LP for one point of the charge, that is for one point of damage (half a heart) that Omega Armour has taken.").getInt(75));
+		AlchemicalWizardry.omegaRegenPause = Math.max(0, config.get("Armour", "omegaRegenPause", 400, "Ticks without a hit before the charge and the additional health of Omega Armour start to grow back.").getInt(400));
 		AlchemicalWizardry.omegaKeyCooldown = Math.max(20, config.get("Armour", "omegaKeyCooldown", 100, "Ticks between two uses of the Omega Armour key.").getInt(100));
-		AlchemicalWizardry.omegaWaterKeyCost = Math.max(0, config.get("Armour", "omegaWaterKeyCost", 600, "How much of the charge one use of the Omega Water key takes. The armour itself takes about 1 every tick.").getInt(600));
+		AlchemicalWizardry.omegaWaterKeyCharge = Math.max(0, config.get("Armour", "omegaWaterKeyCharge", 20, "How much of the charge one use of the Omega Water key takes.").getInt(20));
 
 		AlchemicalWizardry.ritualDisabledWater = config.get("Ritual Blacklist", "Ritual of the Full Spring", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledLava = config.get("Ritual Blacklist", "Serenade of the Nether", false).getBoolean(false);
