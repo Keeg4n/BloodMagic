@@ -20,6 +20,7 @@ import WayofTime.alchemicalWizardry.common.block.ImperfectRitualStone;
 import WayofTime.alchemicalWizardry.common.demonVillage.DemonVillagePath;
 import WayofTime.alchemicalWizardry.common.demonVillage.tileEntity.TEDemonPortal;
 import WayofTime.alchemicalWizardry.common.items.armour.BoundArmour;
+import WayofTime.alchemicalWizardry.common.rituals.RitualEffectAnimalGrowth;
 import WayofTime.alchemicalWizardry.common.rituals.RitualEffectEllipsoid;
 import WayofTime.alchemicalWizardry.common.rituals.RitualEffectFlight;
 import WayofTime.alchemicalWizardry.common.rituals.RitualEffectItemRouting;
@@ -285,6 +286,7 @@ public class BloodMagicConfiguration
 		RitualEffectItemRouting.maxDistance = config.get(ritualSettings, "Phantom Hands distance", 128, "How far from the ritual a routing focus may point, in blocks").getInt();
 		RitualEffectEllipsoid.maxRadius = config.get(ritualSettings, "Ellipsoid radius", 32, "The largest radius of the Focus of the Ellipsoid, in blocks").getInt();
 		RitualEffectFlight.flightForEveryone = config.get(ritualSettings, "Condor flight for everyone", true, "Reverence of the Condor gives flight to every player around, false - only to the owner of the ritual").getBoolean(true);
+		RitualEffectAnimalGrowth.maxAnimals = config.get(ritualSettings, "Shepherd animal limit", 40, "The Ritual of the Shepherd stops breeding when there are this many animals within 10 blocks, 0 - no limit").getInt();
 
 		Side side = FMLCommonHandler.instance().getSide();
 		if (side == Side.CLIENT)

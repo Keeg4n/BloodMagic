@@ -23,6 +23,9 @@ public class RitualEffectAnimalGrowth extends RitualEffect
     public static final int reductusDrain = 1;
     public static final int virtusDrain = 10;
 
+    /** No breeding while this many animals are around, 0 - no limit. */
+    public static int maxAnimals = 40;
+
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
     {
@@ -34,7 +37,7 @@ public class RitualEffectAnimalGrowth extends RitualEffect
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
-        if (world.getWorldTime() % 20 != 0)
+        if (world.getTotalWorldTime() % 20 != 0)
         {
             return;
         }
@@ -78,7 +81,7 @@ public class RitualEffectAnimalGrowth extends RitualEffect
 
         boolean hasVirtus = this.canDrainReagent(ritualStone, ReagentRegistry.virtusReagent, virtusDrain, false);
 
-        if (hasVirtus && SoulNetworkHandler.canSyphonFromOnlyNetwork(owner, breedingCost))
+        if (hasVirtus && (maxAnimals <= 0 || world.getEntitiesWithinAABB(EntityAnimal.class, axisalignedbb.expand(8, 4, 8)).size() < maxAnimals) && SoulNetworkHandler.canSyphonFromOnlyNetwork(owner, breedingCost))
         {
             List<EntityAnimal> animalList = world.getEntitiesWithinAABB(EntityAnimal.class, axisalignedbb);
             TileEntity tile = world.getTileEntity(x, y + 1, z);
@@ -106,6 +109,10 @@ public class RitualEffectAnimalGrowth extends RitualEffect
 
                     hasVirtus = hasVirtus && this.canDrainReagent(ritualStone, ReagentRegistry.virtusReagent, virtusDrain, false);
                     boolean hasLP = SoulNetworkHandler.canSyphonFromOnlyNetwork(owner, breedingCost);
+                    if (!hasVirtus || !hasLP)
+                    {
+                        break;
+                    }
 
                     for (int i = 0; i < inventory.getSizeInventory(); i++)
                     {
