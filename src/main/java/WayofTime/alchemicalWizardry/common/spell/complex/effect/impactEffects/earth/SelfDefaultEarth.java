@@ -1,7 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
-import WayofTime.alchemicalWizardry.common.block.BlockTeleposer;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.Vec3;
@@ -27,23 +27,23 @@ public class SelfDefaultEarth extends SelfSpellEffect
         int posY = (int) (blockVec.yCoord) - 1;
         int posZ = (int) (blockVec.zCoord);
 
-        for (int i = -horizRadius; i <= horizRadius; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRadius, 0, 0))
         {
-            for (int k = -horizRadius; k <= horizRadius; k++)
+            int i = at[0];
+            int k = at[2];
+
+            if (!world.isAirBlock(posX + i, posY, posZ + k))
             {
-                if (!world.isAirBlock(posX + i, posY, posZ + k))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                for (int j = -1; j >= -vertRange; j--)
+            for (int j = -1; j >= -vertRange; j--)
+            {
+                if (!world.isAirBlock(posX + i, posY + j, posZ + k) && !SpellHelper.isBlockFluid(world.getBlock(posX + i, posY + j, posZ + k)))
                 {
-                    if (!world.isAirBlock(posX + i, posY + j, posZ + k) && !SpellHelper.isBlockFluid(world.getBlock(posX + i, posY + j, posZ + k)))
-                    {
-                        BlockTeleposer.swapBlocks(this, world, world, posX + i, posY, posZ + k, posX + i, posY + j, posZ + k);
+                    SpellHelper.swapWithSpell(this, world, posX + i, posY, posZ + k, posY + j);
 
-                        break;
-                    }
+                    break;
                 }
             }
         }

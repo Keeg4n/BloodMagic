@@ -7,6 +7,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class SelfEnvironmentalWind extends SelfSpellEffect
@@ -29,7 +30,7 @@ public class SelfEnvironmentalWind extends SelfSpellEffect
 
         for (Entity entity : entities)
         {
-            if ((!entity.equals(player)) && entity instanceof EntityLivingBase)
+            if ((!entity.equals(player)) && entity instanceof EntityLivingBase && SpellGuard.mayAffect(entity))
             {
                 double dist = Math.max(0.1d, entity.getDistance(posX, posY, posZ));
                 double xVel = wantedVel * (entity.posX - posX) / dist;

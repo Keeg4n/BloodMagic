@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.w
 
 import WayofTime.alchemicalWizardry.api.spell.EntitySpellProjectile;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileUpdateEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
@@ -37,8 +38,7 @@ public class ProjectileEnvironmentalWind extends ProjectileUpdateEffect
                     {
                         if (entity instanceof EntityItem)
                         {
-                            ((EntityItem) entity).delayBeforeCanPickup = 0;
-                            entity.onCollideWithPlayer((EntityPlayer) shooter);
+                            SpellGuard.pullItem((EntityPlayer) shooter, (EntityItem) entity);
                         }
                     }
                 }

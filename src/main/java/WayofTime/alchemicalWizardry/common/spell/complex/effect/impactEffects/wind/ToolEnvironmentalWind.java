@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.wind;
 
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.OnBreakBlockEffect;
 import net.minecraft.block.Block;
@@ -27,11 +28,7 @@ public class ToolEnvironmentalWind extends OnBreakBlockEffect
 
         for (EntityItem entity : itemList)
         {
-            if (!world.isRemote)
-            {
-                entity.delayBeforeCanPickup = 0;
-                entity.onCollideWithPlayer(player);
-            }
+            SpellGuard.pullItem(player, entity);
         }
 
         return 0;

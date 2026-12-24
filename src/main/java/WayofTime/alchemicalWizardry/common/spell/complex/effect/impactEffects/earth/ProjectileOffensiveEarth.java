@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -30,24 +31,22 @@ public class ProjectileOffensiveEarth extends ProjectileImpactEffect
 
         World world = mop.worldObj;
 
-        for (int i = -horizRange; i <= horizRange; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertDepth, -1))
         {
-            for (int j = -vertDepth; j < 0; j++)
+            int i = at[0];
+            int j = at[1];
+            int k = at[2];
+
+            if (!world.isAirBlock(posX + i, posY + j, posZ + k))
             {
-                for (int k = -horizRange; k <= horizRange; k++)
+                Block block = world.getBlock(posX + i, posY + j, posZ + k);
+                if (block == null || block.getBlockHardness(world, posX + i, posY + j, posZ + k) == -1)
                 {
-                    if (!world.isAirBlock(posX + i, posY + j, posZ + k))
-                    {
-                        Block block = world.getBlock(posX + i, posY + j, posZ + k);
-                        if (block == null || block.getBlockHardness(world, posX + i, posY + j, posZ + k) == -1)
-                        {
-                            continue;
-                        }
-                        if (block == Blocks.stone || block == Blocks.cobblestone || block == Blocks.sand || block == Blocks.gravel || block == Blocks.grass || block == Blocks.dirt)
-                        {
-                            world.setBlockToAir(posX + i, posY + j, posZ + k);
-                        }
-                    }
+                    continue;
+                }
+                if ((block == Blocks.stone || block == Blocks.cobblestone || block == Blocks.sand || block == Blocks.gravel || block == Blocks.grass || block == Blocks.dirt) && SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
+                {
+                    world.setBlockToAir(posX + i, posY + j, posZ + k);
                 }
             }
         }

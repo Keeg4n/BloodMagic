@@ -7,6 +7,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import java.util.List;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 
 public abstract class ExtrapolatedMeleeEntityEffect implements IMeleeSpellEntityEffect
 {
@@ -42,7 +43,7 @@ public abstract class ExtrapolatedMeleeEntityEffect implements IMeleeSpellEntity
         {
             for (Entity entity : entities)
             {
-                if (hit < maxHit && !entity.equals(entityPlayer))
+                if (hit < maxHit && !entity.equals(entityPlayer) && SpellGuard.mayAffect(entity))
                 {
                     if (this.entityEffect(world, entity, entityPlayer))
                     {

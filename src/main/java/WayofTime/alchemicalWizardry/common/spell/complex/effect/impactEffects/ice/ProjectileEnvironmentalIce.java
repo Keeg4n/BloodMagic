@@ -31,7 +31,7 @@ public class ProjectileEnvironmentalIce extends ProjectileUpdateEffect
             {
                 for (int k = -horizRange; k <= horizRange; k++)
                 {
-                    SpellHelper.freezeWaterBlock(projectile.worldObj, posX + i, posY + j, posZ + k);
+                    SpellHelper.freezeWaterWithSpell(projectile.worldObj, posX + i, posY + j, posZ + k);
                 }
             }
         }

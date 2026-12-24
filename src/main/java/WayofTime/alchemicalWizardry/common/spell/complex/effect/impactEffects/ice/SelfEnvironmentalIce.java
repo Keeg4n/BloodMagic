@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -32,11 +33,11 @@ public class SelfEnvironmentalIce extends SelfSpellEffect
         int zStart = (int) (lookVec.zCoord);
         int yStart = (int) (lookVec.yCoord) - 1;
 
-        for (int i = -width; i <= width; i++)
+        for (int j = 0; j < length; j++)
         {
-            for (int j = 0; j < length; j++)
+            for (int i = -width; i <= width; i++)
             {
-                if (world.isAirBlock(xStart + i * (zOffset) + j * (xOffset), yStart, zStart + i * (xOffset) + j * (zOffset)))
+                if (world.isAirBlock(xStart + i * (zOffset) + j * (xOffset), yStart, zStart + i * (xOffset) + j * (zOffset)) && SpellGuard.mayChange(world, xStart + i * (zOffset) + j * (xOffset), yStart, zStart + i * (xOffset) + j * (zOffset)))
                 {
                     world.setBlock(xStart + i * (zOffset) + j * (xOffset), yStart, zStart + i * (xOffset) + j * (zOffset), Blocks.ice);
                 }

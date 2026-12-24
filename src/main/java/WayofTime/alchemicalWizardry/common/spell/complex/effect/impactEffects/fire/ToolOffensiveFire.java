@@ -16,6 +16,12 @@ public class ToolOffensiveFire extends LeftClickEffect
     {
         attacked.setFire(3 + 4 * this.powerUpgrades);
 
+        return this.getHitCost();
+    }
+
+    @Override
+    public int getHitCost()
+    {
         return (int) (10 * (1 + this.powerUpgrades) * Math.pow(0.85, this.costUpgrades));
     }
 }

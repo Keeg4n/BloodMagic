@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.tool.SummonToolEffect;
 import net.minecraft.entity.Entity;
@@ -30,7 +31,7 @@ public class ToolDefensiveIce extends SummonToolEffect
 
         for (Entity ent : entityList)
         {
-            if (ent instanceof EntityLivingBase && !ent.equals(entity))
+            if (ent instanceof EntityLivingBase && !ent.equals(entity) && SpellGuard.mayAffect(ent))
             {
                 ((EntityLivingBase) ent).addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 200, this.potencyUpgrades * 2));
             }
@@ -42,18 +43,16 @@ public class ToolDefensiveIce extends SummonToolEffect
         int y = (int) (blockVec.yCoord);
         int z = (int) (blockVec.zCoord);
 
-        for (int posX = x - horizRadius; posX <= x + horizRadius; posX++)
+        for (int[] at : SpellGuard.nearestFirst(horizRadius, -vertRadius, vertRadius))
         {
-            for (int posY = y - vertRadius; posY <= y + vertRadius; posY++)
+            int posX = x + at[0];
+            int posY = y + at[1];
+            int posZ = z + at[2];
+
+            SpellHelper.freezeWaterWithSpell(world, posX, posY, posZ);
+            if (world.isSideSolid(posX, posY, posZ, ForgeDirection.UP) && world.isAirBlock(posX, posY + 1, posZ) && SpellGuard.mayChange(world, posX, posY + 1, posZ))
             {
-                for (int posZ = z - horizRadius; posZ <= z + horizRadius; posZ++)
-                {
-                    SpellHelper.freezeWaterBlock(world, posX, posY, posZ);
-                    if (world.isSideSolid(posX, posY, posZ, ForgeDirection.UP) && world.isAirBlock(posX, posY + 1, posZ))
-                    {
-                        world.setBlock(posX, posY + 1, posZ, Blocks.snow_layer);
-                    }
-                }
+                world.setBlock(posX, posY + 1, posZ, Blocks.snow_layer);
             }
         }
 

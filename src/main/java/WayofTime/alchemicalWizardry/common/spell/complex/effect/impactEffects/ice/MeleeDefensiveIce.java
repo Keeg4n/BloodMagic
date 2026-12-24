@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellWorldEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -38,7 +39,7 @@ public class MeleeDefensiveIce extends MeleeSpellWorldEffect
         {
             for (int j = 0; j < height; j++)
             {
-                if (world.isAirBlock(xStart + i * (zOffset), yStart + j, zStart + i * (xOffset)))
+                if (world.isAirBlock(xStart + i * (zOffset), yStart + j, zStart + i * (xOffset)) && SpellGuard.mayChange(world, xStart + i * (zOffset), yStart + j, zStart + i * (xOffset)))
                 {
                     world.setBlock(xStart + i * (zOffset), yStart + j, zStart + i * (xOffset), Blocks.ice);
                 }

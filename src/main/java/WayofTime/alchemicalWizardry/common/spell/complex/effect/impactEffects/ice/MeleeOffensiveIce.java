@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
 import WayofTime.alchemicalWizardry.api.spell.ExtrapolatedMeleeEntityEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -31,7 +32,7 @@ public class MeleeOffensiveIce extends ExtrapolatedMeleeEntityEffect
 
         for (int i = 0; i < 2; i++)
         {
-            if (world.isAirBlock(posX, posY + i, posZ))
+            if (world.isAirBlock(posX, posY + i, posZ) && SpellGuard.mayChange(world, posX, posY + i, posZ))
             {
                 world.setBlock(posX, posY + i, posZ, Blocks.ice);
             }

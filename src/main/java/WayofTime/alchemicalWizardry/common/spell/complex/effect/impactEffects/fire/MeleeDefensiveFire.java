@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellWorldEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -32,13 +33,13 @@ public class MeleeDefensiveFire extends MeleeSpellWorldEffect
         int zStart = (int) (lookVec.zCoord) + 1 * zOffset;
         int yStart = (int) (lookVec.yCoord) - 1;
 
-        for (int i = -width; i <= width; i++)
+        for (int j = 0; j < length; j++)
         {
-            for (int j = 0; j < length; j++)
+            for (int i = -width; i <= width; i++)
             {
                 for (int k = 0; k < 3; k++)
                 {
-                    if (world.isAirBlock(xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset)))
+                    if (world.isAirBlock(xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset)) && Blocks.fire.canPlaceBlockAt(world, xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset)) && SpellGuard.mayChange(world, xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset)))
                     {
                         world.setBlock(xStart + i * (zOffset) + j * (xOffset), yStart + k, zStart + i * (xOffset) + j * (zOffset), Blocks.fire);
                     }

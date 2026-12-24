@@ -9,6 +9,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class SelfEnvironmentalEarth extends SelfSpellEffect
@@ -28,7 +29,7 @@ public class SelfEnvironmentalEarth extends SelfSpellEffect
 
         for (Entity entity : entities)
         {
-            if (entity instanceof EntityLivingBase)
+            if (entity instanceof EntityLivingBase && SpellGuard.mayAffect(entity))
             {
                 ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(Potion.weakness.id, dur, this.potencyUpgrades));
             }

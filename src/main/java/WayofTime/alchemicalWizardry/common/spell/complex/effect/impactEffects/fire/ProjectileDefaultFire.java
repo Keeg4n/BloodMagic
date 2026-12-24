@@ -1,12 +1,14 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 public class ProjectileDefaultFire extends ProjectileImpactEffect
 {
@@ -25,46 +27,24 @@ public class ProjectileDefaultFire extends ProjectileImpactEffect
         int z = (int) (blockVec.zCoord);
         World world = mop.worldObj;
 
-        int horizRange = 0;
-        int vertRange = 0;
-
-        for (int i = -horizRange; i <= horizRange; i++)
+        if (Blocks.fire.canPlaceBlockAt(world, x, y, z) && world.isAirBlock(x, y, z) && SpellGuard.mayChange(world, x, y, z))
         {
-            for (int j = -vertRange; j <= vertRange; j++)
-            {
-                for (int k = -horizRange; k <= horizRange; k++)
-                {
-                    if (world.isAirBlock(x + i, y + j, z + k))
-                    {
-                        world.setBlock(x + i, y + j, z + k, Blocks.fire);
-                    }
-                }
-            }
+            world.setBlock(x, y, z, Blocks.fire);
         }
     }
 
     @Override
     public void onTileImpact(World world, MovingObjectPosition mop)
     {
-        int x = mop.blockX;
-        int y = mop.blockY;
-        int z = mop.blockZ;
+        ForgeDirection sideHit = ForgeDirection.getOrientation(mop.sideHit);
 
-        int horizRange = 0;
-        int vertRange = 0;
+        int x = mop.blockX + sideHit.offsetX;
+        int y = mop.blockY + sideHit.offsetY;
+        int z = mop.blockZ + sideHit.offsetZ;
 
-        for (int i = -horizRange; i <= horizRange; i++)
+        if (Blocks.fire.canPlaceBlockAt(world, x, y, z) && world.isAirBlock(x, y, z) && SpellGuard.mayChange(world, x, y, z))
         {
-            for (int j = -vertRange; j <= vertRange; j++)
-            {
-                for (int k = -horizRange; k <= horizRange; k++)
-                {
-                    if (world.isAirBlock(x + i, y + j, z + k))
-                    {
-                        world.setBlock(x + i, y + j, z + k, Blocks.fire);
-                    }
-                }
-            }
+            world.setBlock(x, y, z, Blocks.fire);
         }
     }
 }

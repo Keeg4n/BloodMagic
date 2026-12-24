@@ -1,7 +1,9 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
+import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.api.spell.EntitySpellProjectile;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileUpdateEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -51,14 +53,20 @@ public class ProjectileEnvironmentalEarth extends ProjectileUpdateEffect
                         {
                             Block block = worldObj.getBlock(posX + i, posY + j, posZ + k);
                             int meta = worldObj.getBlockMetadata(posX + i, posY + j, posZ + k);
-                            if (block == null || block.getBlockHardness(worldObj, posX + i, posY + j, posZ + k) == -1 || SpellHelper.isBlockFluid(block))
+                            if (block == null || block.getBlockHardness(worldObj, posX + i, posY + j, posZ + k) == -1 || SpellHelper.isBlockFluid(block) || !SpellGuard.mayChange(worldObj, posX + i, posY + j, posZ + k))
                             {
                                 continue;
                             }
 
+                            ItemStack stack = null;
                             if (((EntitySpellProjectile) projectile).getIsSilkTouch() && block.canSilkHarvest(worldObj, ((EntitySpellProjectile) projectile).shootingEntity, posX + i, posY + j, posZ + k, meta))
                             {
-                                ItemStack stack = new ItemStack(block, 1, meta);
+                                stack = APISpellHelper.createStackedBlock(block, meta);
+                            }
+
+                            //Some blocks have no item of their own, they drop what they always do
+                            if (stack != null && stack.getItem() != null)
+                            {
                                 EntityItem itemEntity = new EntityItem(worldObj, posX + i + 0.5, posY + j + 0.5, posZ + k + 0.5, stack);
                                 worldObj.spawnEntityInWorld(itemEntity);
                                 worldObj.setBlockToAir(posX + i, posY + j, posZ + k);

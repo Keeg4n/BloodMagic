@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -27,17 +28,15 @@ public class SelfDefensiveFire extends SelfSpellEffect
         int posY = (int) (blockVector.yCoord);
         int posZ = (int) (blockVector.zCoord);
 
-        for (int i = -horizRange; i <= horizRange; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertDepth, -1))
         {
-            for (int j = -vertDepth; j < 0; j++)
+            int i = at[0];
+            int j = at[1];
+            int k = at[2];
+
+            if (world.isAirBlock(posX + i, posY + j, posZ + k) && SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
             {
-                for (int k = -horizRange; k <= horizRange; k++)
-                {
-                    if (world.isAirBlock(posX + i, posY + j, posZ + k))
-                    {
-                        world.setBlock(posX + i, posY + j, posZ + k, Blocks.flowing_lava, 7, 3);
-                    }
-                }
+                world.setBlock(posX + i, posY + j, posZ + k, Blocks.flowing_lava, 7, 3);
             }
         }
     }

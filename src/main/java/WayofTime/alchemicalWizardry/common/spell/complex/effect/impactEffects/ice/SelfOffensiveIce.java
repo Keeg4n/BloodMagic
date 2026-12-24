@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -41,7 +42,7 @@ public class SelfOffensiveIce extends SelfSpellEffect
                 continue;
             }
 
-            if (entity instanceof EntityLivingBase && !entity.equals(player))
+            if (entity instanceof EntityLivingBase && !entity.equals(player) && SpellGuard.mayAffect(entity))
             {
                 ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 60 * (1 + this.powerUpgrades), this.potencyUpgrades));
 

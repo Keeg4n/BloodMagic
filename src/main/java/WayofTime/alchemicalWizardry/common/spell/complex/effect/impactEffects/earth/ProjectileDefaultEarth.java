@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -29,24 +30,22 @@ public class ProjectileDefaultEarth extends ProjectileImpactEffect
         int posY = mop.blockY;
         int posZ = mop.blockZ;
 
-        for (int i = -horizRange; i <= horizRange; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertRange, vertRange))
         {
-            for (int j = -vertRange; j <= vertRange; j++)
+            int i = at[0];
+            int j = at[1];
+            int k = at[2];
+
+            if (!world.isAirBlock(posX + i, posY + j, posZ + k))
             {
-                for (int k = -horizRange; k <= horizRange; k++)
+                Block block = world.getBlock(posX + i, posY + j, posZ + k);
+                if (block == null || block.getBlockHardness(world, posX + i, posY + j, posZ + k) == -1 || SpellHelper.isBlockFluid(block) || !SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
                 {
-                    if (!world.isAirBlock(posX + i, posY + j, posZ + k))
-                    {
-                        Block block = world.getBlock(posX + i, posY + j, posZ + k);
-                        if (block == null || block.getBlockHardness(world, posX + i, posY + j, posZ + k) == -1 || SpellHelper.isBlockFluid(block))
-                        {
-                            continue;
-                        }
-                        //block.breakBlock(world, posX+i, posY+j, posZ+k, block.blockID, world.getBlockMetadata(posX+i, posY+j, posZ+k));
-                        //world.destroyBlock(posX+i, posY+j, posZ+k, true);
-                        world.func_147480_a(posX + i, posY + j, posZ + k, false);
-                    }
+                    continue;
                 }
+                //block.breakBlock(world, posX+i, posY+j, posZ+k, block.blockID, world.getBlockMetadata(posX+i, posY+j, posZ+k));
+                //world.destroyBlock(posX+i, posY+j, posZ+k, true);
+                world.func_147480_a(posX + i, posY + j, posZ + k, false);
             }
         }
 

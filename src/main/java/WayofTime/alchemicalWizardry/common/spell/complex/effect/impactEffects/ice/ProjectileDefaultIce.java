@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.MovingObjectPosition;
@@ -29,7 +30,7 @@ public class ProjectileDefaultIce extends ProjectileImpactEffect
         int posY = mop.blockY + sideHit.offsetY;
         int posZ = mop.blockZ + sideHit.offsetZ;
 
-        if (world.isAirBlock(posX, posY, posZ))
+        if (world.isAirBlock(posX, posY, posZ) && SpellGuard.mayChange(world, posX, posY, posZ))
         {
             world.setBlock(posX, posY, posZ, Blocks.ice);
         }

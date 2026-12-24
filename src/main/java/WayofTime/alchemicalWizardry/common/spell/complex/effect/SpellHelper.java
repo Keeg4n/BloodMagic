@@ -50,7 +50,9 @@ import WayofTime.alchemicalWizardry.api.items.interfaces.IReagentManipulator;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.common.NewPacketHandler;
+import WayofTime.alchemicalWizardry.common.block.BlockTeleposer;
 import WayofTime.alchemicalWizardry.common.items.sigil.SigilDivination;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import cpw.mods.fml.common.FMLCommonHandler;
 
 public class SpellHelper
@@ -81,7 +83,7 @@ public class SpellHelper
         int meta = world.getBlockMetadata(posX, posY, posZ);
 
         ItemStack smeltedStack = recipes.getSmeltingResult(new ItemStack(block, 1, meta));
-        if (smeltedStack != null && smeltedStack.getItem() instanceof ItemBlock)
+        if (smeltedStack != null && smeltedStack.getItem() instanceof ItemBlock && SpellGuard.mayChange(world, posX, posY, posZ))
         {
             world.setBlock(posX, posY, posZ, ((ItemBlock) (smeltedStack.getItem())).field_150939_a, smeltedStack.getItemDamage(), 3);
         }
@@ -254,6 +256,28 @@ public class SpellHelper
         return false;
     }
 
+    /** {@link #freezeWaterBlock} asked by the working complex spell. */
+    public static boolean freezeWaterWithSpell(World world, int posX, int posY, int posZ)
+    {
+        Block block = world.getBlock(posX, posY, posZ);
+
+        return (block == Blocks.water || block == Blocks.flowing_water) && SpellGuard.mayChange(world, posX, posY, posZ) && freezeWaterBlock(world, posX, posY, posZ);
+    }
+
+    /** Swaps two blocks of one column for the working complex spell, if it may change both. */
+    public static void swapWithSpell(Object caller, World world, int x, int y, int z, int otherY)
+    {
+        if (world.isAirBlock(x, y, z) && world.isAirBlock(x, otherY, z))
+        {
+            return;
+        }
+
+        if (SpellGuard.mayChange(world, x, y, z) && SpellGuard.mayChange(world, x, otherY, z))
+        {
+            BlockTeleposer.swapBlocks(caller, world, world, x, y, z, x, otherY, z);
+        }
+    }
+
     public static String getUsername(EntityPlayer player)
     {
         return SoulNetworkHandler.getUsername(player);
@@ -352,6 +376,11 @@ public class SpellHelper
     {
         Block block = world.getBlock(posX, posY, posZ);
 
+        if (block != Blocks.stone && block != Blocks.cobblestone && block != Blocks.gravel || !SpellGuard.mayChange(world, posX, posY, posZ))
+        {
+            return;
+        }
+
         if (block == Blocks.stone)
         {
             world.setBlock(posX, posY, posZ, Blocks.cobblestone);
@@ -373,7 +402,7 @@ public class SpellHelper
     {
         Block block = world.getBlock(posX, posY, posZ);
 
-        if (block == Blocks.water || block == Blocks.flowing_water)
+        if ((block == Blocks.water || block == Blocks.flowing_water) && SpellGuard.mayChange(world, posX, posY, posZ))
         {
             world.setBlockToAir(posX, posY, posZ);
         }

@@ -1,6 +1,8 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellCenteredWorldEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.block.Block;
 import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.entity.player.EntityPlayer;
@@ -19,26 +21,24 @@ public class MeleeDefaultEarth extends MeleeSpellCenteredWorldEffect
     {
         int radius = this.potencyUpgrades;
 
-        for (int i = -radius; i <= radius; i++)
+        for (int[] at : SpellGuard.nearestFirst(radius, -radius, radius))
         {
-            for (int j = -radius; j <= radius; j++)
+            int i = at[0];
+            int j = at[1];
+            int k = at[2];
+
+            if (!world.isAirBlock(posX + i, posY + j, posZ + k) && world.getTileEntity(posX + i, posY + j, posZ + k) == null)
             {
-                for (int k = -radius; k <= radius; k++)
+                Block block = world.getBlock(posX + i, posY + j, posZ + k);
+
+                if (block.getBlockHardness(world, posX + i, posY + j, posZ + k) < 0 || SpellHelper.isBlockFluid(block) || !SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
                 {
-                    if (!world.isAirBlock(posX + i, posY + j, posZ + k) && world.getTileEntity(posX + i, posY + j, posZ + k) == null)
-                    {
-                        Block block = world.getBlock(posX + i, posY + j, posZ + k);
-
-                        if (block.getBlockHardness(world, posX + i, posY + j, posZ + k) == -1)
-                        {
-                            continue;
-                        }
-                        int meta = world.getBlockMetadata(posX + i, posY + j, posZ + k);
-
-                        EntityFallingBlock entity = new EntityFallingBlock(world, posX + i + 0.5f, posY + j + 0.5f, posZ + k + 0.5f, block, meta);
-                        world.spawnEntityInWorld(entity);
-                    }
+                    continue;
                 }
+                int meta = world.getBlockMetadata(posX + i, posY + j, posZ + k);
+
+                EntityFallingBlock entity = new EntityFallingBlock(world, posX + i + 0.5f, posY + j + 0.5f, posZ + k + 0.5f, block, meta);
+                world.spawnEntityInWorld(entity);
             }
         }
     }

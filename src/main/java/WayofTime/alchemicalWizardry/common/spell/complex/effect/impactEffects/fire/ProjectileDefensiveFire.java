@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.MovingObjectPosition;
@@ -29,17 +30,15 @@ public class ProjectileDefensiveFire extends ProjectileImpactEffect
         int posY = mop.blockY;
         int posZ = mop.blockZ;
 
-        for (int i = -horizRange; i <= horizRange; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRange, -vertRange, vertRange))
         {
-            for (int j = -vertRange; j <= vertRange; j++)
+            int i = at[0];
+            int j = at[1];
+            int k = at[2];
+
+            if (!world.isAirBlock(posX + i, posY + j, posZ + k))
             {
-                for (int k = -horizRange; k <= horizRange; k++)
-                {
-                    if (!world.isAirBlock(posX + i, posY + j, posZ + k))
-                    {
-                        SpellHelper.smeltBlockInWorld(world, posX + i, posY + j, posZ + k);
-                    }
-                }
+                SpellHelper.smeltBlockInWorld(world, posX + i, posY + j, posZ + k);
             }
         }
     }

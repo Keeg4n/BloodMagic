@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.wind;
 
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellCenteredWorldEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
@@ -28,8 +29,7 @@ public class MeleeEnvironmentalWind extends MeleeSpellCenteredWorldEffect
         {
             if (entity instanceof EntityItem)
             {
-                ((EntityItem) entity).delayBeforeCanPickup = 0;
-                entity.onCollideWithPlayer(player);
+                SpellGuard.pullItem(player, (EntityItem) entity);
             }
         }
     }

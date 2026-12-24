@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.SelfSpellEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.Vec3;
@@ -25,17 +26,15 @@ public class SelfOffensiveEarth extends SelfSpellEffect
         int posY = (int) (blockVec.yCoord);
         int posZ = (int) (blockVec.zCoord);
 
-        for (int i = -horizRadius; i <= horizRadius; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRadius, -vertRadius, -1))
         {
-            for (int j = -vertRadius; j < 0; j++)
+            int i = at[0];
+            int j = at[1];
+            int k = at[2];
+
+            if (world.rand.nextFloat() < 0.7f)
             {
-                for (int k = -horizRadius; k <= horizRadius; k++)
-                {
-                    if (world.rand.nextFloat() < 0.7f)
-                    {
-                        SpellHelper.smashBlock(world, posX + i, posY + j, posZ + k);
-                    }
-                }
+                SpellHelper.smashBlock(world, posX + i, posY + j, posZ + k);
             }
         }
     }

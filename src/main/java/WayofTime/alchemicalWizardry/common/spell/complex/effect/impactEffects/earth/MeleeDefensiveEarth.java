@@ -1,7 +1,6 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
 import WayofTime.alchemicalWizardry.api.spell.MeleeSpellCenteredWorldEffect;
-import WayofTime.alchemicalWizardry.common.block.BlockTeleposer;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -26,11 +25,11 @@ public class MeleeDefensiveEarth extends MeleeSpellCenteredWorldEffect
         int xOff = dir.offsetX;
         int zOff = dir.offsetZ;
 
-        for (int i = -horizRadius; i <= horizRadius; i++)
+        for (int j = 0; j < vertRadius; j++)
         {
-            for (int j = 0; j < vertRadius; j++)
+            for (int i = -horizRadius; i <= horizRadius; i++)
             {
-                BlockTeleposer.swapBlocks(this, world, world, posX + i * zOff, posY + j, posZ + i * xOff, posX + i * zOff, posY + j - vertRadius, posZ + i * xOff);
+                SpellHelper.swapWithSpell(this, world, posX + i * zOff, posY + j, posZ + i * xOff, posY + j - vertRadius);
             }
         }
     }

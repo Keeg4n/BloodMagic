@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
 import WayofTime.alchemicalWizardry.api.spell.ProjectileImpactEffect;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
@@ -30,18 +31,18 @@ public class ProjectileDefensiveIce extends ProjectileImpactEffect
         int posY = mop.blockY;
         int posZ = mop.blockZ;
 
-        for (int i = -horizRadius; i <= horizRadius; i++)
+        for (int[] at : SpellGuard.nearestFirst(horizRadius, 0, 0))
         {
-            for (int k = -horizRadius; k <= horizRadius; k++)
-            {
-                for (int j = -vertRadius; j <= vertRadius; j++)
-                {
-                    SpellHelper.freezeWaterBlock(world, posX + i, posY + j, posZ + k);
+            int i = at[0];
+            int k = at[2];
 
-                    if (world.isAirBlock(posX + i, posY + j, posZ + k) && !world.isAirBlock(posX + i, posY + j - 1, posZ + k))
-                    {
-                        world.setBlock(posX + i, posY + j, posZ + k, Blocks.snow);
-                    }
+            for (int j = -vertRadius; j <= vertRadius; j++)
+            {
+                SpellHelper.freezeWaterWithSpell(world, posX + i, posY + j, posZ + k);
+
+                if (world.isAirBlock(posX + i, posY + j, posZ + k) && !world.isAirBlock(posX + i, posY + j - 1, posZ + k) && SpellGuard.mayChange(world, posX + i, posY + j, posZ + k))
+                {
+                    world.setBlock(posX + i, posY + j, posZ + k, Blocks.snow);
                 }
             }
         }
