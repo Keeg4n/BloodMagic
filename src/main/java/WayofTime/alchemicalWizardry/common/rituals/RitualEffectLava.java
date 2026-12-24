@@ -47,7 +47,7 @@ public class RitualEffectLava extends RitualEffect
         if (this.canDrainReagent(ritualStone, ReagentRegistry.offensaReagent, offensaDrain, false) && SoulNetworkHandler.canSyphonFromOnlyNetwork(owner, fireFuseCost))
         {
             boolean hasReductus = this.canDrainReagent(ritualStone, ReagentRegistry.reductusReagent, reductusDrain, false);
-            boolean drainReductus = world.getWorldTime() % 100 == 0;
+            boolean drainReductus = world.getTotalWorldTime() % 100 == 0;
 
             int range = 5;
             List<EntityLivingBase> entityList = SpellHelper.getLivingEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, range);

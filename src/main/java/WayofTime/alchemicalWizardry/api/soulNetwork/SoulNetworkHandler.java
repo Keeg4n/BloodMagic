@@ -379,7 +379,12 @@ public class SoulNetworkHandler
             return;
         }
 
-        entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
+        // rituals ask for it every tick, every new effect is a packet
+        PotionEffect nausea = entityOwner.getActivePotionEffect(Potion.confusion);
+        if (nausea == null || nausea.getDuration() <= 60)
+        {
+            entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
+        }
     }
     
     public static String getOwnerName(ItemStack item)

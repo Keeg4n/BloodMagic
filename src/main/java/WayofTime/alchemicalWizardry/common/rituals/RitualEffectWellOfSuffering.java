@@ -37,7 +37,7 @@ public class RitualEffectWellOfSuffering extends RitualEffect
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
-        if (world.getWorldTime() % this.timeDelay != 0)
+        if (world.getTotalWorldTime() % this.timeDelay != 0)
         {
             return;
         }
