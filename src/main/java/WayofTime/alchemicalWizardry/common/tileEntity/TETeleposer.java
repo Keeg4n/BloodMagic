@@ -5,6 +5,7 @@ import java.util.List;
 
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -15,6 +16,7 @@ import WayofTime.alchemicalWizardry.common.NewPacketHandler;
 import WayofTime.alchemicalWizardry.common.block.BlockTeleposer;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.items.TelepositionFocus;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class TETeleposer extends TEInventory
@@ -26,6 +28,7 @@ public class TETeleposer extends TEInventory
     private int previousInput;
 
     private boolean isActive;
+    private String owner = "";
 
     public TETeleposer()
     {
@@ -45,6 +48,7 @@ public class TETeleposer extends TEInventory
         resultDamage = par1NBTTagCompound.getInteger("resultDamage");
         isActive = par1NBTTagCompound.getBoolean("isActive");
         previousInput = par1NBTTagCompound.getInteger("previousInput");
+        owner = par1NBTTagCompound.getString("owner");
     }
 
     @Override
@@ -56,6 +60,7 @@ public class TETeleposer extends TEInventory
         par1NBTTagCompound.setInteger("resultDamage", resultDamage);
         par1NBTTagCompound.setBoolean("isActive", isActive);
         par1NBTTagCompound.setInteger("previousInput", previousInput);
+        par1NBTTagCompound.setString("owner", owner);
     }
 
     @Override
@@ -68,6 +73,47 @@ public class TETeleposer extends TEInventory
     public int getInventoryStackLimit()
     {
         return 1;
+    }
+
+    public void setOwner(String name)
+    {
+        this.owner = name;
+        this.markDirty();
+    }
+
+    /** Both cubes are asked before the first block moves: half a machine left behind is worse than a refusal. */
+    private boolean canSwapCubes(EntityPlayer player, World worldF, int xf, int yf, int zf, int reach)
+    {
+        for (int k = 1; k <= reach * 2 + 1; k++)
+        {
+            for (int i = -reach; i <= reach; i++)
+            {
+                for (int j = -reach; j <= reach; j++)
+                {
+                    if (BlockTeleposer.canSwap(this, worldObj, worldF, xCoord + i, yCoord + k, zCoord + j, xf + i, yf + k, zf + j)
+                            && !(ClaimGuard.canTouch(player, worldObj, xCoord + i, yCoord + k, zCoord + j) && ClaimGuard.canTouch(player, worldF, xf + i, yf + k, zf + j)))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /** Leaves only those whom the owner of the teleposer may move to the other end. */
+    private static void keepMovable(EntityPlayer player, List list, World to, int dx, int dy, int dz)
+    {
+        for (Iterator iterator = list.iterator(); iterator.hasNext(); )
+        {
+            EntityLivingBase entity = (EntityLivingBase) iterator.next();
+
+            if (!ClaimGuard.canHarm(player, entity) || entity instanceof EntityPlayer && !ClaimGuard.canTeleport((EntityPlayer) entity, to, entity.posX + dx, entity.posY + dy, entity.posZ + dz))
+            {
+                iterator.remove();
+            }
+        }
     }
 
     //Logic for the actual block is under here
@@ -128,6 +174,20 @@ public class TETeleposer extends TEInventory
 
                     if (EnergyItems.canSyphonInContainer(focus, damage * (focusLevel * 2 - 1) * (focusLevel * 2 - 1) * (focusLevel * 2 - 1) + damage * entityCount))
                     {
+                        //Teleposers placed before the owner was stored answer with the owner of the focus
+                        EntityPlayer player = ClaimGuard.owner(worldObj, owner.isEmpty() ? EnergyItems.getOwnerName(focus) : owner);
+
+                        if (!this.canSwapCubes(player, worldF, xf, yf, zf, focusLevel - 1))
+                        {
+                            worldObj.playSoundEffect(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, "random.fizz", 0.5F, 1.0F);
+                            previousInput = currentInput;
+                            return;
+                        }
+
+                        keepMovable(player, list1, worldF, xf - xCoord, yf - yCoord, zf - zCoord);
+                        keepMovable(player, list2, worldObj, xCoord - xf, yCoord - yf, zCoord - zf);
+                        entityCount = list1.size() + list2.size();
+
                         for (int k = 0; k <= (focusLevel * 2 - 2); k++)
                             for (int i = -(focusLevel - 1); i <= (focusLevel - 1); i++)
                             {

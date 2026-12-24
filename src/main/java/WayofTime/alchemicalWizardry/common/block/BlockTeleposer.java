@@ -1,17 +1,21 @@
 package WayofTime.alchemicalWizardry.common.block;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
-import net.minecraft.block.BlockMobSpawner;
-import net.minecraft.block.BlockPortal;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.InventoryLargeChest;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -19,10 +23,12 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.event.TeleposeEvent;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.demonVillage.tileEntity.TEDemonPortal;
 import WayofTime.alchemicalWizardry.common.items.TelepositionFocus;
+import WayofTime.alchemicalWizardry.common.tileEntity.TEInventory;
 import WayofTime.alchemicalWizardry.common.tileEntity.TETeleposer;
 import codechicken.multipart.MultipartHelper;
 import codechicken.multipart.TileMultipart;
@@ -101,6 +107,17 @@ public class BlockTeleposer extends BlockContainer
     }
 
     @Override
+    public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack)
+    {
+        TileEntity tile = world.getTileEntity(x, y, z);
+
+        if (tile instanceof TETeleposer && placer instanceof EntityPlayer)
+        {
+            ((TETeleposer) tile).setOwner(placer.getCommandSenderName());
+        }
+    }
+
+    @Override
     public void breakBlock(World world, int x, int y, int z, Block par5, int par6)
     {
         dropItems(world, x, y, z);
@@ -161,44 +178,59 @@ public class BlockTeleposer extends BlockContainer
     	return swapBlocks(caller, worldI, worldF, xi, yi, zi, xf, yf, zf, false, 3);
     }
 
-    public static boolean swapBlocks(Object caller, World worldI, World worldF, int xi, int yi, int zi, int xf, int yf, int zf, boolean doSound, int flag)
+    /** Something to move, and both blocks may be moved at all. Unbreakable blocks and portals stay, a demon portal is moved only by itself. */
+    public static boolean canSwap(Object caller, World worldI, World worldF, int xi, int yi, int zi, int xf, int yf, int zf)
     {
-        TileEntity tileEntityI = worldI.getTileEntity(xi, yi, zi);
-        TileEntity tileEntityF = worldF.getTileEntity(xf, yf, zf);
+        Block blockI = worldI.getBlock(xi, yi, zi);
+        Block blockF = worldF.getBlock(xf, yf, zf);
 
-        NBTTagCompound nbttag1 = new NBTTagCompound();
-        NBTTagCompound nbttag2 = new NBTTagCompound();
-
-        if (tileEntityI != null)
+        if (blockI == Blocks.air && blockF == Blocks.air)
         {
-            tileEntityI.writeToNBT(nbttag1);
+            return false;
         }
 
-        if (tileEntityF != null)
+        if (!(caller instanceof TEDemonPortal) && (blockI == ModBlocks.blockDemonPortal || blockF == ModBlocks.blockDemonPortal))
         {
-            tileEntityF.writeToNBT(nbttag2);
+            return false;
+        }
+
+        return blockI.getBlockHardness(worldI, xi, yi, zi) >= 0 && blockF.getBlockHardness(worldF, xf, yf, zf) >= 0;
+    }
+
+    public static boolean swapBlocks(Object caller, World worldI, World worldF, int xi, int yi, int zi, int xf, int yf, int zf, boolean doSound, int flag)
+    {
+        if (!canSwap(caller, worldI, worldF, xi, yi, zi, xf, yf, zf))
+        {
+            return false;
         }
 
         Block blockI = worldI.getBlock(xi, yi, zi);
         Block blockF = worldF.getBlock(xf, yf, zf);
-
-
-        if (blockI.equals(Blocks.air) && blockF.equals(Blocks.air))
-        {
-            return false;
-        }
-
-        if (blockI instanceof BlockMobSpawner || blockF instanceof BlockMobSpawner || caller instanceof TEDemonPortal ? false : blockI instanceof BlockPortal || blockF instanceof BlockPortal)
-        {
-            return false;
-        }
-
         int metaI = worldI.getBlockMetadata(xi, yi, zi);
         int metaF = worldF.getBlockMetadata(xf, yf, zf);
         
         TeleposeEvent evt = new TeleposeEvent(worldI, xi, yi, zi, blockI, metaI, worldF, xf, yf, zf, blockF, metaF);
         if (MinecraftForge.EVENT_BUS.post(evt))
             return false;
+
+        TileEntity tileEntityI = worldI.getTileEntity(xi, yi, zi);
+        TileEntity tileEntityF = worldF.getTileEntity(xf, yf, zf);
+
+        //An open window keeps the old tile entity, its items could be taken out of both
+        closeWindows(worldI, tileEntityI);
+        closeWindows(worldF, tileEntityF);
+
+        //Both copies have to be ready before anything is changed
+        TileEntity newTileEntityI = copyTile(tileEntityI, worldF);
+        TileEntity newTileEntityF = copyTile(tileEntityF, worldI);
+
+        if (tileEntityI != null && newTileEntityI == null || tileEntityF != null && newTileEntityF == null)
+        {
+            return false;
+        }
+
+        emptyInventory(tileEntityI);
+        emptyInventory(tileEntityF);
         
         if(doSound)
         {
@@ -207,69 +239,91 @@ public class BlockTeleposer extends BlockContainer
         }
         
         //CLEAR TILES
-        Block finalBlock = blockF;
-
-        if (finalBlock != null)
-        {
-            TileEntity tileToSet = finalBlock.createTileEntity(worldF, metaF);
-
-            worldF.setTileEntity(xf, yf, zf, tileToSet);
-        }
-
-        if (blockI != null)
-        {
-            TileEntity tileToSet = blockI.createTileEntity(worldI, metaI);
-
-            worldI.setTileEntity(xi, yi, zi, tileToSet);
-        }
+        worldF.setTileEntity(xf, yf, zf, blockF.createTileEntity(worldF, metaF));
+        worldI.setTileEntity(xi, yi, zi, blockI.createTileEntity(worldI, metaI));
 
         //TILES CLEARED
         worldF.setBlock(xf, yf, zf, blockI, metaI, flag);
+        placeTile(worldF, xf, yf, zf, newTileEntityI);
 
-        if (tileEntityI != null)
-        {
-            TileEntity newTileEntityI = TileEntity.createAndLoadEntity(nbttag1);
-            
-            if(AlchemicalWizardry.isFMPLoaded && isMultipart(tileEntityI))
-        	{
-        		newTileEntityI = createMultipartFromNBT(worldF, nbttag1);
-        	}
-                        
-            worldF.setTileEntity(xf, yf, zf, newTileEntityI);
-            
-            newTileEntityI.xCoord = xf;
-            newTileEntityI.yCoord = yf;
-            newTileEntityI.zCoord = zf;
-            
-            if(AlchemicalWizardry.isFMPLoaded && isMultipart(tileEntityI))
-        	{
-            	sendDescriptorOfTile(worldF, newTileEntityI);
-        	} 
-        }
-
-        worldI.setBlock(xi, yi, zi, finalBlock, metaF, flag);
-
-        if (tileEntityF != null)
-        {        	
-            TileEntity newTileEntityF = TileEntity.createAndLoadEntity(nbttag2);
-            if(AlchemicalWizardry.isFMPLoaded && isMultipart(tileEntityF))
-        	{
-        		newTileEntityF = createMultipartFromNBT(worldI, nbttag2);
-        	}
-            
-            worldI.setTileEntity(xi, yi, zi, newTileEntityF);
-            
-            newTileEntityF.xCoord = xi;
-            newTileEntityF.yCoord = yi;
-            newTileEntityF.zCoord = zi;
-            
-            if(AlchemicalWizardry.isFMPLoaded && isMultipart(tileEntityF))
-        	{
-            	sendDescriptorOfTile(worldI, newTileEntityF);
-        	} 
-        }
+        worldI.setBlock(xi, yi, zi, blockF, metaF, flag);
+        placeTile(worldI, xi, yi, zi, newTileEntityF);
 
         return true;
+    }
+
+    private static TileEntity copyTile(TileEntity tile, World target)
+    {
+        if (tile == null)
+        {
+            return null;
+        }
+
+        NBTTagCompound tag = new NBTTagCompound();
+        tile.writeToNBT(tag);
+
+        return AlchemicalWizardry.isFMPLoaded && isMultipart(tile) ? createMultipartFromNBT(target, tag) : TileEntity.createAndLoadEntity(tag);
+    }
+
+    private static void placeTile(World world, int x, int y, int z, TileEntity tile)
+    {
+        if (tile == null)
+        {
+            return;
+        }
+
+        world.setTileEntity(x, y, z, tile);
+
+        tile.xCoord = x;
+        tile.yCoord = y;
+        tile.zCoord = z;
+
+        if (AlchemicalWizardry.isFMPLoaded && isMultipart(tile))
+        {
+            sendDescriptorOfTile(world, tile);
+        }
+    }
+
+    private static void closeWindows(World world, TileEntity tile)
+    {
+        if (!(tile instanceof IInventory) || world.isRemote)
+        {
+            return;
+        }
+
+        for (Object object : new ArrayList<Object>(world.playerEntities))
+        {
+            EntityPlayer player = (EntityPlayer) object;
+            Container container = player.openContainer;
+
+            if (container == null || container == player.inventoryContainer)
+            {
+                continue;
+            }
+
+            for (Slot slot : (List<Slot>) container.inventorySlots)
+            {
+                if (slot.inventory == tile || slot.inventory instanceof InventoryLargeChest && ((InventoryLargeChest) slot.inventory).isPartOfLargeChest((IInventory) tile))
+                {
+                    player.closeScreen();
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Only where the items are known to be stored in the tile entity itself: elsewhere the slots may be a view of a shared storage. */
+    private static void emptyInventory(TileEntity tile)
+    {
+        if (tile instanceof TEInventory || tile instanceof IInventory && tile.getClass().getName().startsWith("net.minecraft.tileentity."))
+        {
+            IInventory inventory = (IInventory) tile;
+
+            for (int i = 0; i < inventory.getSizeInventory(); i++)
+            {
+                inventory.setInventorySlotContents(i, null);
+            }
+        }
     }
     
     @Optional.Method(modid = "ForgeMultipart")

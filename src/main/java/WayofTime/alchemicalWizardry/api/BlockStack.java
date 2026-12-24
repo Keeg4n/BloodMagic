@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.api;
 
 import cpw.mods.fml.common.registry.GameData;
 import net.minecraft.block.Block;
+import net.minecraftforge.oredict.OreDictionary;
 
 /**
  * A Block with a set metadata. Similar to an ItemStack.
@@ -35,13 +36,18 @@ public class BlockStack {
 
     @Override
     public boolean equals(Object obj) {
+        if (!(obj instanceof BlockStack))
+        {
+            return false;
+        }
+
         BlockStack blockStack = (BlockStack) obj;
 
-        return blockStack.block == this.getBlock() && blockStack.meta == this.getMeta();
+        return blockStack.block == this.getBlock() && (blockStack.meta == this.getMeta() || blockStack.meta == OreDictionary.WILDCARD_VALUE || this.getMeta() == OreDictionary.WILDCARD_VALUE);
     }
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        return System.identityHashCode(block); // the meta may be a wildcard
     }
 }
