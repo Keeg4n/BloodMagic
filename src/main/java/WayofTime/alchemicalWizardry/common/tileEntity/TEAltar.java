@@ -67,6 +67,8 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
     private int demonBloodDuration;
     
     private int cooldownAfterCrafting = 500;
+    
+    private ItemStack cycleItem; //The price of the cycle was taken for this item
 
     public TEAltar()
     {
@@ -178,6 +180,7 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
         accelerationUpgrades = par1NBTTagCompound.getInteger("accelerationUpgrades");
         demonBloodDuration = par1NBTTagCompound.getInteger("demonBloodDuration");
         cooldownAfterCrafting = par1NBTTagCompound.getInteger("cooldownAfterCrafting");
+        cycleItem = par1NBTTagCompound.hasKey("cycleItem") ? ItemStack.loadItemStackFromNBT(par1NBTTagCompound.getCompoundTag("cycleItem")) : null;
     }
 
     public void setMainFluid(FluidStack fluid)
@@ -243,6 +246,11 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
         par1NBTTagCompound.setInteger("accelerationUpgrades", this.accelerationUpgrades);
         par1NBTTagCompound.setInteger("demonBloodDuration", demonBloodDuration);
         par1NBTTagCompound.setInteger("cooldownAfterCrafting", cooldownAfterCrafting);
+
+        if (cycleItem != null)
+        {
+            par1NBTTagCompound.setTag("cycleItem", cycleItem.writeToNBT(new NBTTagCompound()));
+        }
     }
 
     @Override
@@ -460,7 +468,7 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
         	return;
         }
         
-        if (!worldObj.isRemote && worldObj.getWorldTime() % 20 == 0)
+        if (!worldObj.isRemote && worldObj.getTotalWorldTime() % 20 == 0)
         {
             {
                 Block block = worldObj.getBlock(xCoord + 1, yCoord, zCoord);
@@ -508,7 +516,7 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
 //            }
         }
         
-        if(worldObj.getWorldTime() % Math.max(20 - this.accelerationUpgrades, 1) == 0)
+        if(worldObj.getTotalWorldTime() % Math.max(20 - this.accelerationUpgrades, 1) == 0)
         {
         	int syphonMax = (int) (20 * this.dislocationMultiplier);
             int fluidInputted = 0;
@@ -523,7 +531,7 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
             this.fluid.amount -= fluidOutputted;
         }
         
-        if (worldObj.getWorldTime() % 100 == 0 && (this.isActive || this.cooldownAfterCrafting <= 0))
+        if (worldObj.getTotalWorldTime() % 100 == 0 && (this.isActive || this.cooldownAfterCrafting <= 0))
         {
             startCycle();
         }
@@ -542,7 +550,15 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
             return;
         }
 
-        int worldTime = (int) (worldObj.getWorldTime() % 24000);
+        if (!isCycleItem())
+        {
+            //A hopper or a pipe changed the item, the paid part of the old recipe does not count for the new one
+            isActive = false;
+            startCycle();
+            return;
+        }
+
+        int worldTime = (int) (worldObj.getTotalWorldTime() % 24000);
 
         if (worldObj.isRemote)
         {
@@ -724,6 +740,11 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
         return sortList;
     }
 
+    private boolean isCycleItem()
+    {
+        return getStackInSlot(0) != null && cycleItem != null && getStackInSlot(0).isItemEqual(cycleItem);
+    }
+
     public void startCycle()
     {
         if (worldObj != null)
@@ -738,7 +759,7 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
             return;
         }
 
-        if (!isActive)
+        if (!isActive || !isCycleItem())
         {
             progress = 0;
         }
@@ -751,6 +772,7 @@ public class TEAltar extends TEInventory implements IFluidTank, IFluidHandler, I
             this.canBeFilled = recipe.getCanBeFilled();
             this.consumptionRate = recipe.getConsumptionRate();
             this.drainRate = recipe.drainRate;
+            this.cycleItem = getStackInSlot(0).copy();
             return;
         }
 
