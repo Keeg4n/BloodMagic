@@ -199,14 +199,7 @@ public class EnergyBattery extends Item implements ArmourUpgrade, IBindable, IBl
         }
 
         String owner = itemTag.getString("ownerName");
-        World worldSave = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) worldSave.loadItemData(LifeEssenceNetwork.class, owner);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(owner);
-            worldSave.setItemData(owner, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(owner);
 
         return data.currentEssence;
     }

@@ -90,13 +90,7 @@ public class LavaCrystal extends EnergyItems
             	return false;
             }
             World world = provider.worldObj;
-            LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-            if (data == null)
-            {
-                data = new LifeEssenceNetwork(ownerName);
-                world.setItemData(ownerName, data);
-            }
+            LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
 
             if (data.currentEssence >= this.getEnergyUsed())
             {

@@ -44,14 +44,7 @@ public class SoulNetworkHandler
             return 0;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
 
         return data.maxOrb;
     }
@@ -63,14 +56,7 @@ public class SoulNetworkHandler
             return;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
         
         data.maxOrb = Math.max(maxOrb, data.maxOrb);
         data.markDirty();
@@ -115,14 +101,7 @@ public class SoulNetworkHandler
             return 0;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
 
         if (data.currentEssence >= damageToBeDone)
         {
@@ -216,14 +195,7 @@ public class SoulNetworkHandler
             return false;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
 
         return data.currentEssence >= damageToBeDone;
     }
@@ -235,14 +207,7 @@ public class SoulNetworkHandler
             return 0;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
 
         return data.currentEssence;
     }
@@ -254,14 +219,7 @@ public class SoulNetworkHandler
             return;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, ownerName);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(ownerName);
-            world.setItemData(ownerName, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
 
         data.currentEssence = essence;
         data.markDirty();
@@ -289,14 +247,7 @@ public class SoulNetworkHandler
             return 0;
         }
 
-        World world = MinecraftServer.getServer().worldServers[0];
-        LifeEssenceNetwork data = (LifeEssenceNetwork) world.loadItemData(LifeEssenceNetwork.class, event.ownerNetwork);
-
-        if (data == null)
-        {
-            data = new LifeEssenceNetwork(event.ownerNetwork);
-            world.setItemData(event.ownerNetwork, data);
-        }
+        LifeEssenceNetwork data = LifeEssenceNetwork.load(event.ownerNetwork);
 
         int currEss = data.currentEssence;
 
@@ -309,6 +260,7 @@ public class SoulNetworkHandler
         if(event.getResult() != Event.Result.DENY)
         {
             data.currentEssence = newEss;
+            data.markDirty();
         }
 
         return newEss - currEss;
