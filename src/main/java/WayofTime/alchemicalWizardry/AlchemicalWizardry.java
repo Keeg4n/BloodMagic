@@ -434,6 +434,7 @@ public class AlchemicalWizardry
     public static int sigilWhirlwindCost;
     public static int sigilCompressCost;
     public static int sigilVoidCost;
+    public static int ritualDismantlerCost;
     public static int sigilWaterCost;
 
     public static int[] ritualCostWater;

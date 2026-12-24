@@ -442,6 +442,7 @@ message.divinationsigil.currentessence=Текущая эссенция:
 message.divinationsigil.reagent=Реагент:
 message.masterstone.foreigncrystal=Этот кристалл привязан к игроку %s
 message.bounditem.foreign=Этот предмет привязан к игроку %s
+message.ritualdiviner.forbidden=Здесь ритуал не построить: один из его камней попадает в чужой приват
 death.attack.bloodmagic.lp=%1$s: сила крови забрала последнее здоровье
 message.masterstone.crystalvibrates=Ваш кристалл жалобно вибрирует.
 message.masterstone.energyflows=Порыв потоков энергии проходит через ритуал!

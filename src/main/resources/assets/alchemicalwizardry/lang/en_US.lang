@@ -491,6 +491,7 @@ message.divinationsigil.reagent=Reagent:
 message.orb.currenttier=Current Tier: %d
 message.masterstone.foreigncrystal=This crystal is bound to %s
 message.bounditem.foreign=This item is bound to %s
+message.ritualdiviner.forbidden=The ritual can not be built here: one of its stones is in a protected region
 death.attack.bloodmagic.lp=%1$s paid with their last drop of blood
 message.masterstone.crystalvibrates=Your crystal vibrates pathetically.
 message.masterstone.energyflows=A rush of energy flows through the ritual!

@@ -447,6 +447,7 @@ message.divinationsigil.currentessence=目前的生命本质:
 message.divinationsigil.reagent=炼金试剂:
 message.masterstone.foreigncrystal=This crystal is bound to %s
 message.bounditem.foreign=This item is bound to %s
+message.ritualdiviner.forbidden=The ritual can not be built here: one of its stones is in a protected region
 death.attack.bloodmagic.lp=%1$s paid with their last drop of blood
 message.masterstone.crystalvibrates=你的水晶弱弱的振动着.
 message.masterstone.energyflows=一股能量流经这个仪式!

@@ -257,6 +257,7 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.sigilWhirlwindCost = config.get(lpCosts, "Sigil of the Whirlwind", 250).getInt();
 		AlchemicalWizardry.sigilCompressCost = config.get(lpCosts, "Sigil of Compression", 200).getInt();
 		AlchemicalWizardry.sigilVoidCost = config.get(lpCosts, "Void Sigil", 50).getInt();
+		AlchemicalWizardry.ritualDismantlerCost = Math.max(0, config.get(lpCosts, "Ritual Dismantler", 100, "LP for every ritual stone it takes down.").getInt(100));
 		AlchemicalWizardry.sigilWaterCost = config.get(lpCosts, "Water Sigil", 100).getInt();
 
 		config.addCustomCategoryComment(lpCosts, "For rituals, the first number indicates the activation cost while the second indicates the refresh cost");

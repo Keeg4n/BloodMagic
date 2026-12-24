@@ -17,6 +17,7 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraft.util.ChatComponentTranslation;
 
 import org.lwjgl.input.Keyboard;
 
@@ -29,6 +30,8 @@ import WayofTime.alchemicalWizardry.api.rituals.IRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.Rituals;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -203,6 +206,11 @@ public class ItemRitualDiviner extends EnergyItems implements IRitualDiviner
                 return false;
             }
 
+            if (world.isRemote)
+            {
+                return true;
+            }
+
             int playerInvRitualStoneLocation = -1;
 
             for (int i = 0; i < playerInventory.length; i++)
@@ -221,7 +229,11 @@ public class ItemRitualDiviner extends EnergyItems implements IRitualDiviner
 
             for (RitualComponent rc : ritualList)
             {
-                if (world.isAirBlock(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction)))
+                int xCoord = x + rc.getX(direction);
+                int yCoord = y + rc.getY();
+                int zCoord = z + rc.getZ(direction);
+
+                if (world.isAirBlock(xCoord, yCoord, zCoord))
                 {
                     if (playerInvRitualStoneLocation >= 0 || player.capabilities.isCreativeMode)
                     {
@@ -231,46 +243,48 @@ public class ItemRitualDiviner extends EnergyItems implements IRitualDiviner
                             return true;
                         }
 
-                        if (!player.capabilities.isCreativeMode)
+                        if (!ClaimGuard.canPlace(player, world, xCoord, yCoord, zCoord))
                         {
-                            player.inventory.decrStackSize(playerInvRitualStoneLocation, 1);
+                            return this.stopInClaim(player);
                         }
 
-                        if(EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+                        if (EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
                         {
-                        	world.setBlock(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction), ModBlocks.ritualStone, rc.getStoneType(), 3);
-
-                            if (world.isRemote)
+                            if (!player.capabilities.isCreativeMode)
                             {
-                                world.playAuxSFX(2005, x, y + 1, z, 0);
-                                
-                                return true;
+                                player.inventory.decrStackSize(playerInvRitualStoneLocation, 1);
                             }
+
+                            world.setBlock(xCoord, yCoord, zCoord, ModBlocks.ritualStone, rc.getStoneType(), 3);
+                            world.playAuxSFX(2005, x, y + 1, z, 0);
                         }
 
                         return true;
                     }
                 } else
                 {
-                    Block block = world.getBlock(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction));
+                    Block block = world.getBlock(xCoord, yCoord, zCoord);
 
                     if (block == ModBlocks.ritualStone)
                     {
-                        int metadata = world.getBlockMetadata(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction));
-
-                        if (metadata != rc.getStoneType())
+                        if (world.getBlockMetadata(xCoord, yCoord, zCoord) != rc.getStoneType())
                         {
-                        	if(EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
-                        	{
-	                            if (rc.getStoneType() > this.maxMetaData + this.getMaxRuneDisplacement(stack))
-	                            {
-	                                world.playAuxSFX(200, x, y + 1, z, 0);
-	                                return true;
-	                            }
-	
-	                            world.setBlockMetadataWithNotify(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction), rc.getStoneType(), 3);
-	                            return true;
-                        	}
+                            if (rc.getStoneType() > this.maxMetaData + this.getMaxRuneDisplacement(stack))
+                            {
+                                world.playAuxSFX(200, x, y + 1, z, 0);
+                                return true;
+                            }
+
+                            if (!ClaimGuard.canBreak(player, world, xCoord, yCoord, zCoord))
+                            {
+                                return this.stopInClaim(player);
+                            }
+
+                            if (EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+                            {
+                                world.setBlockMetadataWithNotify(xCoord, yCoord, zCoord, rc.getStoneType(), 3);
+                                return true;
+                            }
                         }
                     } else
                     {
@@ -284,10 +298,17 @@ public class ItemRitualDiviner extends EnergyItems implements IRitualDiviner
         return false;
     }
 
+    /** Ends the building, otherwise the same stone would be tried again and again. */
+    private boolean stopInClaim(EntityPlayer player)
+    {
+        player.addChatMessage(new ChatComponentTranslation("message.ritualdiviner.forbidden"));
+        return false;
+    }
+
     @Override
     public void onUpdate(ItemStack stack, World world, Entity entity, int par4, boolean par5)
     {
-    	if(entity instanceof EntityPlayer && hasStoredLocation(stack) && world.getWorldTime() % 5 == 0)
+    	if(!world.isRemote && entity instanceof EntityPlayer && hasStoredLocation(stack) && world.getTotalWorldTime() % 5 == 0)
     	{
 			Int3 loc = getStoredLocation(stack);
 			
@@ -295,7 +316,8 @@ public class ItemRitualDiviner extends EnergyItems implements IRitualDiviner
 			int y = loc.yCoord;
 			int z = loc.zCoord;
 			
-			if(!this.placeRitualStoneAtMasterStone(stack, (EntityPlayer)entity, world, x, y, z))
+			//The player has to stay near and has to be the one the diviner belongs to
+			if(entity.getDistanceSq(x, y, z) > 32 * 32 || !SoulNetworkHandler.mayUse(stack, (EntityPlayer)entity) || !this.placeRitualStoneAtMasterStone(stack, (EntityPlayer)entity, world, x, y, z))
 			{
 				this.voidStoredLocation(stack);
 			}

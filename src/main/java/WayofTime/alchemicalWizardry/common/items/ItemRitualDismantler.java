@@ -6,6 +6,7 @@ import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.Rituals;
 import WayofTime.alchemicalWizardry.common.block.RitualStone;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -24,6 +25,7 @@ public class ItemRitualDismantler extends EnergyItems
     {
         super();
         setMaxStackSize(1);
+        setEnergyUsed(AlchemicalWizardry.ritualDismantlerCost);
         setCreativeTab(AlchemicalWizardry.tabBloodMagic);
     }
 
@@ -54,6 +56,11 @@ public class ItemRitualDismantler extends EnergyItems
 
         if (tileEntity instanceof TEMasterStone)
         {
+            if (world.isRemote)
+            {
+                return true;
+            }
+
             TEMasterStone masterStone = (TEMasterStone) tileEntity;
             int direction = masterStone.getDirection();
 
@@ -66,21 +73,27 @@ public class ItemRitualDismantler extends EnergyItems
 
             for (RitualComponent rc : ritualList)
             {
-                if (!world.isAirBlock(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction)) && world.getBlock(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction)) instanceof RitualStone)
+                int xCoord = x + rc.getX(direction);
+                int yCoord = y + rc.getY();
+                int zCoord = z + rc.getZ(direction);
+
+                if (!(world.getBlock(xCoord, yCoord, zCoord) instanceof RitualStone) || !ClaimGuard.canBreak(player, world, xCoord, yCoord, zCoord))
                 {
-                    if (EnergyItems.syphonBatteries(stack, player, getEnergyUsed()) || player.capabilities.isCreativeMode)
-                    {
-                        world.setBlockToAir(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction));
-                        EntityItem entityItem = new EntityItem(world, player.posX, player.posY, player.posZ, new ItemStack(ModBlocks.ritualStone));
-                        if (world.isRemote)
-                        {
-                            world.playAuxSFX(2005, x, y + 1, z, 0);
-                        }
-                        else
-                        {
-                            world.spawnEntityInWorld(entityItem);
-                        }
-                    }
+                    continue;
+                }
+
+                if (!player.capabilities.isCreativeMode && !EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+                {
+                    break;
+                }
+
+                world.setBlockToAir(xCoord, yCoord, zCoord);
+                world.spawnEntityInWorld(new EntityItem(world, player.posX, player.posY, player.posZ, new ItemStack(ModBlocks.ritualStone)));
+
+                //The last health was paid for this stone
+                if (player.getHealth() <= 0)
+                {
+                    break;
                 }
             }
 
