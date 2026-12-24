@@ -20,9 +20,12 @@ public class ToolDefaultFire extends ItemManipulator
         LinkedList<ItemStack> newList = new LinkedList();
         for (ItemStack item : itemList)
         {
-            ItemStack newItem = FurnaceRecipes.smelting().getSmeltingResult(item);
+            ItemStack newItem = item == null ? null : FurnaceRecipes.smelting().getSmeltingResult(item);
             if (newItem != null)
             {
+                //The furnace returns the stack of the recipe itself: dropped as is, it changes the recipe for the whole server
+                newItem = newItem.copy();
+                newItem.stackSize *= item.stackSize;
                 newList.add(newItem);
             } else
             {

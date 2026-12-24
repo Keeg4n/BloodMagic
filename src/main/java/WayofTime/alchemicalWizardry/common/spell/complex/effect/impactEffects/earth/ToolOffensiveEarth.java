@@ -25,7 +25,7 @@ public class ToolOffensiveEarth extends ItemManipulator
 
         for (ItemStack stack : itemList)
         {
-            if (stack != null && stack.getItem() instanceof ItemBlock && !this.isMundaneBlock(((ItemBlock) stack.getItem()).field_150939_a))
+            if (stack != null && !(stack.getItem() instanceof ItemBlock && this.isMundaneBlock(((ItemBlock) stack.getItem()).field_150939_a)))
             {
                 newList.add(stack);
             }
