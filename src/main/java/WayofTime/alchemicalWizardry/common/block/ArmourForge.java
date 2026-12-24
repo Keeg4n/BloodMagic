@@ -5,6 +5,8 @@ import WayofTime.alchemicalWizardry.ModItems;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.common.ArmourComponent;
 import WayofTime.alchemicalWizardry.common.items.armour.BoundArmour;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESocket;
 import cpw.mods.fml.relauncher.Side;
@@ -12,7 +14,6 @@ import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -112,39 +113,17 @@ public class ArmourForge extends Block
 
         for (ArmourComponent ac : list)
         {
-            int xOff = ac.getXOff();
-            int zOff = ac.getZOff();
-            TileEntity tileEntity;
+            TileEntity tileEntity = getSocket(world, x, y, z, ac, direction);
 
-            switch (direction)
+            if (tileEntity != null && !ClaimGuard.canTouch(player, world, tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord))
             {
-                case 1:
-                    tileEntity = world.getTileEntity(x + xOff, y, z - zOff);
-                    break;
-
-                case 2:
-                    tileEntity = world.getTileEntity(x + zOff, y, z + xOff);
-                    break;
-
-                case 3:
-                    tileEntity = world.getTileEntity(x - xOff, y, z + zOff);
-                    break;
-
-                case 4:
-                    tileEntity = world.getTileEntity(x - zOff, y, z - xOff);
-                    break;
-
-                case 5:
-                    tileEntity = world.getTileEntity(x + xOff, y + zOff, z);
-                    break;
-
-                case 6:
-                    tileEntity = world.getTileEntity(x, y + zOff, z + xOff);
-                    break;
-
-                default:
-                    tileEntity = null;
+                return true;
             }
+        }
+
+        for (ArmourComponent ac : list)
+        {
+            TileEntity tileEntity = getSocket(world, x, y, z, ac, direction);
 
             if (tileEntity instanceof TESocket)
             {
@@ -177,11 +156,35 @@ public class ArmourForge extends Block
         {
             int xOff = (world.rand.nextInt(11) - 5);
             int zOff = (int) (Math.sqrt(25 - xOff * xOff) * (world.rand.nextInt(2) - 0.5) * 2);
-            world.addWeatherEffect(new EntityLightningBolt(world, x + xOff, y + 5, z + zOff));
+            HarmlessEffects.lightning(world, x + xOff, y + 5, z + zOff);
             world.spawnEntityInWorld(new EntityItem(world, x, y + 1, z, armourPiece));
         }
 
         return true;
+    }
+
+    private static TileEntity getSocket(World world, int x, int y, int z, ArmourComponent ac, int direction)
+    {
+        int xOff = ac.getXOff();
+        int zOff = ac.getZOff();
+
+        switch (direction)
+        {
+            case 1:
+                return world.getTileEntity(x + xOff, y, z - zOff);
+            case 2:
+                return world.getTileEntity(x + zOff, y, z + xOff);
+            case 3:
+                return world.getTileEntity(x - xOff, y, z + zOff);
+            case 4:
+                return world.getTileEntity(x - zOff, y, z - xOff);
+            case 5:
+                return world.getTileEntity(x + xOff, y + zOff, z);
+            case 6:
+                return world.getTileEntity(x, y + zOff, z + xOff);
+            default:
+                return null;
+        }
     }
 
     //0 for plate, 1 for leggings, 2 for helmet, 3 for boots
