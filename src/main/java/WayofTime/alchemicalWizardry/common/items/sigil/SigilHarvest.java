@@ -113,17 +113,19 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
         if (tag.getBoolean("isActive"))
         {
             par1ItemStack.setItemDamage(1);
-            tag.setInteger("worldTimeDelay", (int) (par2World.getWorldTime() - 1) % 200);
+            tag.setInteger("worldTimeDelay", (int) ((par2World.getTotalWorldTime() - 1) % 200));
 
             if (!par3EntityPlayer.capabilities.isCreativeMode)
             {
                 if (!EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, getEnergyUsed()))
                 {
                 	tag.setBoolean("isActive", false);
+                    par1ItemStack.setItemDamage(par1ItemStack.getMaxDamage());
                 }
             }
         } else
         {
+            tag.setBoolean("isActive", false);
             par1ItemStack.setItemDamage(par1ItemStack.getMaxDamage());
         }
 
@@ -145,7 +147,7 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
             par1ItemStack.setTagCompound(new NBTTagCompound());
         }
 
-        if (par1ItemStack.getTagCompound().getBoolean("isActive"))
+        if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, getEnergyUsed(), 200))
         {
         	int range = 3;
             int verticalRange = 1;
@@ -161,16 +163,6 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
                     {
                         HarvestRegistry.harvestBlock(par2World, ix, iy, iz);
                     }
-                }
-            }
-        }
-        if (par2World.getWorldTime() % 200 == par1ItemStack.getTagCompound().getInteger("worldTimeDelay") && par1ItemStack.getTagCompound().getBoolean("isActive"))
-        {
-            if (!par3EntityPlayer.capabilities.isCreativeMode)
-            {
-                if(!EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, getEnergyUsed()))
-                {
-                	par1ItemStack.getTagCompound().setBoolean("isActive", false);
                 }
             }
         }

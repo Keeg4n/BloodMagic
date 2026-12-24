@@ -31,6 +31,7 @@ import WayofTime.alchemicalWizardry.api.items.interfaces.ILPGauge;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.items.sigil.SigilDivination;
 import WayofTime.alchemicalWizardry.common.renderer.model.ModelOmegaArmour;
+import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.Optional.Interface;
 import cpw.mods.fml.relauncher.Side;
@@ -288,7 +289,7 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
     {
         if (entity instanceof EntityPlayer)
         {
-            EnergyItems.checkAndSetItemOwner(stack, (EntityPlayer) entity);
+            SoulNetworkHandler.checkAndSetItemPlayer(stack, (EntityPlayer) entity);
 
             if (((EntityPlayer) entity).capabilities.isCreativeMode)
             {
@@ -369,7 +370,7 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
     @Override
     public ItemStack onItemRightClick(ItemStack par1ItemStack, World par2World, EntityPlayer par3EntityPlayer)
     {
-        EnergyItems.checkAndSetItemOwner(par1ItemStack, par3EntityPlayer);
+        SoulNetworkHandler.checkAndSetItemPlayer(par1ItemStack, par3EntityPlayer);
         return super.onItemRightClick(par1ItemStack, par2World, par3EntityPlayer);
     }
 
@@ -395,7 +396,7 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
     {
     	if (itemStack.getItemDamage() > 0)
         {
-            EnergyItems.checkAndSetItemOwner(itemStack, player);
+            SoulNetworkHandler.checkAndSetItemPlayer(itemStack, player);
 
             if (!player.capabilities.isCreativeMode)
             {

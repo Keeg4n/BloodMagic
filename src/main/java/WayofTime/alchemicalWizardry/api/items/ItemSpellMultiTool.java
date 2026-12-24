@@ -379,18 +379,23 @@ public class ItemSpellMultiTool extends Item
             return;
         }
 
+        if (par3Entity instanceof EntityPlayer && !SoulNetworkHandler.mayUse(toolStack, (EntityPlayer) par3Entity))
+        {
+            ((EntityPlayer) par3Entity).inventory.mainInventory[par4] = this.getContainedCrystal(toolStack);
+            return;
+        }
+
         SpellParadigmTool parad = this.loadParadigmFromStack(toolStack);
         int cost = parad.onUpdate(toolStack, world, par3Entity, par4, par5);
 
-        if (par3Entity instanceof EntityPlayer && cost > 0)
-            SpellGuard.pay(toolStack, (EntityPlayer) par3Entity, cost);
+        boolean paid = cost <= 0 || !(par3Entity instanceof EntityPlayer) || SoulNetworkHandler.syphonPassively(toolStack, (EntityPlayer) par3Entity, cost);
 
         int duration = Math.max(this.getDuration(toolStack, world), 0);
 
-        if (duration <= 0 && par3Entity instanceof EntityPlayer)
+        if ((duration <= 0 || !paid) && par3Entity instanceof EntityPlayer)
         {
             int banishCost = parad.onBanishTool(toolStack, world, par3Entity, par4, par5);
-            SpellGuard.pay(toolStack, (EntityPlayer) par3Entity, banishCost);
+            SoulNetworkHandler.syphonPassively(toolStack, (EntityPlayer) par3Entity, banishCost);
             ((EntityPlayer) par3Entity).inventory.mainInventory[par4] = this.getContainedCrystal(toolStack);
         }
     }

@@ -9,16 +9,26 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraft.util.ChatComponentTranslation;
 import WayofTime.alchemicalWizardry.api.event.AddToNetworkEvent;
 import WayofTime.alchemicalWizardry.api.event.ItemBindEvent;
 import WayofTime.alchemicalWizardry.api.event.ItemDrainInContainerEvent;
 import WayofTime.alchemicalWizardry.api.event.ItemDrainNetworkEvent;
+import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 
 public class SoulNetworkHandler
 {
+    /** Items bound to this name share one network and may be used by everybody. */
+    public static final String SERVER_WIDE_NETWORK = "Server-wide Soul Network";
+
+    /** Health paid for missing LP. Armour, potions and the absorption hearts do not help against it. */
+    public static final DamageSource LP_DAMAGE = new DamageSource("bloodmagic.lp").setDamageBypassesArmor().setDamageIsAbsolute();
+
+    private static final String FOREIGN_MESSAGE_TIME = "BMForeignItemMessage";
+
     public static boolean syphonFromNetworkWhileInContainer(ItemStack ist, int damageToBeDone)
     {
     	String ownerName = "";
@@ -141,9 +151,9 @@ public class SoulNetworkHandler
             }
             
             int drainAmount = syphonFromNetwork(event.ownerNetwork, event.drainAmount);
-            if(drainAmount == 0 || event.shouldDamage)
+            if((drainAmount == 0 || event.shouldDamage) && !drainHealth(player, event.damageAmount))
             {
-            	hurtPlayer(player, event.damageAmount);
+            	return false;
             }
             
             return (event.getResult() != Event.Result.DENY); //The event has been told to prevent the action but allow all repercussions of using the item.
@@ -151,9 +161,34 @@ public class SoulNetworkHandler
 
         int amount = SoulNetworkHandler.syphonFromNetwork(ist, drain);
 
-        hurtPlayer(player, drain - amount);
+        return drainHealth(player, healthForMissingLP(drain - amount));
+    }
 
-        return true;
+    /**
+     * The upkeep of an item that works by itself. Unlike a deliberate use it never hurts the holder.
+     *
+     * @return False if the network of the owner did not pay and the item has to stop. Always true if client-sided.
+     */
+    public static boolean syphonPassively(ItemStack ist, EntityPlayer player, int drain)
+    {
+        if (player.worldObj.isRemote)
+        {
+            return true;
+        }
+
+        if (!mayUse(ist, player))
+        {
+            return false;
+        }
+
+        ItemDrainNetworkEvent event = new ItemDrainNetworkEvent(player, getOwnerName(ist), ist, drain);
+
+        if (MinecraftForge.EVENT_BUS.post(event) || event.getResult() == Event.Result.DENY)
+        {
+            return false;
+        }
+
+        return event.drainAmount <= 0 || syphonFromNetwork(event.ownerNetwork, event.drainAmount) > 0 || player.capabilities.isCreativeMode;
     }
     
     public static boolean syphonAndDamageFromNetwork(String ownerName, EntityPlayer player, int damageToBeDone)
@@ -171,9 +206,7 @@ public class SoulNetworkHandler
         
         int amount = SoulNetworkHandler.syphonFromNetwork(ownerName, damageToBeDone);
 
-        hurtPlayer(player, damageToBeDone - amount);
-
-        return true;
+        return drainHealth(player, healthForMissingLP(damageToBeDone - amount));
     }
 
     public static boolean canSyphonFromOnlyNetwork(ItemStack ist, int damageToBeDone)
@@ -268,46 +301,85 @@ public class SoulNetworkHandler
 
     public static void hurtPlayer(EntityPlayer user, int energySyphoned)
     {
-        if (energySyphoned < 100 && energySyphoned > 0)
-        {
-            if (!user.capabilities.isCreativeMode)
-            {
-                user.setHealth((user.getHealth() - 1));
-
-                if (user.getHealth() <= 0.0005f)
-                {
-                    user.onDeath(DamageSource.generic);
-                }
-            }
-        } else if (energySyphoned >= 100)
-        {
-            if (!user.capabilities.isCreativeMode)
-            {
-                for (int i = 0; i < ((energySyphoned + 99) / 100); i++)
-                {
-                    user.setHealth((user.getHealth() - 1));
-
-                    if (user.getHealth() <= 0.0005f)
-                    {
-                        user.onDeath(DamageSource.generic);
-                        break;
-                    }
-                }
-            }
-        }
+        drainHealth(user, healthForMissingLP(energySyphoned));
     }
     
     public static void hurtPlayer(EntityPlayer user, float damage)
     {
-        if (!user.capabilities.isCreativeMode)
+        drainHealth(user, damage);
+    }
+
+    /** One health point for every started 100 LP. */
+    private static float healthForMissingLP(int missing)
+    {
+        return missing > 0 ? (missing + 99) / 100 : 0;
+    }
+
+    /**
+     * Takes health for missing LP as normal damage, so other mods see it and the death message is right.
+     *
+     * @return False if the player should have paid but did not, for example in a protected region.
+     */
+    public static boolean drainHealth(EntityPlayer player, float damage)
+    {
+        if (damage <= 0 || player.capabilities.isCreativeMode)
         {
-	        user.setHealth((user.getHealth() - damage));
-	
-	        if (user.getHealth() <= 0.0005f)
-	        {
-	            user.onDeath(DamageSource.generic);
-	        }
+            return true;
         }
+
+        if (player.worldObj.isRemote || player.getHealth() <= 0)
+        {
+            return false;
+        }
+
+        float health = player.getHealth();
+        float absorption = player.getAbsorptionAmount();
+        int resistantTime = player.hurtResistantTime;
+
+        //The price is neither skipped in the moment after a hit nor gives such a moment itself
+        player.hurtResistantTime = 0;
+        player.setAbsorptionAmount(0);
+        player.attackEntityFrom(LP_DAMAGE, damage);
+        player.hurtResistantTime = resistantTime;
+
+        boolean paid = player.getHealth() < health;
+        if (player.getHealth() > 0)
+        {
+            player.setAbsorptionAmount(absorption);
+        }
+        return paid;
+    }
+
+    /**
+     * Items without an owner, the ones of the player and the server-wide ones. An admin can allow the items of other players as well.
+     */
+    public static boolean mayUse(ItemStack item, EntityPlayer player)
+    {
+        String owner = getOwnerName(item);
+        return owner.equals("") || owner.equals(getUsername(player)) || owner.equals(SERVER_WIDE_NETWORK) || AlchemicalWizardry.allowForeignItems;
+    }
+
+    /**
+     * Same as mayUse, but tells the player why nothing happens. Not more than once in two seconds, a held mouse button asks every few ticks.
+     */
+    public static boolean checkMayUse(ItemStack item, EntityPlayer player)
+    {
+        if (mayUse(item, player))
+        {
+            return true;
+        }
+
+        if (!player.worldObj.isRemote)
+        {
+            long now = player.worldObj.getTotalWorldTime();
+            long last = player.getEntityData().getLong(FOREIGN_MESSAGE_TIME);
+            if (last == 0 || now < last || now - last >= 40)
+            {
+                player.getEntityData().setLong(FOREIGN_MESSAGE_TIME, now);
+                player.addChatMessage(new ChatComponentTranslation("message.bounditem.foreign", getOwnerName(item)));
+            }
+        }
+        return false;
     }
 
     public static void checkAndSetItemOwner(ItemStack item, EntityPlayer player)

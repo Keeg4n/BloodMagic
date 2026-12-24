@@ -10,7 +10,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
 public class EnergyItems extends Item implements IBindable
@@ -129,34 +128,39 @@ public class EnergyItems extends Item implements IBindable
 
     public static void hurtPlayer(EntityPlayer user, int energySyphoned)
     {
-        if (energySyphoned < 100 && energySyphoned > 0)
+        SoulNetworkHandler.hurtPlayer(user, energySyphoned);
+    }
+
+    /**
+     * Called every tick for an item that can be switched on. Takes the LP once per period and switches the item off, without hurting anybody,
+     * when the network is empty or the item is in the hands of another player.
+     *
+     * @return True if the item is on
+     */
+    public static boolean payUpkeep(ItemStack stack, EntityPlayer player, int cost, int period)
+    {
+        NBTTagCompound tag = stack.getTagCompound();
+
+        if (tag == null || !tag.getBoolean("isActive"))
         {
-            if (!user.capabilities.isCreativeMode)
-            {
-                user.setHealth((user.getHealth() - 1));
-
-                if (user.getHealth() <= 0.0005f)
-                {
-                    user.onDeath(DamageSource.generic);
-
-                }
-            }
-        } else if (energySyphoned >= 100)
-        {
-            if (!user.capabilities.isCreativeMode)
-            {
-                for (int i = 0; i < ((energySyphoned + 99) / 100); i++)
-                {
-                    user.setHealth((user.getHealth() - 1));
-
-                    if (user.getHealth() <= 0.0005f)
-                    {
-                        user.onDeath(DamageSource.generic);
-                        break;
-                    }
-                }
-            }
+            return false;
         }
+
+        if (player.worldObj.isRemote)
+        {
+            return true;
+        }
+
+        boolean due = player.worldObj.getTotalWorldTime() % period == tag.getInteger("worldTimeDelay") && !player.capabilities.isCreativeMode;
+
+        if (!SoulNetworkHandler.mayUse(stack, player) || due && !SoulNetworkHandler.syphonPassively(stack, player, cost))
+        {
+            tag.setBoolean("isActive", false);
+            stack.setItemDamage(stack.getMaxDamage());
+            return false;
+        }
+
+        return true;
     }
 
     public static boolean syphonAndDamageWhileInContainer(ItemStack ist, EntityPlayer player, int damageToBeDone)
@@ -172,7 +176,7 @@ public class EnergyItems extends Item implements IBindable
     //Global static methods
     public static boolean checkAndSetItemOwner(ItemStack item, EntityPlayer player)
     {
-        return !SpellHelper.isFakePlayer(player) && SoulNetworkHandler.checkAndSetItemPlayer(item, player);
+        return !SpellHelper.isFakePlayer(player) && SoulNetworkHandler.checkAndSetItemPlayer(item, player) && SoulNetworkHandler.checkMayUse(item, player);
     }
 
     public static void setItemOwner(ItemStack item, String ownerName)

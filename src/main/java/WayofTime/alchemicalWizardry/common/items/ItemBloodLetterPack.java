@@ -148,14 +148,16 @@ public class ItemBloodLetterPack extends ItemArmor implements ArmourUpgrade, IAl
     		return;
     	}
     	
-    	if(world.getWorldTime() % tickRate == 0)
+    	if(world.getTotalWorldTime() % tickRate == 0)
     	{
     		boolean shouldExecute = player.getHealth() / player.getMaxHealth() > activationPoint && this.getStoredLP(itemStack) < maxStored;
     		
     		if(shouldExecute)
     		{
-    			SoulNetworkHandler.hurtPlayer(player, 1.0f);
-    			this.setStoredLP(itemStack, Math.min(this.getStoredLP(itemStack) + conversionRate, maxStored));
+    			if(SoulNetworkHandler.drainHealth(player, 1.0f))
+    			{
+    				this.setStoredLP(itemStack, Math.min(this.getStoredLP(itemStack) + conversionRate, maxStored));
+    			}
     		}
     	}
     }

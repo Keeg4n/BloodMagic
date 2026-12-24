@@ -118,6 +118,7 @@ public class BloodMagicConfiguration
 //		AlchemicalWizardry.lockdownAltar = config.get("WimpySettings", "LockdownAltarWithRegen", true).getBoolean();
 		AlchemicalWizardry.lockdownAltar = false;
 		AlchemicalWizardry.disableBoundToolsRightClick = config.get("WimpySettings", "disableBoundToolsRightClick", false).getBoolean(false);
+		AlchemicalWizardry.allowForeignItems = config.get("WimpySettings", "allowForeignItems", false, "Let players use sigils, bound tools and spell crystals bound to somebody else. The LP come from the network of the owner. Set the same value on the clients.").getBoolean(false);
 
 		AlchemicalWizardry.ritualDisabledWater = config.get("Ritual Blacklist", "Ritual of the Full Spring", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledLava = config.get("Ritual Blacklist", "Serenade of the Nether", false).getBoolean(false);

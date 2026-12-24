@@ -111,7 +111,7 @@ public class ArmourInhibitor extends EnergyItems
         if (tag.getBoolean("isActive"))
         {
             par1ItemStack.setItemDamage(1);
-            tag.setInteger("worldTimeDelay", (int) (par2World.getWorldTime() - 1) % tickDelay);
+            tag.setInteger("worldTimeDelay", (int) ((par2World.getTotalWorldTime() - 1) % tickDelay));
         } else
         {
             par1ItemStack.setItemDamage(par1ItemStack.getMaxDamage());
@@ -135,12 +135,8 @@ public class ArmourInhibitor extends EnergyItems
             par1ItemStack.setTagCompound(new NBTTagCompound());
         }
 
-        if (par1ItemStack.getTagCompound().getBoolean("isActive"))
+        if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, 0, tickDelay))
         {
-            if (par2World.getWorldTime() % tickDelay == par1ItemStack.getTagCompound().getInteger("worldTimeDelay"))
-            {
-            }
-
             //TODO Do stuff
             par3EntityPlayer.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionInhibit.id, 2, 0));
         }

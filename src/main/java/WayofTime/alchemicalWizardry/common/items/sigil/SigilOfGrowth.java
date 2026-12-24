@@ -146,9 +146,10 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
         if (tag.getBoolean("isActive") && EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, getEnergyUsed()))
         {
             par1ItemStack.setItemDamage(1);
-            tag.setInteger("worldTimeDelay", (int) (par2World.getWorldTime() - 1) % tickDelay);
+            tag.setInteger("worldTimeDelay", (int) ((par2World.getTotalWorldTime() - 1) % tickDelay));
         } else
         {
+            tag.setBoolean("isActive", false);
             par1ItemStack.setItemDamage(par1ItemStack.getMaxDamage());
         }
 
@@ -168,15 +169,8 @@ public class SigilOfGrowth extends EnergyItems implements ArmourUpgrade, ISigil
             par1ItemStack.setTagCompound(new NBTTagCompound());
         }
 
-        if (par1ItemStack.getTagCompound().getBoolean("isActive"))
+        if (EnergyItems.payUpkeep(par1ItemStack, (EntityPlayer) par3Entity, getEnergyUsed(), tickDelay))
         {
-            if (par2World.getWorldTime() % tickDelay == par1ItemStack.getTagCompound().getInteger("worldTimeDelay"))
-            {
-                if(!EnergyItems.syphonBatteries(par1ItemStack, (EntityPlayer) par3Entity, getEnergyUsed()))
-                {
-                	par1ItemStack.getTagCompound().setBoolean("isActive", false);
-                }
-            }
             int range = 3;
             int verticalRange = 2;
             int posX = (int) Math.round(par3Entity.posX - 0.5f);

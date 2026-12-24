@@ -53,7 +53,8 @@ public class EnergyBattery extends Item implements ArmourUpgrade, IBindable, IBl
 
     public ItemStack onItemRightClick(ItemStack par1ItemStack, World par2World, EntityPlayer par3EntityPlayer)
     {
-        if (!EnergyItems.checkAndSetItemOwner(par1ItemStack, par3EntityPlayer))
+        //The orb of somebody else is fine here: the player gives own health to that network
+        if (SpellHelper.isFakePlayer(par3EntityPlayer) || !SoulNetworkHandler.checkAndSetItemPlayer(par1ItemStack, par3EntityPlayer))
         {
             return par1ItemStack;
         }
@@ -90,8 +91,10 @@ public class EnergyBattery extends Item implements ArmourUpgrade, IBindable, IBl
         	SoulNetworkHandler.setMaxOrbToMax(itemTag.getString("ownerName"), this.orbLevel);
         }
 
-        SoulNetworkHandler.addCurrentEssenceToMaximum(itemTag.getString("ownerName"), 200, this.getMaxEssence());
-        EnergyItems.hurtPlayer(par3EntityPlayer, 200);
+        if (SoulNetworkHandler.drainHealth(par3EntityPlayer, 2))
+        {
+            SoulNetworkHandler.addCurrentEssenceToMaximum(itemTag.getString("ownerName"), 200, this.getMaxEssence());
+        }
         return par1ItemStack;
     }
 

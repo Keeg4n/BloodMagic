@@ -117,9 +117,10 @@ public class SigilOfTheBridge extends EnergyItems implements ArmourUpgrade, ISig
         if (tag.getBoolean("isActive") && EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, getEnergyUsed()))
         {
             par1ItemStack.setItemDamage(1);
-            tag.setInteger("worldTimeDelay", (int) (par2World.getWorldTime() - 1) % tickDelay);
+            tag.setInteger("worldTimeDelay", (int) ((par2World.getTotalWorldTime() - 1) % tickDelay));
         } else
         {
+            tag.setBoolean("isActive", false);
             par1ItemStack.setItemDamage(par1ItemStack.getMaxDamage());
         }
 
@@ -141,17 +142,11 @@ public class SigilOfTheBridge extends EnergyItems implements ArmourUpgrade, ISig
             par1ItemStack.setTagCompound(new NBTTagCompound());
         }
 
-        if (par1ItemStack.getTagCompound().getBoolean("isActive"))
+        if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, this.getLPUsed(par1ItemStack), tickDelay))
         {
-            if (par2World.getWorldTime() % tickDelay == par1ItemStack.getTagCompound().getInteger("worldTimeDelay"))
+            if (par2World.getTotalWorldTime() % tickDelay == par1ItemStack.getTagCompound().getInteger("worldTimeDelay"))
             {
-                if(EnergyItems.syphonBatteries(par1ItemStack, (EntityPlayer) par3Entity, this.getLPUsed(par1ItemStack)))
-                {
-                    this.setLPUsed(par1ItemStack, 0);
-                }else
-                {
-                	par1ItemStack.getTagCompound().setBoolean("isActive", false);
-                }
+                this.setLPUsed(par1ItemStack, 0);
             }
             if (!par3EntityPlayer.onGround && !par3EntityPlayer.isSneaking())
             {

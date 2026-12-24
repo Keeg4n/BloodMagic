@@ -68,10 +68,15 @@ public class EnergyBlast extends EnergyItems
     {
         final int maxDelay = 15;
 
-        if (!EnergyItems.checkAndSetItemOwner(par1ItemStack, par3EntityPlayer) || par3EntityPlayer.isSneaking())
+        if (!EnergyItems.checkAndSetItemOwner(par1ItemStack, par3EntityPlayer))
+        {
+            return par1ItemStack;
+        }
+
+        if (par3EntityPlayer.isSneaking())
         {
             this.setActivated(par1ItemStack, !getActivated(par1ItemStack));
-            par1ItemStack.getTagCompound().setInteger("worldTimeDelay", (int) (par2World.getWorldTime() - 1) % 100);
+            par1ItemStack.getTagCompound().setInteger("worldTimeDelay", (int) ((par2World.getTotalWorldTime() - 1) % 100));
             return par1ItemStack;
         }
 
@@ -124,16 +129,7 @@ public class EnergyBlast extends EnergyItems
             this.setDelay(par1ItemStack, delay - 1);
         }
 
-        if (par2World.getWorldTime() % 100 == par1ItemStack.getTagCompound().getInteger("worldTimeDelay") && par1ItemStack.getTagCompound().getBoolean("isActive"))
-        {
-            if (!par3EntityPlayer.capabilities.isCreativeMode)
-            {
-                if(!EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, 50))
-                {
-                	this.setActivated(par1ItemStack, false);
-                }
-            }
-        }
+        EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, 50, 100);
 
         par1ItemStack.setItemDamage(0);
     }
@@ -168,7 +164,8 @@ public class EnergyBlast extends EnergyItems
 
         if (itemTag == null)
         {
-            par1ItemStack.setTagCompound(new NBTTagCompound());
+            itemTag = new NBTTagCompound();
+            par1ItemStack.setTagCompound(itemTag);
         }
 
         itemTag.setBoolean("isActive", newActivated);
@@ -180,7 +177,8 @@ public class EnergyBlast extends EnergyItems
 
         if (itemTag == null)
         {
-            par1ItemStack.setTagCompound(new NBTTagCompound());
+            itemTag = new NBTTagCompound();
+            par1ItemStack.setTagCompound(itemTag);
         }
 
         return itemTag.getBoolean("isActive");
@@ -192,7 +190,8 @@ public class EnergyBlast extends EnergyItems
 
         if (itemTag == null)
         {
-            par1ItemStack.setTagCompound(new NBTTagCompound());
+            itemTag = new NBTTagCompound();
+            par1ItemStack.setTagCompound(itemTag);
         }
 
         itemTag.setInteger("delay", newDelay);
@@ -204,7 +203,8 @@ public class EnergyBlast extends EnergyItems
 
         if (itemTag == null)
         {
-            par1ItemStack.setTagCompound(new NBTTagCompound());
+            itemTag = new NBTTagCompound();
+            par1ItemStack.setTagCompound(itemTag);
         }
 
         return itemTag.getInteger("delay");
