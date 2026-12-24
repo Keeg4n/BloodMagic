@@ -28,6 +28,7 @@ public class LifeBucketHandler
         // refused is cancelled: the vanilla bucket must not try the same block again
         if (!event.entityPlayer.canPlayerEdit(pos.blockX, pos.blockY, pos.blockZ, pos.sideHit, event.current) || !ClaimGuard.canBreak(event.entityPlayer, event.world, pos.blockX, pos.blockY, pos.blockZ))
         {
+            event.world.markBlockForUpdate(pos.blockX, pos.blockY, pos.blockZ);
             event.setCanceled(true);
             return;
         }

@@ -17,6 +17,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -96,7 +97,7 @@ public class SigilVoid extends ItemBucket implements ArmourUpgrade, ISigil
         {
             FluidStack amount = ((IFluidHandler) tile).drain(ForgeDirection.getOrientation(side), 1000, false);
 
-            if (amount != null && amount.amount > 0 && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+            if (amount != null && amount.amount > 0 && ClaimGuard.canTouch(player, world, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
             {
                 ((IFluidHandler) tile).drain(ForgeDirection.getOrientation(side), 1000, true);
                 return true;
@@ -140,7 +141,7 @@ public class SigilVoid extends ItemBucket implements ArmourUpgrade, ISigil
             return false;
         }
 
-        if (SpellHelper.isBlockFluid(world.getBlock(x, y, z)) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+        if (SpellHelper.isBlockFluid(world.getBlock(x, y, z)) && ClaimGuard.canBreak(player, world, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
         {
             world.setBlockToAir(x, y, z);
             return true;

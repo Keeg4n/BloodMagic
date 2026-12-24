@@ -23,6 +23,7 @@ import net.minecraftforge.fluids.IFluidHandler;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -99,7 +100,7 @@ public class SigilWater extends ItemBucket implements ArmourUpgrade, ISigil
             FluidStack fluid = new FluidStack(FluidRegistry.WATER, 1000);
             int amount = ((IFluidHandler) tile).fill(ForgeDirection.getOrientation(side), fluid, false);
 
-            if (amount > 0 && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+            if (amount > 0 && ClaimGuard.canTouch(player, world, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
             {
                 ((IFluidHandler) tile).fill(ForgeDirection.getOrientation(side), fluid, true);
             }
@@ -147,7 +148,7 @@ public class SigilWater extends ItemBucket implements ArmourUpgrade, ISigil
                 return false;
             }
 
-            if(this.canPlaceContainedLiquid(world, x, y, z, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+            if(this.canPlaceContainedLiquid(world, x, y, z, x, y, z) && mayReplace(player, world, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
             {
             	return this.tryPlaceContainedLiquid(world, x, y, z, x, y, z);
             }
@@ -156,6 +157,21 @@ public class SigilWater extends ItemBucket implements ArmourUpgrade, ISigil
 
         return false;
         
+    }
+
+    /** Asked about the block the liquid takes the place of, that is the one beside the clicked block. */
+    static boolean mayReplace(EntityPlayer player, World world, int x, int y, int z)
+    {
+        return world.getBlock(x, y, z).getMaterial().isLiquid() ? ClaimGuard.canPlace(player, world, x, y, z) : ClaimGuard.canBreak(player, world, x, y, z);
+    }
+
+    /** Torches, flowers and the like drop instead of vanishing, as with a bucket. */
+    static void breakReplaced(World world, int x, int y, int z)
+    {
+        if (!world.isAirBlock(x, y, z) && !world.getBlock(x, y, z).getMaterial().isLiquid())
+        {
+            world.func_147480_a(x, y, z, true);
+        }
     }
 
     /**
@@ -181,6 +197,7 @@ public class SigilWater extends ItemBucket implements ArmourUpgrade, ISigil
                 }
             } else
             {
+                breakReplaced(par1World, par8, par9, par10);
                 par1World.setBlock(par8, par9, par10, this.isFull, 0, 3);
                 par1World.markBlockForUpdate(par8, par9, par10);
             }

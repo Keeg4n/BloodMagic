@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.items.sigil;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ISigil;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
@@ -355,9 +356,6 @@ public class SigilFluid extends Item implements IFluidContainerItem, ISigil
                         }
                         Fluid fluid = FluidRegistry.lookupFluidForBlock(block);
 
-                        AlchemicalWizardry.logger.info("x: " + (i - range) + " y: " + (j - range) + " z: " + (k - range));
-
-
                         if (fluid == null || world.getBlockMetadata(x + i - range, y + j - range, z + k - range) != 0)
                         {
                             continue;
@@ -368,7 +366,7 @@ public class SigilFluid extends Item implements IFluidContainerItem, ISigil
 
                         int amount = this.fill(container, fillStack, false);
 
-                        if ((amount > 0 && forceFill) || (amount >= 1000 && !forceFill))
+                        if (((amount > 0 && forceFill) || (amount >= 1000 && !forceFill)) && ClaimGuard.canBreak(player, world, x + i - range, y + j - range, z + k - range))
                         {
                             {
                                 world.setBlockToAir(x + i - range, y + j - range, z + k - range);
@@ -407,7 +405,7 @@ public class SigilFluid extends Item implements IFluidContainerItem, ISigil
                     return container;
                 }
 
-                if (!player.canPlayerEdit(i, j, k, movingobjectposition.sideHit, container))
+                if (!player.canPlayerEdit(i, j, k, movingobjectposition.sideHit, container) || !ClaimGuard.canTouch(player, world, i, j, k))
                 {
                     return container;
                 }
@@ -510,7 +508,7 @@ public class SigilFluid extends Item implements IFluidContainerItem, ISigil
                         ++i;
                     }
 
-                    if (!player.canPlayerEdit(i, j, k, movingobjectposition.sideHit, container))
+                    if (!player.canPlayerEdit(i, j, k, movingobjectposition.sideHit, container) || !ClaimGuard.canTouch(player, world, i, j, k))
                     {
                         return container;
                     }
@@ -584,7 +582,7 @@ public class SigilFluid extends Item implements IFluidContainerItem, ISigil
 
                 TileEntity tile = world.getTileEntity(i, j, k);
 
-                if (tile instanceof IFluidHandler)
+                if (tile instanceof IFluidHandler && ClaimGuard.canTouch(player, world, movingobjectposition.blockX, movingobjectposition.blockY, movingobjectposition.blockZ))
                 {
                     int amount = ((IFluidHandler) tile).fill(ForgeDirection.getOrientation(movingobjectposition.sideHit), fluid, true);
 
@@ -615,7 +613,7 @@ public class SigilFluid extends Item implements IFluidContainerItem, ISigil
 
                 TileEntity tile = world.getTileEntity(i, j, k);
 
-                if (tile instanceof IFluidHandler)
+                if (tile instanceof IFluidHandler && ClaimGuard.canTouch(player, world, movingobjectposition.blockX, movingobjectposition.blockY, movingobjectposition.blockZ))
                 {
                     FluidStack fluidAmount = ((IFluidHandler) tile).drain(ForgeDirection.getOrientation(movingobjectposition.sideHit), this.getCapacity(container), false);
 

@@ -24,6 +24,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.common.items.EnergyBattery;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -98,7 +99,7 @@ public class SigilLava extends ItemBucket implements ArmourUpgrade, ISigil
             FluidStack fluid = new FluidStack(FluidRegistry.LAVA, 1000);
             int amount = ((IFluidHandler) tile).fill(ForgeDirection.getOrientation(side), fluid, false);
 
-            if (amount > 0 && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+            if (amount > 0 && ClaimGuard.canTouch(player, world, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
             {
                 ((IFluidHandler) tile).fill(ForgeDirection.getOrientation(side), fluid, true);
             }
@@ -146,7 +147,7 @@ public class SigilLava extends ItemBucket implements ArmourUpgrade, ISigil
                 return false;
             }
 
-            if(this.canPlaceContainedLiquid(world, x, y, z, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
+            if(this.canPlaceContainedLiquid(world, x, y, z, x, y, z) && SigilWater.mayReplace(player, world, x, y, z) && EnergyItems.syphonBatteries(stack, player, getEnergyUsed()))
             {
             	return this.tryPlaceContainedLiquid(world, x, y, z, x, y, z);
             }
@@ -168,6 +169,7 @@ public class SigilLava extends ItemBucket implements ArmourUpgrade, ISigil
             return false;
         } else
         {
+            SigilWater.breakReplaced(par1World, par8, par9, par10);
             par1World.setBlock(par8, par9, par10, this.isFull, 0, 3);
             return true;
         }
