@@ -28,7 +28,8 @@ public class BlockSchematicSaver extends BlockContainer
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float what, float these, float are)
     {
-        if (world.isRemote)
+        // scans up to 200 blocks to every side and writes a file on the server
+        if (world.isRemote || !player.canCommandSenderUseCommand(2, ""))
         {
             return false;
         }
