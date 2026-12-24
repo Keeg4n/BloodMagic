@@ -92,6 +92,7 @@ public class RitualEffectDemonPortal extends RitualEffect
         		world.setBlock(x, y+1, z, ModBlocks.blockDemonPortal);
         		
         		TEDemonPortal portal = (TEDemonPortal) world.getTileEntity(x, y + 1, z);
+        		portal.setOwner(ritualStone.getOwner());
         		portal.start();
         		
         		// the reagents are spent, the next portal has to be paid for again
@@ -106,7 +107,7 @@ public class RitualEffectDemonPortal extends RitualEffect
     /** May the owner have the portal in the place of the altar above the stone. */
     private boolean canOpenPortal(EntityPlayer owner, World world, int x, int y, int z)
     {
-    	return ClaimGuard.canTouch(owner, world, x, y + 1, z);
+    	return TEDemonPortal.canOpenAt(world, x, z) && ClaimGuard.canTouch(owner, world, x, y + 1, z);
     }
 
     public boolean checkCreatePortal(IMasterRitualStone ritualStone)
