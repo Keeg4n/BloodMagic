@@ -177,7 +177,7 @@ public class RitualEffectSphereCreator extends RitualEffect
             }
             
             ritualStone.setActive(false);
-            this.setLastPosition(ritualStone.getCustomRitualTag(), new Int3(i, j, k));
+            ritualStone.setCustomRitualTag(new NBTTagCompound());
         }
     }
 

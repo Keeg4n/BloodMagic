@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Random;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -22,6 +21,7 @@ import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.demonVillage.tileEntity.TEDemonPortal;
 import WayofTime.alchemicalWizardry.api.tile.IBloodAltar;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEBellJar;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 
 public class RitualEffectDemonPortal extends RitualEffect
 {
@@ -47,6 +47,12 @@ public class RitualEffectDemonPortal extends RitualEffect
             SoulNetworkHandler.causeNauseaToPlayer(owner);
         } else
         {
+        	// asked before anything is charged
+        	if(!this.canOpenPortal(RitualAccess.owner(ritualStone), world, x, y, z))
+        	{
+        		return;
+        	}
+        	
         	NBTTagCompound tag = ritualStone.getCustomRitualTag();
         	
         	boolean reagentsFulfilled = true;
@@ -88,11 +94,19 @@ public class RitualEffectDemonPortal extends RitualEffect
         		TEDemonPortal portal = (TEDemonPortal) world.getTileEntity(x, y + 1, z);
         		portal.start();
         		
+        		// the reagents are spent, the next portal has to be paid for again
+        		ritualStone.setCustomRitualTag(new NBTTagCompound());
         		ritualStone.setActive(false);
         	}
         	
             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
         }
+    }
+
+    /** May the owner have the portal in the place of the altar above the stone. */
+    private boolean canOpenPortal(EntityPlayer owner, World world, int x, int y, int z)
+    {
+    	return ClaimGuard.canTouch(owner, world, x, y + 1, z);
     }
 
     public boolean checkCreatePortal(IMasterRitualStone ritualStone)
@@ -117,7 +131,7 @@ public class RitualEffectDemonPortal extends RitualEffect
     
     public void createRandomLightning(World world, int x, int y, int z)
     {
-    	world.addWeatherEffect(new EntityLightningBolt(world, x + rand.nextInt(10) - rand.nextInt(10), y + 1, z + rand.nextInt(10) - rand.nextInt(10)));
+    	RitualAccess.showLightning(world, x + rand.nextInt(10) - rand.nextInt(10), y + 1, z + rand.nextInt(10) - rand.nextInt(10));
     }
     
     @Override
@@ -126,6 +140,12 @@ public class RitualEffectDemonPortal extends RitualEffect
     	if(!checkJars(ritualStone))
     	{
     		player.addChatMessage(new ChatComponentTranslation("message.ritualdemonportal.missingjar"));
+    		return false;
+    	}
+    	
+    	if(!this.canOpenPortal(player, ritualStone.getWorld(), ritualStone.getXCoord(), ritualStone.getYCoord(), ritualStone.getZCoord()))
+    	{
+    		player.addChatMessage(new ChatComponentTranslation("message.masterstone.somethingstoppedyou"));
     		return false;
     	}
         return true;

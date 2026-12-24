@@ -30,6 +30,7 @@ import WayofTime.alchemicalWizardry.api.rituals.LocalRitualStorage;
 import WayofTime.alchemicalWizardry.api.rituals.RitualBreakMethod;
 import WayofTime.alchemicalWizardry.api.rituals.Rituals;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import cpw.mods.fml.common.eventhandler.Event;
 
@@ -223,6 +224,13 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
             return;
         }
 
+        // someone else's running ritual is taken over only by those who could break the stone
+        if (this.isActive && !this.owner.isEmpty() && !this.owner.equals(crystalOwner) && !ClaimGuard.canTouch(player, world, xCoord, yCoord, zCoord))
+        {
+            player.addChatMessage(new ChatComponentTranslation("message.masterstone.somethingstoppedyou"));
+            return;
+        }
+
         //TODO
         RitualActivatedEvent event = new RitualActivatedEvent(this, crystalOwner, testRitual, player, activationCrystal, crystalLevel);
         if(MinecraftForge.EVENT_BUS.post(event) || event.getResult() == Event.Result.DENY)
@@ -287,6 +295,14 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
             Rituals.onRitualBroken(this, this.currentRitualString, RitualBreakMethod.ACTIVATE);
         }
         this.setOwner(eventOwnerKey);
+
+        // positions and amounts saved by another ritual mean nothing to this one
+        if (!testRitual.equals(customRitualTag.getString("ritual")))
+        {
+            customRitualTag = new NBTTagCompound();
+            customRitualTag.setString("ritual", testRitual);
+        }
+
         cooldown = Rituals.getInitialCooldown(testRitual);
         var1 = 0;
         currentRitualString = testRitual;
@@ -329,7 +345,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
             return;
         }
 
-        int worldTime = (int) (worldObj.getWorldTime() % 24000);
+        int worldTime = (int) (worldObj.getTotalWorldTime() % 24000);
 
         if (worldObj.isRemote)
         {
