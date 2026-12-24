@@ -39,6 +39,6 @@ public class Int3
     @Override
     public int hashCode()
     {
-        return this.xCoord + this.yCoord << 8 + this.zCoord << 16;
+        return (this.xCoord * 31 + this.zCoord) * 31 + this.yCoord;
     }
 }

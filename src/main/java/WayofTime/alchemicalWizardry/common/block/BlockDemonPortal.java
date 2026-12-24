@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.block;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -9,6 +10,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.common.demonVillage.DemonPortalRegistry;
 import WayofTime.alchemicalWizardry.common.demonVillage.tileEntity.TEDemonPortal;
 
 public class BlockDemonPortal extends BlockContainer
@@ -39,6 +41,17 @@ public class BlockDemonPortal extends BlockContainer
 		}
 		
     	super.onBlockHarvested(world, x, y, z, meta, player);
+    }
+
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int meta)
+    {
+        if (!world.isRemote)
+        {
+            DemonPortalRegistry.remove(world, x, y, z);
+        }
+
+        super.breakBlock(world, x, y, z, block, meta);
     }
 
     @Override

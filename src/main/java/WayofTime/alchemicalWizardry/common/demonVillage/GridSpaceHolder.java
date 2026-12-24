@@ -1,10 +1,7 @@
 package WayofTime.alchemicalWizardry.common.demonVillage;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
-import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.common.demonVillage.tileEntity.TEDemonPortal;
-import net.minecraft.block.Block;
-import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 public class GridSpaceHolder
@@ -14,6 +11,7 @@ public class GridSpaceHolder
     public int posXRadius; //matrix in each direction
     public int negZRadius;
     public int posZRadius;
+    public int limit = Integer.MAX_VALUE; //Nothing is placed further than this from the centre
 
     public GridSpaceHolder()
     {
@@ -180,7 +178,7 @@ public class GridSpaceHolder
                             zOff = j;
                             break;
                     }
-                    if (!master.getGridSpace(xInit + xOff, zInit + zOff).isEmpty())
+                    if (Math.abs(xInit + xOff) > master.limit || Math.abs(zInit + zOff) > master.limit || !master.getGridSpace(xInit + xOff, zInit + zOff).isEmpty())
                     {
                         return false;
                     }
@@ -234,57 +232,6 @@ public class GridSpaceHolder
                     AlchemicalWizardry.logger.info("Grid space (" + (xInit + xOff) + "," + (zInit + zOff) + ")");
 
                     master.setGridSpace(xInit + xOff, zInit + zOff, new GridSpace(type, yLevel));
-                }
-            }
-        }
-    }
-
-    public void destroyAllInGridSpaces(World world, int xCoord, int yCoord, int zCoord, ForgeDirection dir)
-    {
-        for (int i = -negXRadius; i <= posXRadius; i++)
-        {
-            for (int j = -negZRadius; j <= posZRadius; j++)
-            {
-                GridSpace thisSpace = this.getGridSpace(i, j);
-                if (thisSpace.isEmpty())
-                {
-                    continue;
-                }
-
-                int xOff;
-                int zOff;
-
-                switch (dir)
-                {
-                    case SOUTH:
-                        xOff = -i;
-                        zOff = -j;
-                        break;
-                    case WEST:
-                        xOff = j;
-                        zOff = -i;
-                        break;
-                    case EAST:
-                        xOff = -j;
-                        zOff = i;
-                        break;
-                    default:
-                        xOff = i;
-                        zOff = j;
-                        break;
-                }
-
-                for (int l = -2; l <= 2; l++)
-                {
-                    for (int m = -2; m <= 2; m++)
-                    {
-                        Block block = world.getBlock(xCoord + xOff * 5 + l, yCoord, zCoord + zOff * 5 + m);
-                        if (block == ModBlocks.blockDemonPortal)
-                        {
-                            continue;
-                        }
-                        world.setBlockToAir(xCoord + xOff * 5 + l, yCoord, zCoord + zOff * 5 + m);
-                    }
                 }
             }
         }

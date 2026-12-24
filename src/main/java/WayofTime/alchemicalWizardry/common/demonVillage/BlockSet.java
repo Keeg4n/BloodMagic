@@ -271,6 +271,10 @@ public class BlockSet
     public static Block getBlockForString(String str)
     {
         String[] parts = str.split(":");
+        if (parts.length < 2)
+        {
+            return null;
+        }
         String modId = parts[0];
         String name = parts[1];
         return GameRegistry.findBlock(modId, name);
@@ -298,6 +302,22 @@ public class BlockSet
         }
     }
 
+    /** The offset of a schematic block when the building is turned to this side. */
+    public static Int3 rotate(Int3 position, ForgeDirection dir)
+    {
+        switch (dir)
+        {
+            case SOUTH:
+                return new Int3(-position.xCoord, position.yCoord, -position.zCoord);
+            case WEST:
+                return new Int3(position.zCoord, position.yCoord, -position.xCoord);
+            case EAST:
+                return new Int3(-position.zCoord, position.yCoord, position.xCoord);
+            default:
+                return position;
+        }
+    }
+
     public void buildAtIndex(TEDemonPortal teDemonPortal, World world, int xCoord, int yCoord, int zCoord, ForgeDirection dir, int index, boolean populateInventories, int tier)
     {
         Block block = this.getBlock();
@@ -306,41 +326,23 @@ public class BlockSet
             return;
         }
 
-        Int3 position = positions.get(index);
-        int xOff = position.xCoord;
-        int yOff = position.yCoord;
-        int zOff = position.zCoord;
-        int meta = this.getMetaForDirection(dir);
+        Int3 offset = rotate(positions.get(index), dir);
+        int x = xCoord + offset.xCoord;
+        int y = yCoord + offset.yCoord;
+        int z = zCoord + offset.zCoord;
 
-        switch (dir)
+        if (!teDemonPortal.setVillageBlock(x, y, z, block, this.getMetaForDirection(dir)))
         {
-            case NORTH:
-                break;
-            case SOUTH:
-                xOff *= -1;
-                zOff *= -1;
-                break;
-            case WEST:
-                int temp = zOff;
-                zOff = xOff * -1;
-                xOff = temp;
-                break;
-            case EAST:
-                int temp2 = zOff * -1;
-                zOff = xOff;
-                xOff = temp2;
-                break;
-            default:
+            return;
         }
 
-        world.setBlock(xCoord + xOff, yCoord + yOff, zCoord + zOff, block, meta, 3);
         if(populateInventories)
         {
-        	this.populateIfIInventory(world, xCoord + xOff, yCoord + yOff, zCoord + zOff, tier);
+        	this.populateIfIInventory(world, x, y, z, tier);
         }
         if(block instanceof IBlockPortalNode)
         {
-        	TileEntity tile = world.getTileEntity(xCoord + xOff, yCoord + yOff, zCoord + zOff);
+        	TileEntity tile = world.getTileEntity(x, y, z);
         	if(tile instanceof ITilePortalNode)
         	{
         		((ITilePortalNode) tile).setPortalLocation(teDemonPortal); 
@@ -355,14 +357,6 @@ public class BlockSet
     	{
     		DemonVillageLootRegistry.populateChest((IInventory)tile, tier);
     	}
-    }
-
-    public void buildAll(TEDemonPortal teDemonPortal, World world, int xCoord, int yCoord, int zCoord, ForgeDirection dir, boolean populateInventories, int tier)
-    {
-        for (int i = 0; i < positions.size(); i++)
-        {
-            this.buildAtIndex(teDemonPortal, world, xCoord, yCoord, zCoord, dir, i, populateInventories, tier);
-        }
     }
 
     public boolean isContained(Block block, int defaultMeta)

@@ -1,5 +1,8 @@
 package WayofTime.alchemicalWizardry.common.demonVillage;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFlower;
 import net.minecraft.block.material.Material;
@@ -32,6 +35,9 @@ public class DemonVillagePath
         this.length = length;
     }
 
+    /**
+     * The whole road is planned first and laid only if every block of it is allowed.
+     */
     public Int3AndBool constructFullPath(TEDemonPortal portal, World world, int clearance)
     {
         int xi = this.xPos;
@@ -40,26 +46,58 @@ public class DemonVillagePath
         int rad = this.getRoadRadius();
         int value = 0;
 
-        int finalYPos = this.constructPartialPath(portal, world, clearance, xi - rad * dir.offsetX, yi, zi - rad * dir.offsetZ, dir, length + rad, false);
+        List<Int3> road = new ArrayList<Int3>();
+        List<Int3> tunnel = new ArrayList<Int3>();
+
+        int finalYPos = this.constructPartialPath(world, clearance, xi - rad * dir.offsetX, yi, zi - rad * dir.offsetZ, dir, length + rad, null, null);
 
         for (int i = -rad; i <= rad; i++)
         {
-            value = Math.max(this.constructPartialPath(portal, world, clearance, xi - rad * dir.offsetX + i * dir.offsetZ, yi, zi - rad * dir.offsetZ + i * dir.offsetX, dir, length + 2 * rad, true), value);
+            value = Math.max(this.constructPartialPath(world, clearance, xi - rad * dir.offsetX + i * dir.offsetZ, yi, zi - rad * dir.offsetZ + i * dir.offsetX, dir, length + 2 * rad, road, tunnel), value);
             if(TEDemonPortal.printDebug)
             System.out.println("" + (length + 2 * rad) + ", " + value + "");
         }
 
         Int3 position = new Int3(xi, finalYPos, zi);
 
+        if (!portal.canChangeAll(road) || !portal.canChangeAll(tunnel))
+        {
+            Int3AndBool refused = new Int3AndBool(position, false);
+            refused.refused = true;
+            return refused;
+        }
+
+        for (Int3 pos : road)
+        {
+            portal.setVillageBlock(pos.xCoord, pos.yCoord, pos.zCoord, portal.getRoadBlock(), portal.getRoadMeta());
+        }
+
+        for (Int3 pos : tunnel)
+        {
+            portal.setVillageBlock(pos.xCoord, pos.yCoord, pos.zCoord, Blocks.air, 0);
+        }
+
         boolean bool = value >= length + 2 * rad;
 
         return new Int3AndBool(position, bool);
+    }
+
+    /** The chunks the road looks at, with the neighbours which are told about the changed blocks. */
+    public boolean isLoaded(World world)
+    {
+        int reach = length + 2 * this.getRoadRadius() + 1;
+        int side = this.getRoadRadius() + 1;
+        int x2 = xPos + dir.offsetX * reach;
+        int z2 = zPos + dir.offsetZ * reach;
+
+        return world.checkChunksExist(Math.min(xPos, x2) - side, 0, Math.min(zPos, z2) - side, Math.max(xPos, x2) + side, 0, Math.max(zPos, z2) + side);
     }
 
     public class Int3AndBool
     {
     	public Int3 coords;
     	public boolean bool;
+    	public boolean refused; // a claim, a tile entity or an unbreakable block is in the way
     	public Int3AndBool(Int3 int3, boolean bool)
     	{
     		this.coords = int3;
@@ -69,7 +107,6 @@ public class DemonVillagePath
 
     /**
      *
-     * @param portal
      * @param world
      * @param clearance
      * @param xi
@@ -77,91 +114,71 @@ public class DemonVillagePath
      * @param zi
      * @param dir
      * @param length
-     * @param doConstruct
-     * @return				length if doConstruct, yi if !doConstruct
+     * @param road          the blocks to turn into the road are added here, null - only look for the final height
+     * @param tunnel        the blocks to dig out above the road
+     * @return				length if a road is planned, yi if not
      */
-    public int constructPartialPath(TEDemonPortal portal, World world, int clearance, int xi, int yi, int zi, ForgeDirection dir, int length, boolean doConstruct)
+    public int constructPartialPath(World world, int clearance, int xi, int yi, int zi, ForgeDirection dir, int length, List<Int3> road, List<Int3> tunnel)
     {
+        boolean doConstruct = road != null;
+
         for (int i = 0; i < length; i++)
         {
-            int xOffset = i * dir.offsetX;
-            int zOffset = i * dir.offsetZ;
+            int x = xi + i * dir.offsetX;
+            int z = zi + i * dir.offsetZ;
 
             boolean completed = false;
 
             for (int yOffset = 0; yOffset <= clearance; yOffset++)
             {
-                int sign = 1;
-
-                Block block1 = world.getBlock(xi + xOffset, yi + sign * yOffset, zi + zOffset);
-                Block highBlock1 = world.getBlock(xi + xOffset, yi + sign * yOffset + 1, zi + zOffset);
-
-                if ((this.forceReplaceBlock(block1))||(!block1.isReplaceable(world, xi + xOffset, yi + sign * yOffset, zi + zOffset) && this.isBlockReplaceable(block1) ) && (this.forceCanTunnelUnder(highBlock1) || highBlock1.isReplaceable(world, xi + xOffset, yi + sign * yOffset + 1, zi + zOffset)))
+                if (this.isRoadGround(world, x, yi + yOffset, z))
                 {
-                	if(doConstruct)
-                    {
-                		world.setBlock(xi + xOffset, yi + sign * yOffset, zi + zOffset, portal.getRoadBlock(), portal.getRoadMeta(), 3);
-                    }
-                    yi += sign * yOffset;
+                    yi += yOffset;
                     completed = true;
-                    break;
-                } else if(canGoDown)
+                } else if (canGoDown && this.isRoadGround(world, x, yi - yOffset, z))
                 {
-                    sign = -1;
-                    Block block2 = world.getBlock(xi + xOffset, yi + sign * yOffset, zi + zOffset);
-                    Block highBlock2 = world.getBlock(xi + xOffset, yi + sign * yOffset + 1, zi + zOffset);
+                    yi -= yOffset;
+                    completed = true;
+                }
 
-                    if ((this.forceReplaceBlock(block2))||(!block2.isReplaceable(world, xi + xOffset, yi + sign * yOffset, zi + zOffset) && this.isBlockReplaceable(block2)) && (this.forceCanTunnelUnder(highBlock2) || highBlock2.isReplaceable(world, xi + xOffset, yi + sign * yOffset + 1, zi + zOffset)))
+                if (completed)
+                {
+                    if (doConstruct)
                     {
-                        if(doConstruct)
-                        {
-                        	world.setBlock(xi + xOffset, yi + sign * yOffset, zi + zOffset, portal.getRoadBlock(), portal.getRoadMeta(), 3);
-                        }
-                        yi += sign * yOffset;
-                        completed = true;
-                        break;
+                        road.add(new Int3(x, yi, z));
                     }
+                    break;
                 }
             }
 
             if(!completed)
             {
             	boolean returnAmount = true;
+            	Block block1 = world.getBlock(x, yi, z);
             	if(createBridgeInAirIfObstructed)
             	{
-            		Block block1 = world.getBlock(xi + xOffset, yi, zi + zOffset);
-
-                    if (block1.isReplaceable(world, xi + xOffset, yi, zi + zOffset) || !this.isBlockReplaceable(block1) || !this.forceReplaceBlock(block1))
+                    if (block1.isReplaceable(world, x, yi, z) || !this.isBlockReplaceable(block1) || !this.forceReplaceBlock(block1))
                     {
                 		returnAmount = false;
 
                     	if(doConstruct)
                         {
-                			world.setBlock(xi + xOffset, yi, zi + zOffset, portal.getRoadBlock(), portal.getRoadMeta(), 3);
+                    		road.add(new Int3(x, yi, z));
                         }
-                    }else
-                    {
-                    	returnAmount = true;
                     }
-
             	}else if(tunnelIfObstructed)
             	{
-            		Block block1 = world.getBlock(xi + xOffset, yi, zi + zOffset);
-
-            		if (!block1.isReplaceable(world, xi + xOffset, yi, zi + zOffset) || this.isBlockReplaceable(block1) || !this.forceReplaceBlock(block1))
+            		if (!block1.isReplaceable(world, x, yi, z) || this.isBlockReplaceable(block1) || !this.forceReplaceBlock(block1))
                     {
                 		returnAmount = false;
 
                     	if(doConstruct)
                         {
-                			world.setBlock(xi + xOffset, yi, zi + zOffset, portal.getRoadBlock(), portal.getRoadMeta(), 3);
-                			world.setBlockToAir(xi + xOffset, yi + 1, zi + zOffset);
-                			world.setBlockToAir(xi + xOffset, yi + 2, zi + zOffset);
-                			world.setBlockToAir(xi + xOffset, yi + 3, zi + zOffset);
+                    		road.add(new Int3(x, yi, z));
+                    		tunnel.add(new Int3(x, yi + 1, z));
+                    		tunnel.add(new Int3(x, yi + 2, z));
+                    		tunnel.add(new Int3(x, yi + 3, z));
                         }
-                    }else
-                    {
-                    	returnAmount = true;
                     }
             	}
 
@@ -175,44 +192,13 @@ public class DemonVillagePath
         return doConstruct ? length : yi;
     }
 
-    public Int3 getFinalLocation(World world, int clearance)
+    /** Ground with free space above it, or a liquid: the road goes here. */
+    private boolean isRoadGround(World world, int x, int y, int z)
     {
-        int xi = xPos;
-        int yi = yPos;
-        int zi = zPos;
+        Block block = world.getBlock(x, y, z);
+        Block highBlock = world.getBlock(x, y + 1, z);
 
-        for (int i = 0; i < length; i++)
-        {
-            int xOffset = i * dir.offsetX;
-            int zOffset = i * dir.offsetZ;
-
-            for (int yOffset = 0; yOffset <= clearance; yOffset++)
-            {
-                int sign = 1;
-
-                Block block1 = world.getBlock(xi + xOffset, yi + sign * yOffset, zi + zOffset);
-                Block highBlock1 = world.getBlock(xi + xOffset, yi + sign * yOffset + 1, zi + zOffset);
-
-                if ((this.forceReplaceBlock(block1))||(!block1.isReplaceable(world, xi + xOffset, yi + sign * yOffset, zi + zOffset) && this.isBlockReplaceable(block1) ) && (this.forceCanTunnelUnder(highBlock1) || highBlock1.isReplaceable(world, xi + xOffset, yi + sign * yOffset + 1, zi + zOffset)))
-                {
-                    yi += sign * yOffset;
-                    break;
-                } else
-                {
-                    sign = -1;
-                    Block block2 = world.getBlock(xi + xOffset, yi + sign * yOffset, zi + zOffset);
-                    Block highBlock2 = world.getBlock(xi + xOffset, yi + sign * yOffset + 1, zi + zOffset);
-
-                    if ((this.forceReplaceBlock(block2))||(!block2.isReplaceable(world, xi + xOffset, yi + sign * yOffset, zi + zOffset) && this.isBlockReplaceable(block2) ) && (this.forceCanTunnelUnder(highBlock2) || highBlock2.isReplaceable(world, xi + xOffset, yi + sign * yOffset + 1, zi + zOffset)))
-                    {
-                        yi += sign * yOffset;
-                        break;
-                    }
-                }
-            }
-        }
-
-        return new Int3(xi, yi, zi);
+        return this.forceReplaceBlock(block) || !block.isReplaceable(world, x, y, z) && this.isBlockReplaceable(block) && (this.forceCanTunnelUnder(highBlock) || highBlock.isReplaceable(world, x, y + 1, z));
     }
 
     public int getRoadRadius()

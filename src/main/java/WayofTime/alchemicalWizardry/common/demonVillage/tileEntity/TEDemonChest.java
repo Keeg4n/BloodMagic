@@ -55,6 +55,11 @@ public class TEDemonChest extends TileEntityChest implements ITilePortalNode
 	
 	public TEDemonPortal getDemonPortal()
 	{
+		if(!worldObj.blockExists(portalLocation.xCoord, portalLocation.yCoord, portalLocation.zCoord))
+		{
+			return null;
+		}
+		
 		TileEntity tile = worldObj.getTileEntity(portalLocation.xCoord, portalLocation.yCoord, portalLocation.zCoord);
 		if(tile instanceof TEDemonPortal)
 		{

@@ -10,6 +10,7 @@ public class GridSpace
     public static final int ROAD = 3;
     public static final int CROSSROAD = 4;
     public static final int HOUSE = 5;
+    public static final int BLOCKED = 6; //Somebody's claim or a block that must not be touched, the village never comes back here
 
     private int yLevel;
     private int type;

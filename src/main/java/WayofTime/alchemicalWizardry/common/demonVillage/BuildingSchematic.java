@@ -1,14 +1,13 @@
 package WayofTime.alchemicalWizardry.common.demonVillage;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.block.Block;
-import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
-import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.Int3;
-import WayofTime.alchemicalWizardry.common.demonVillage.tileEntity.TEDemonPortal;
 
 public class BuildingSchematic
 {
@@ -52,14 +51,6 @@ public class BuildingSchematic
         blockList.add(set);
     }
 
-    public void buildAll(TEDemonPortal teDemonPortal, World world, int xCoord, int yCoord, int zCoord, ForgeDirection dir, boolean populateInventories)
-    {
-        for (BlockSet set : blockList)
-        {
-            set.buildAll(teDemonPortal, world, xCoord, yCoord, zCoord, dir, populateInventories, this.buildingTier);
-        }
-    }
-
     public GridSpaceHolder createGSH()
     {
         GridSpaceHolder holder = new GridSpaceHolder();
@@ -86,64 +77,20 @@ public class BuildingSchematic
         return new Int3(gridX, doorY, gridZ);
     }
 
+    /** Every column the building stands on. */
     public List<Int3> getGriddedPositions(ForgeDirection dir)
     {
-        List<Int3> positionList = new ArrayList();
+        Set<Int3> positions = new LinkedHashSet<Int3>();
 
         for (BlockSet blockSet : blockList)
         {
             for (Int3 pos : blockSet.getPositions())
             {
-                int xOff = pos.xCoord;
-                int zOff = pos.zCoord;
-
-                switch (dir)
-                {
-                    case SOUTH:
-                        xOff *= -1;
-                        zOff *= -1;
-                        break;
-                    case WEST:
-                        int temp = zOff;
-                        zOff = xOff * -1;
-                        xOff = temp;
-                        break;
-                    case EAST:
-                        int temp2 = zOff * -1;
-                        zOff = xOff;
-                        xOff = temp2;
-                        break;
-                    default:
-                }
-
-                Int3 nextPos = new Int3(xOff, 0, zOff);
-                if (!positionList.contains(nextPos))
-                {
-                    positionList.add(nextPos);
-                }
+                positions.add(BlockSet.rotate(new Int3(pos.xCoord, 0, pos.zCoord), dir));
             }
         }
 
-        return positionList;
-    }
-
-    public void destroyAllInField(World world, int xCoord, int yCoord, int zCoord, ForgeDirection dir)
-    {
-//        GridSpaceHolder grid = this.createGSH(); //GridSpaceHolder is not aware of the buildings - need to use the schematic
-
-        List<Int3> positionList = getGriddedPositions(dir);
-
-        for (int i = this.getMinY(); i <= this.getMaxY(); i++)
-        {
-            for (Int3 pos : positionList)
-            {
-                Block block = world.getBlock(xCoord + pos.xCoord, yCoord + i, zCoord + pos.zCoord);
-                if (block != ModBlocks.blockDemonPortal)
-                {
-                    world.setBlockToAir(xCoord + pos.xCoord, yCoord + i, zCoord + pos.zCoord);
-                }
-            }
-        }
+        return new ArrayList<Int3>(positions);
     }
 
     public int getMinY()

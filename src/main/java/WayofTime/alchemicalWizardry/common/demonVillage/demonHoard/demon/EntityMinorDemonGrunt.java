@@ -250,7 +250,7 @@ public class EntityMinorDemonGrunt extends EntityDemon implements IOccasionalRan
     @Override
     public void onUpdate()
     {
-    	if(!this.enthralled)
+    	if(!this.enthralled && !this.worldObj.isRemote && this.ticksExisted % 20 == 0 && this.worldObj.blockExists(this.demonPortal.xCoord, this.demonPortal.yCoord, this.demonPortal.zCoord))
     	{
             TileEntity tile = this.worldObj.getTileEntity(this.demonPortal.xCoord, this.demonPortal.yCoord, this.demonPortal.zCoord);
             if(tile instanceof TEDemonPortal)
@@ -510,8 +510,7 @@ public class EntityMinorDemonGrunt extends EntityDemon implements IOccasionalRan
 	public boolean isSamePortal(IHoardDemon demon) 
 	{
 		Int3 position = demon.getPortalLocation();
-		TileEntity portal = worldObj.getTileEntity(this.demonPortal.xCoord, this.demonPortal.yCoord, this.demonPortal.zCoord);
 		
-		return portal instanceof TEDemonPortal ? portal == worldObj.getTileEntity(position.xCoord, position.yCoord, position.zCoord) : false;
+		return position.equals(this.demonPortal) && worldObj.blockExists(position.xCoord, position.yCoord, position.zCoord) && worldObj.getTileEntity(position.xCoord, position.yCoord, position.zCoord) instanceof TEDemonPortal;
 	}
 }

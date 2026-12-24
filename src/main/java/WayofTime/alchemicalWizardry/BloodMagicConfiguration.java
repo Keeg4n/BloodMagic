@@ -199,8 +199,11 @@ public class BloodMagicConfiguration
 		DemonVillagePath.tunnelIfObstructed = config.get(tempDemonConfigs, "tunnelIfObstructed", false).getBoolean();
 		DemonVillagePath.createBridgeInAirIfObstructed = config.get(tempDemonConfigs, "createBridgeInAirIfObstructed", false).getBoolean();
 
-		TEDemonPortal.limit = config.get(tempDemonConfigs, "demonGridSpaceLimit", 100).getInt();
-		TEDemonPortal.demonLimit = config.get(tempDemonConfigs, "demonHoardLimit", 100).getInt();
+		TEDemonPortal.limit = config.get(tempDemonConfigs, "Village Radius In Cells", 10, "How far a demon village grows from its portal to every side, in cells of 5 blocks: 10 = 52 blocks, 100 = 502 blocks.\nReplaces demonGridSpaceLimit, the old value is not read any more.").getInt();
+		TEDemonPortal.demonLimit = config.get(tempDemonConfigs, "Living Demon Limit", 25, "How many living demons one portal may have, killed demons are replaced.\nReplaces demonHoardLimit, the old value is not read any more.").getInt();
+		TEDemonPortal.growthHours = config.get(tempDemonConfigs, "Village Growth Hours", 24, "The village stops building after this many hours with the portal's chunk loaded, 0 = no time limit.").getInt();
+		TEDemonPortal.minPortalDistance = config.get(tempDemonConfigs, "Min Distance Between Portals", 256, "In blocks within one world, a portal closer to another one does not open. 0 = no limit.").getInt();
+		TEDemonPortal.blocksPerTick = Math.max(1, config.get(tempDemonConfigs, "Village Blocks Per Tick", 400, "A building is built over several ticks, this many blocks in each.").getInt());
 		
 		AlchemicalWizardry.isDemonRitualCreativeOnly = config.get(tempDemonConfigs, "IsDemonRitualCreativeOnly", false).getBoolean();
 		

@@ -2,17 +2,20 @@ package WayofTime.alchemicalWizardry.common.demonVillage.tileEntity;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -23,14 +26,19 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.common.block.BlockTeleposer;
 import WayofTime.alchemicalWizardry.common.demonVillage.BuildingSchematic;
+import WayofTime.alchemicalWizardry.common.demonVillage.BuildingSite;
 import WayofTime.alchemicalWizardry.common.demonVillage.DemonBuilding;
 import WayofTime.alchemicalWizardry.common.demonVillage.DemonCrosspath;
+import WayofTime.alchemicalWizardry.common.demonVillage.DemonPortalRegistry;
 import WayofTime.alchemicalWizardry.common.demonVillage.DemonVillagePath;
 import WayofTime.alchemicalWizardry.common.demonVillage.DemonVillagePath.Int3AndBool;
 import WayofTime.alchemicalWizardry.common.demonVillage.GridSpace;
@@ -38,6 +46,11 @@ import WayofTime.alchemicalWizardry.common.demonVillage.GridSpaceHolder;
 import WayofTime.alchemicalWizardry.common.demonVillage.demonHoard.DemonPacketRegistry;
 import WayofTime.alchemicalWizardry.common.demonVillage.demonHoard.DemonType;
 import WayofTime.alchemicalWizardry.common.demonVillage.demonHoard.demon.IHoardDemon;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
+import WayofTime.alchemicalWizardry.common.tileEntity.TEBellJar;
+import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
+import WayofTime.alchemicalWizardry.common.tileEntity.TEReagentConduit;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -48,9 +61,16 @@ public class TEDemonPortal extends TileEntity
 	
 	public static boolean printDebug = false;
 	
-	public static int limit = 100;
+	public static int limit = 10; //Cells of 5 blocks from the portal to every side
 	
-	public static int demonLimit = 100;
+	public static int demonLimit = 25; //Living demons
+	
+	public static int growthHours = 24;
+	public static int minPortalDistance = 256;
+	public static int blocksPerTick = 400;
+	
+	private static final int ATTEMPTS = 20; //Random places looked at before the village takes a break
+	private static final int MAX_FAILURES = 10; //Breaks in a row before the village is finished
 	
     public static int buildingGridDelay = 25;
     public static int roadGridDelay = 10;
@@ -63,7 +83,8 @@ public class TEDemonPortal extends TileEntity
 
     public static int[] tierCostList = new int[]{1500};
     
-    public Set<IHoardDemon> hoardList = new HashSet();
+    public Set<IHoardDemon> hoardList = new HashSet(); //The loaded ones
+    private final Map<UUID, int[]> hoard = new HashMap<UUID, int[]>(); //All living ones: chunk x, chunk z, checks without finding the demon there
 
     public static List<DemonBuilding> buildingList = new ArrayList();
     public Random rand = new Random();
@@ -92,6 +113,20 @@ public class TEDemonPortal extends TileEntity
     public int delayBeforeParty = 0;
     
     public int lockdownTimer;
+
+    private String owner = "";
+    private EntityPlayer builder;
+    private long builderTime = -1;
+    
+    private BuildingSite site; //The building under construction
+    private boolean waitingForChunks;
+    private int roadPause;
+    private int housePause;
+    private int roadFailures;
+    private int houseFailures;
+    private long growthTicks;
+    private boolean finished;
+    private boolean registered;
 
     public TEDemonPortal()
     {
@@ -124,6 +159,93 @@ public class TEDemonPortal extends TileEntity
         this.lockdownTimer = 0;
     }
     
+    /** The player who opened the portal answers for the village. Without an owner nothing is built. */
+    public void setOwner(String name)
+    {
+    	this.owner = name == null ? "" : name;
+    	this.markDirty();
+    }
+    
+    public String getOwner()
+    {
+    	return this.owner;
+    }
+    
+    /** Is the place far enough from the other portals of this world. */
+    public static boolean canOpenAt(World world, int x, int z)
+    {
+    	return minPortalDistance <= 0 || !DemonPortalRegistry.isNear(world, x, z, minPortalDistance);
+    }
+    
+    private EntityPlayer getBuilder()
+    {
+    	if(builderTime != worldObj.getTotalWorldTime())
+    	{
+    		builderTime = worldObj.getTotalWorldTime();
+    		builder = ClaimGuard.owner(worldObj, owner);
+    	}
+    	return builder;
+    }
+    
+    /** May the village change this block: no unbreakable blocks, no tile entities, no foreign claims. Never loads a chunk. */
+    public boolean canChange(int x, int y, int z)
+    {
+    	if(owner.isEmpty() || !worldObj.blockExists(x, y, z))
+    	{
+    		return false;
+    	}
+    	
+    	Block block = worldObj.getBlock(x, y, z);
+    	
+    	if(block == ModBlocks.blockDemonPortal || block.getBlockHardness(worldObj, x, y, z) < 0)
+    	{
+    		return false;
+    	}
+    	
+    	if(block.hasTileEntity(worldObj.getBlockMetadata(x, y, z)) && !this.isRitualLeftover(x, y, z))
+    	{
+    		return false;
+    	}
+    	
+    	return ClaimGuard.canTouch(this.getBuilder(), worldObj, x, y, z);
+    }
+    
+    /** The jars, the conduits and the master stone of the ritual stand where the portal building is going to be. */
+    private boolean isRitualLeftover(int x, int y, int z)
+    {
+    	if(Math.abs(x - xCoord) > 7 || Math.abs(z - zCoord) > 7)
+    	{
+    		return false;
+    	}
+    	
+    	TileEntity tile = worldObj.getTileEntity(x, y, z);
+    	return tile instanceof TEBellJar || tile instanceof TEReagentConduit || tile instanceof TEMasterStone || tile instanceof ITilePortalNode;
+    }
+    
+    public boolean canChangeAll(List<Int3> positions)
+    {
+    	for(Int3 pos : positions)
+    	{
+    		if(!this.canChange(pos.xCoord, pos.yCoord, pos.zCoord))
+    		{
+    			return false;
+    		}
+    	}
+    	return true;
+    }
+    
+    /** The only place where the village changes the world. */
+    public boolean setVillageBlock(int x, int y, int z, Block block, int meta)
+    {
+    	return this.canChange(x, y, z) && worldObj.setBlock(x, y, z, block, meta, 3);
+    }
+    
+    /** Roads and houses are still being added. */
+    public boolean isGrowing()
+    {
+    	return !finished && !owner.isEmpty() && (growthHours <= 0 || growthTicks < growthHours * 72000L);
+    }
+    
     public boolean isLockedDown()
     {
     	return this.lockdownTimer > 0;
@@ -131,7 +253,7 @@ public class TEDemonPortal extends TileEntity
     
     public float getRoadChance()
     {
-    	if(isLockedDown())
+    	if(isLockedDown() || !isGrowing())
     	{
     		return 0;
     	}
@@ -140,7 +262,7 @@ public class TEDemonPortal extends TileEntity
     
     public float getHouseChance()
     {
-    	if(isLockedDown())
+    	if(isLockedDown() || !isGrowing())
     	{
     		return 0;
     	}
@@ -149,7 +271,7 @@ public class TEDemonPortal extends TileEntity
     
     public float getDemonPortalChance()
     {
-    	if(isLockedDown())
+    	if(isLockedDown() || !isGrowing())
     	{
     		return 0;
     	}
@@ -286,6 +408,47 @@ public class TEDemonPortal extends TileEntity
     		if(enthrall)
     		{
         		this.hoardList.add((IHoardDemon)demon);
+        		this.remember(demon);
+    		}
+    	}
+    }
+    
+    private void remember(Entity demon)
+    {
+    	this.hoard.put(demon.getUniqueID(), new int[]{MathHelper.floor_double(demon.posX) >> 4, MathHelper.floor_double(demon.posZ) >> 4, 0});
+    }
+    
+    /**
+     * Finds the demons of this portal again and forgets the dead ones: a demon that was not found three times in a row although its chunk is
+     * loaded. A demon in a chunk that is not loaded still counts.
+     */
+    private void updateHoard()
+    {
+    	this.hoardList.clear();
+    	
+    	for(Object object : worldObj.loadedEntityList)
+    	{
+    		if(object instanceof IHoardDemon && object instanceof EntityLivingBase && ((EntityLivingBase) object).isEntityAlive())
+    		{
+    			Int3 location = ((IHoardDemon) object).getPortalLocation();
+    			
+    			// the portal only moves up and down
+    			if(location.xCoord == xCoord && location.zCoord == zCoord)
+    			{
+    				((IHoardDemon) object).setPortalLocation(new Int3(xCoord, yCoord, zCoord));
+    				this.hoardList.add((IHoardDemon) object);
+    				this.remember((Entity) object);
+    			}
+    		}
+    	}
+    	
+    	for(Iterator<Entry<UUID, int[]>> iterator = this.hoard.entrySet().iterator(); iterator.hasNext(); )
+    	{
+    		int[] place = iterator.next().getValue();
+    		
+    		if(worldObj.blockExists(place[0] << 4, 64, place[1] << 4) && ++place[2] > 3)
+    		{
+    			iterator.remove();
     		}
     	}
     }
@@ -325,7 +488,6 @@ public class TEDemonPortal extends TileEntity
         
         if (this.createRandomBuilding(DemonBuilding.BUILDING_PORTAL, tier) >= 1)
         {
-        	System.out.println("Portal building successfully found!");
         	this.buildingStage = 0;
         }
 
@@ -334,11 +496,18 @@ public class TEDemonPortal extends TileEntity
     
     public void createParty()
     {
-    	worldObj.createExplosion(null, xCoord + rand.nextInt(10) - rand.nextInt(10), yCoord, zCoord + rand.nextInt(10) - rand.nextInt(10), 5*rand.nextFloat(), false);
+    	HarmlessEffects.explosion(worldObj, this.getBuilder(), null, xCoord + rand.nextInt(10) - rand.nextInt(10), yCoord, zCoord + rand.nextInt(10) - rand.nextInt(10), 5*rand.nextFloat());
     }
 
     public void start()
     {
+    	DemonPortalRegistry.remove(worldObj, xCoord, yCoord, zCoord);
+    	
+    	if(owner.isEmpty() || !canOpenAt(worldObj, xCoord, zCoord))
+    	{
+    		AlchemicalWizardry.logger.warn("The demon portal at " + xCoord + ", " + yCoord + ", " + zCoord + " stays closed: " + (owner.isEmpty() ? "it has no owner" : "another portal is too close"));
+    		return;
+    	}
     	this.delayBeforeParty = 200;
     }
     
@@ -353,6 +522,12 @@ public class TEDemonPortal extends TileEntity
     		return;
     	}
     	
+    	if(!registered && (delayBeforeParty > 0 || isInitialized))
+    	{
+    		DemonPortalRegistry.add(worldObj, xCoord, yCoord, zCoord);
+    		registered = true;
+    	}
+    	
     	if(this.delayBeforeParty > 0)
         {
         	this.delayBeforeParty--;
@@ -364,7 +539,7 @@ public class TEDemonPortal extends TileEntity
         	
         	if(delayBeforeParty <= 0)
         	{
-        		worldObj.createExplosion(null, xCoord, yCoord, zCoord, 15, false);
+        		HarmlessEffects.explosion(worldObj, this.getBuilder(), null, xCoord, yCoord, zCoord, 15);
         		this.initialize();
         	}
         	
@@ -376,6 +551,16 @@ public class TEDemonPortal extends TileEntity
             return;
         }
         
+        if(worldObj.getTotalWorldTime() % 20 == 0)
+        {
+        	this.updateHoard();
+        }
+        
+        if(this.isGrowing())
+        {
+        	growthTicks++;
+        }
+        
         lockdownTimer = Math.max(0, this.lockdownTimer - 1);
         this.incrementPoints();
         this.assignPoints();
@@ -383,40 +568,38 @@ public class TEDemonPortal extends TileEntity
         if(printDebug)
         AlchemicalWizardry.logger.info("Roads: " + roadCooldown + " Buildings: " + houseCooldown + " Lockdown: " + lockdownTimer);
 
+        if(site != null)
+        {
+        	if(site.isLoaded(worldObj) && site.build(this, worldObj, blocksPerTick))
+        	{
+        		if(site.doorPath != null)
+        		{
+        			site.doorPath.constructFullPath(this, worldObj, this.getRoadStepClearance());
+        		}
+        		site = null;
+        	}
+        	this.markDirty();
+        	return;
+        }
+
         if(buildingStage >= 0 && buildingStage <=2)
         {
         	if(printDebug)
         	AlchemicalWizardry.logger.info("BuildingStage = " + buildingStage);
         	if(printDebug)
         	AlchemicalWizardry.logger.info("Tier = " + this.tier);
-        	this.createPortalBuilding(buildingStage, nextDemonPortalName, tier);
-        	buildingStage++;
+        	this.buildingStage = this.createPortalBuilding(buildingStage, nextDemonPortalName, tier);
         	return;
         }
 
-        if(this.roadCooldown <= 0)
+        if(this.isGrowing())
         {
-            int roadsMade = this.createRandomRoad();
-            if (roadsMade > 0)
-            {
-                this.roadCooldown = TEDemonPortal.roadGridDelay * roadsMade;
-                //this.demonHouseCooldown += this.roadCooldown;
-            }
-        }
-        
-        if(this.houseCooldown <= 0)
-        {
-            int gridsUsed = this.createRandomBuilding(DemonBuilding.BUILDING_HOUSE, tier);
-            if (gridsUsed > 0)
-            {
-                this.houseCooldown = TEDemonPortal.buildingGridDelay * gridsUsed;
-                //this.demonHouseCooldown += this.houseCooldown;
-            }
+        	this.grow();
         }
         
         if(this.demonHoardCooldown <= 0) //TODO
         {
-        	if(this.hoardList.size() <= demonLimit)
+        	if(this.hoard.size() < demonLimit)
         	{
         		int complexityCost = this.createRandomDemonHoard(this, tier, this.type, this.isLockedDown());
             	if(complexityCost > 0)
@@ -426,7 +609,7 @@ public class TEDemonPortal extends TileEntity
         	}
         }
 
-        if(this.tier < tierCostList.length && this.demonHouseCooldown > tierCostList[this.tier])
+        if(this.isGrowing() && this.tier < tierCostList.length && this.demonHouseCooldown > tierCostList[this.tier])
         {
             this.tier++;
 
@@ -439,6 +622,60 @@ public class TEDemonPortal extends TileEntity
         
 //        this.houseCooldown = Math.max(0, this.houseCooldown - 1); //Current dummy implementation of the increasing costs
 //        this.roadCooldown = Math.max(0, this.roadCooldown - 1);
+    }
+    
+    /** Adds a road and a house when they are due. When there is no place for them the village waits, after many failures it is finished. */
+    private void grow()
+    {
+        roadPause = Math.max(0, roadPause - 1);
+        housePause = Math.max(0, housePause - 1);
+        
+        if(this.roadCooldown <= 0 && roadPause == 0)
+        {
+            waitingForChunks = false;
+            int roadsMade = 0;
+            
+            for(int i = 0; i < ATTEMPTS && roadsMade <= 0; i++)
+            {
+                roadsMade = this.createRandomRoad();
+            }
+            
+            if (roadsMade > 0)
+            {
+                this.roadCooldown = TEDemonPortal.roadGridDelay * roadsMade;
+                this.roadFailures = 0;
+            }else
+            {
+                this.roadPause = 600 + rand.nextInt(601);
+                this.roadFailures += waitingForChunks ? 0 : 1;
+            }
+        }
+        
+        if(this.houseCooldown <= 0 && housePause == 0)
+        {
+            waitingForChunks = false;
+            int gridsUsed = 0;
+            
+            for(int i = 0; i < ATTEMPTS && gridsUsed <= 0; i++)
+            {
+                gridsUsed = this.createRandomBuilding(DemonBuilding.BUILDING_HOUSE, tier);
+            }
+            
+            if (gridsUsed > 0)
+            {
+                this.houseCooldown = TEDemonPortal.buildingGridDelay * gridsUsed;
+                this.houseFailures = 0;
+            }else
+            {
+                this.housePause = 600 + rand.nextInt(601);
+                this.houseFailures += waitingForChunks ? 0 : 1;
+            }
+        }
+        
+        if(roadFailures >= MAX_FAILURES && houseFailures >= MAX_FAILURES)
+        {
+            finished = true;
+        }
     }
     
     public void assignPoints()
@@ -499,6 +736,24 @@ public class TEDemonPortal extends TileEntity
         this.lockdownTimer = par1NBTTagCompound.getInteger("lockdownTimer");
         this.delayBeforeParty = par1NBTTagCompound.getInteger("delayBeforeParty");
         this.type = DemonType.valueOf(par1NBTTagCompound.getString("demonType"));
+        
+        this.owner = par1NBTTagCompound.getString("owner");
+        this.growthTicks = par1NBTTagCompound.getLong("growthTicks");
+        this.finished = par1NBTTagCompound.getBoolean("finished");
+        this.roadPause = par1NBTTagCompound.getInteger("roadPause");
+        this.housePause = par1NBTTagCompound.getInteger("housePause");
+        this.roadFailures = par1NBTTagCompound.getInteger("roadFailures");
+        this.houseFailures = par1NBTTagCompound.getInteger("houseFailures");
+        this.site = par1NBTTagCompound.hasKey("site") ? BuildingSite.readFromNBT(par1NBTTagCompound.getCompoundTag("site")) : null;
+        
+        this.hoard.clear();
+        NBTTagList hoardTag = par1NBTTagCompound.getTagList("hoard", Constants.NBT.TAG_COMPOUND);
+        
+        for (int i = 0; i < hoardTag.tagCount(); i++)
+        {
+            NBTTagCompound tag = hoardTag.getCompoundTagAt(i);
+            this.hoard.put(new UUID(tag.getLong("most"), tag.getLong("least")), new int[]{tag.getInteger("x"), tag.getInteger("z"), 0});
+        }
     }
 
     @Override
@@ -548,6 +803,33 @@ public class TEDemonPortal extends TileEntity
         par1NBTTagCompound.setInteger("lockdownTimer", this.lockdownTimer);
         par1NBTTagCompound.setInteger("delayBeforeParty", delayBeforeParty);
         par1NBTTagCompound.setString("demonType", this.type.toString());
+        
+        par1NBTTagCompound.setString("owner", owner);
+        par1NBTTagCompound.setLong("growthTicks", growthTicks);
+        par1NBTTagCompound.setBoolean("finished", finished);
+        par1NBTTagCompound.setInteger("roadPause", roadPause);
+        par1NBTTagCompound.setInteger("housePause", housePause);
+        par1NBTTagCompound.setInteger("roadFailures", roadFailures);
+        par1NBTTagCompound.setInteger("houseFailures", houseFailures);
+        
+        if (site != null)
+        {
+            par1NBTTagCompound.setTag("site", site.writeToNBT(new NBTTagCompound()));
+        }
+        
+        NBTTagList hoardTag = new NBTTagList();
+        
+        for (Entry<UUID, int[]> entry : this.hoard.entrySet())
+        {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setLong("most", entry.getKey().getMostSignificantBits());
+            tag.setLong("least", entry.getKey().getLeastSignificantBits());
+            tag.setInteger("x", entry.getValue()[0]);
+            tag.setInteger("z", entry.getValue()[1]);
+            hoardTag.appendTag(tag);
+        }
+        
+        par1NBTTagCompound.setTag("hoard", hoardTag);
     }
 
     public int createRandomDemonHoard(TEDemonPortal teDemonPortal, int tier, DemonType type, boolean spawnGuardian)
@@ -574,7 +856,8 @@ public class TEDemonPortal extends TileEntity
         }
 
         Int3 road = findRoadSpaceFromDirection(dir, (rand.nextInt(negXRadius + negZRadius + posXRadius + posZRadius)) + 1);
-        if(road == null)
+        //0, 0 is the portal itself: no road was found
+        if(road.xCoord == 0 && road.zCoord == 0 || !worldObj.blockExists(xCoord + road.xCoord * 5, road.yCoord + 1, zCoord + road.zCoord * 5))
         {
         	return 0;
         }
@@ -651,9 +934,7 @@ public class TEDemonPortal extends TileEntity
         if(printDebug)
         AlchemicalWizardry.logger.info("Distance: " + distance + " Direction: " + dominantDirection.toString() + " yLevel: " + yLevel);
 
-        this.createGriddedRoad(x, yLevel, z, dominantDirection, distance + 1, true);
-
-        return distance;
+        return this.createGriddedRoad(x, yLevel, z, dominantDirection, distance + 1, true);
     }
 
     public List<ForgeDirection> findValidExtentionDirection(int x, int z)
@@ -696,6 +977,11 @@ public class TEDemonPortal extends TileEntity
     {
         for (int i = 1; i <= maxLength; i++)
         {
+            if (Math.abs(x + i * dir.offsetX) > limit || Math.abs(z + i * dir.offsetZ) > limit)
+            {
+                return i - 1;
+            }
+
             GridSpace space = this.getGridSpace(x + i * dir.offsetX, z + i * dir.offsetZ);
             if (space.isEmpty())
             {
@@ -1000,7 +1286,23 @@ public class TEDemonPortal extends TileEntity
         {
             DemonVillagePath path = new DemonVillagePath(xCoord + initGridX * 5, initY, zCoord + initGridZ * 5, dir, 6);
 
+            if (!path.isLoaded(worldObj))
+            {
+                waitingForChunks = true;
+                return index;
+            }
+
             Int3AndBool temp = path.constructFullPath(this, worldObj, this.getRoadStepClearance());
+
+            if (temp.refused)
+            {
+                if (this.getGridSpace(initGridX + dir.offsetX, initGridZ + dir.offsetZ).isEmpty())
+                {
+                    this.setGridSpace(initGridX + dir.offsetX, initGridZ + dir.offsetZ, new GridSpace(GridSpace.BLOCKED, -1));
+                }
+                return index;
+            }
+
             Int3 next = temp.coords;
 
             if (next != null)
@@ -1217,7 +1519,6 @@ public class TEDemonPortal extends TileEntity
                 {
                     continue;
                 }
-                System.out.println("This one matches!");
                 if (schemMap.containsKey(nextDir))
                 {
                     schemMap.get(nextDir).add(build);
@@ -1253,62 +1554,51 @@ public class TEDemonPortal extends TileEntity
     
     /**
      * The Stage is at what point the portal is in reacting to the creation of the Demon Portal. 
-     * Stage == 0 means just the saving
+     * Stage == 0 means the whole footprint is checked, nothing is touched if a part of it must not be changed
      * Stage == 1 means to telepose the portal
      * Stage == 2 means the teleposition is complete and that the building may be constructed
+     * 
+     * @return the next stage, -1 if there will be no building
      */
-    public void createPortalBuilding(int stage, String name, int tier)
+    public int createPortalBuilding(int stage, String name, int tier)
     {
     	for(DemonBuilding build : TEDemonPortal.buildingList)
     	{
-    		if(build.buildingType != DemonBuilding.BUILDING_PORTAL || build.buildingTier != tier)
+    		if(build.buildingType != DemonBuilding.BUILDING_PORTAL || build.buildingTier != tier || !build.getName().equals(this.nextDemonPortalName))
     		{
     			continue;
     		}
     		
-    		if(build.getName().equals(this.nextDemonPortalName))
+    		int yLevel = this.getGridSpace(0, 0).getYLevel();
+    		int yDestination = yLevel + build.getDoorSpace(this.nextDemonPortalDirection).yCoord;
+    		ForgeDirection direction = this.nextDemonPortalDirection.getOpposite();
+    		
+    		switch(stage)
     		{
-    			int x = 0;
-    	        int z = 0;
-
-    	        GridSpace home = this.getGridSpace(x, z);
-    	        int yLevel = home.getYLevel();
-
-    	        GridSpaceHolder grid = this.createGSH();
-    	        
-    	        ForgeDirection chosenDirection = this.nextDemonPortalDirection;
-				Int3 portalSpace = build.getDoorSpace(chosenDirection);
-				int yOffset = portalSpace.yCoord;
-    	        
-    			switch(stage)
+    		case 0:
+    			BuildingSite plan = new BuildingSite(build, xCoord, yLevel, zCoord, direction);
+    			
+    			if(!plan.isLoaded(worldObj))
     			{
-    			case 0:
-    				
-    				break;
-    				
-    			case 1:
-    				int yDestination = yLevel + yOffset;
-    				if(yCoord != yDestination)
-    				{
-    					BlockTeleposer.swapBlocks(this, worldObj, worldObj, xCoord, yCoord, zCoord, xCoord, yDestination, zCoord);
-    				}else
-    				{
-    					//Nuthin - just as a reminder that we can now increment properly
-    				}
-    				break;
-    				
-    			case 2:
-    				build.destroyAllInField(worldObj, xCoord + (x) * 5, yLevel, zCoord + (z) * 5, chosenDirection.getOpposite());
-    		        
-    		        build.buildAll(this, worldObj, xCoord + (x) * 5, yLevel, zCoord + (z) * 5, chosenDirection.getOpposite(), true);
-    		        build.setAllGridSpaces(x, z, yLevel, chosenDirection.getOpposite(), GridSpace.MAIN_PORTAL, grid);
-    		        this.loadGSH(grid);
-    				break;
+    				return 0;
     			}
     			
-    			return;
+    			return plan.findRefusal(this, worldObj) == null && (yCoord == yDestination || this.canChange(xCoord, yDestination, zCoord)) ? 1 : -1;
+    			
+    		case 1:
+    			//The moved portal is a new tile entity, it goes on from this stage
+    			return yCoord == yDestination || BlockTeleposer.swapBlocks(this, worldObj, worldObj, xCoord, yCoord, zCoord, xCoord, yDestination, zCoord) ? 2 : -1;
+    			
+    		default:
+    			GridSpaceHolder grid = this.createGSH();
+    			build.setAllGridSpaces(0, 0, yLevel, direction, GridSpace.MAIN_PORTAL, grid);
+    			this.loadGSH(grid);
+    			this.site = new BuildingSite(build, xCoord, yLevel, zCoord, direction);
+    			return -1;
     		}
     	}
+    	
+    	return -1;
     }
 
     public int createRandomHouse(int buildingTier)
@@ -1410,14 +1700,38 @@ public class TEDemonPortal extends TileEntity
         int xOff = offsetSpace.xCoord;
         int zOff = offsetSpace.zCoord;
 
-        build.destroyAllInField(worldObj, xCoord + (x + xOff) * 5, yLevel, zCoord + (z + zOff) * 5, chosenDirection.getOpposite());
-        build.buildAll(this, worldObj, xCoord + (x + xOff) * 5, yLevel, zCoord + (z + zOff) * 5, chosenDirection.getOpposite(), true);
+        BuildingSite plan = new BuildingSite(build, xCoord + (x + xOff) * 5, yLevel, zCoord + (z + zOff) * 5, chosenDirection.getOpposite());
+
+        if (!plan.isLoaded(worldObj))
+        {
+            waitingForChunks = true;
+            return 0;
+        }
+
+        Int3 refusal = plan.findRefusal(this, worldObj);
+
+        if (refusal != null)
+        {
+            int cellX = MathHelper.floor_double((refusal.xCoord - xCoord + 2) / 5.0);
+            int cellZ = MathHelper.floor_double((refusal.zCoord - zCoord + 2) / 5.0);
+
+            if (this.getGridSpace(cellX, cellZ).isEmpty())
+            {
+                this.setGridSpace(cellX, cellZ, new GridSpace(GridSpace.BLOCKED, -1));
+            } else
+            {
+                build.setAllGridSpaces(x + xOff, z + zOff, -1, chosenDirection.getOpposite(), GridSpace.BLOCKED, grid);
+                this.loadGSH(grid);
+            }
+
+            return 0;
+        }
+
         build.setAllGridSpaces(x + xOff, z + zOff, yLevel, chosenDirection.getOpposite(), GridSpace.HOUSE, grid);
         this.loadGSH(grid);
-        
-        DemonVillagePath path = new DemonVillagePath(xCoord + (x) * 5, yLevel, zCoord + (z) * 5, chosenDirection, 2);
 
-        Int3AndBool temp = path.constructFullPath(this, worldObj, this.getRoadStepClearance());
+        plan.doorPath = new DemonVillagePath(xCoord + (x) * 5, yLevel, zCoord + (z) * 5, chosenDirection, 2);
+        this.site = plan;
 
         return build.getNumberOfGridSpaces();
     }
@@ -1444,23 +1758,6 @@ public class TEDemonPortal extends TileEntity
         }
 
         return -1;
-    }
-
-    public void createRoad(int xi, int yi, int zi, ForgeDirection dir, int length, boolean doesNotDrop)
-    {
-        int curX = xi;
-        int curY = yi;
-        int curZ = zi;
-        int roadRadius = this.getRoadRadius();
-
-        if (dir.offsetY != 0)
-        {
-            return;
-        }
-
-        DemonVillagePath path = new DemonVillagePath(xi, yi, zi, dir, length);
-
-        path.constructFullPath(this, worldObj, this.getRoadStepClearance());
     }
 
     public int placeMaterialOnNextAvailable()
@@ -1514,6 +1811,7 @@ public class TEDemonPortal extends TileEntity
         grid.negZRadius = this.negZRadius;
         grid.posXRadius = this.posXRadius;
         grid.posZRadius = this.posZRadius;
+        grid.limit = limit;
 
         return grid;
     }
@@ -1532,21 +1830,42 @@ public class TEDemonPortal extends TileEntity
         String folder = "config/BloodMagic/schematics";
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
-        File file = new File(folder);
-        File[] files = file.listFiles();
-        BufferedReader br;
+        File[] files = new File(folder).listFiles();
 
-        try
+        if (files == null)
         {
-            for (File f : files)
+            AlchemicalWizardry.logger.error("No demon village schematics: " + folder + " is not a readable folder");
+            return;
+        }
+
+        Arrays.sort(files);
+
+        for (File f : files)
+        {
+            if (!f.getName().endsWith(".json"))
             {
-                br = new BufferedReader(new FileReader(f));
-                BuildingSchematic schema = gson.fromJson(br, BuildingSchematic.class);
-                TEDemonPortal.buildingList.add(new DemonBuilding(schema));
+                continue;
             }
-        } catch (FileNotFoundException e)
-        {
-            e.printStackTrace();
+
+            try
+            {
+                BufferedReader br = new BufferedReader(new FileReader(f));
+
+                try
+                {
+                    BuildingSchematic schema = gson.fromJson(br, BuildingSchematic.class);
+                    TEDemonPortal.buildingList.add(new DemonBuilding(schema, f.getName()));
+                } finally
+                {
+                    br.close();
+                }
+            } catch (IOException e)
+            {
+                AlchemicalWizardry.logger.error("Cannot read the demon village schematic " + f.getName(), e);
+            } catch (RuntimeException e)
+            {
+                AlchemicalWizardry.logger.error("Broken demon village schematic " + f.getName() + ", delete the folder to get the default ones back", e);
+            }
         }
     }
 
@@ -1557,6 +1876,8 @@ public class TEDemonPortal extends TileEntity
 
 	public void notifyPortalOfBreak() 
 	{
+		this.updateHoard();
+		
 		for(IHoardDemon demon : hoardList)
 		{
 			if(demon instanceof Entity)

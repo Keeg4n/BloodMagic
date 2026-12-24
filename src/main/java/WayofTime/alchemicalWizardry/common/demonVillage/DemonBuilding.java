@@ -1,9 +1,7 @@
 package WayofTime.alchemicalWizardry.common.demonVillage;
 
-import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.api.Int3;
-import WayofTime.alchemicalWizardry.common.demonVillage.tileEntity.TEDemonPortal;
 
 public class DemonBuilding
 {
@@ -15,6 +13,13 @@ public class DemonBuilding
     public int buildingTier;
     public int buildingType;
     public Int3 doorGridSpace;
+    public String fileName = ""; //Most schematics have no name inside
+
+    public DemonBuilding(BuildingSchematic schematic, String fileName)
+    {
+        this(schematic);
+        this.fileName = fileName;
+    }
 
     public DemonBuilding(BuildingSchematic schematic)
     {
@@ -33,11 +38,6 @@ public class DemonBuilding
     public boolean isValid(GridSpaceHolder master, int gridX, int gridZ, ForgeDirection dir)
     {
         return area.doesContainAll(master, gridX, gridZ, dir);
-    }
-
-    public void buildAll(TEDemonPortal teDemonPortal, World world, int xCoord, int yCoord, int zCoord, ForgeDirection dir, boolean populateInventories)
-    {
-        schematic.buildAll(teDemonPortal, world, xCoord, yCoord, zCoord, dir, populateInventories);
     }
 
     public void setAllGridSpaces(int xInit, int zInit, int yLevel, ForgeDirection dir, int type, GridSpaceHolder master)
@@ -107,11 +107,6 @@ public class DemonBuilding
         }
 
         return new Int3(x, yLevel, z);
-    }
-
-    public void destroyAllInField(World world, int xCoord, int yCoord, int zCoord, ForgeDirection dir)
-    {
-        schematic.destroyAllInField(world, xCoord, yCoord, zCoord, dir);
     }
 
     public int getNumberOfGridSpaces()
