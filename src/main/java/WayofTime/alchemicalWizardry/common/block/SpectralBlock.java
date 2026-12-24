@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.common.block;
 
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpectralBlock;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -86,9 +87,21 @@ public class SpectralBlock extends BlockContainer
         {
             if (playerItem.getItem() instanceof ItemBlock)
             {
-                world.setBlock(x, y, z, ((ItemBlock) (playerItem.getItem())).field_150939_a, playerItem.getItemDamage(), 3);
+                if (world.isRemote)
+                {
+                    return true;
+                }
 
-                if (!player.capabilities.isCreativeMode)
+                ItemBlock item = (ItemBlock) playerItem.getItem();
+
+                if (!player.canPlayerEdit(x, y, z, idk, playerItem) || !ClaimGuard.canPlace(player, world, x, y, z))
+                {
+                    return true;
+                }
+
+                int meta = item.field_150939_a.onBlockPlaced(world, x, y, z, idk, what, these, are, item.getMetadata(playerItem.getItemDamage()));
+
+                if (item.placeBlockAt(playerItem, player, world, x, y, z, idk, what, these, are, meta) && !player.capabilities.isCreativeMode)
                 {
                     playerItem.stackSize--;
                 }

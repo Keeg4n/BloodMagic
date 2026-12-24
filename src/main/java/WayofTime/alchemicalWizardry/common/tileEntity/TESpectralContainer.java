@@ -136,12 +136,11 @@ public class TESpectralContainer extends TileEntity
                 if (block != null)
                 {
                     this.worldObj.setBlock(xCoord, yCoord, zCoord, block, meta, 6);
+                    return;
                 }
             }
-
-        } else
-        {
-            this.worldObj.setBlockToAir(xCoord, yCoord, zCoord);
         }
+
+        this.worldObj.setBlockToAir(xCoord, yCoord, zCoord);
     }
 }
