@@ -6,6 +6,8 @@ import WayofTime.alchemicalWizardry.api.items.interfaces.ISigil;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TESpectralContainer;
+import WayofTime.alchemicalWizardry.ModBlocks;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
@@ -164,50 +166,22 @@ public class SigilOfSupression extends EnergyItems implements ArmourUpgrade, ISi
             par1ItemStack.setTagCompound(new NBTTagCompound());
         }
 
-        if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, getEnergyUsed(), 200) && (!par2World.isRemote))
+        if (EnergyItems.payUpkeep(par1ItemStack, par3EntityPlayer, getEnergyUsed(), 200))
         {
-            Vec3 blockVec = SpellHelper.getEntityBlockVector(par3EntityPlayer);
-            int x = (int) blockVec.xCoord;
-            int y = (int) blockVec.yCoord;
-            int z = (int) blockVec.zCoord;
-
-            for (int i = -radius; i <= radius; i++)
-            {
-                for (int j = -radius; j <= radius; j++)
-                {
-                    for (int k = -radius; k <= radius; k++)
-                    {
-                        if (i * i + j * j + k * k >= (radius + 0.50f) * (radius + 0.50f))
-                        {
-                            continue;
-                        }
-
-                        Block block = par2World.getBlock(x + i, y + j, z + k);
-
-                        if (SpellHelper.isBlockFluid(block))
-                        {
-                            if (par2World.getTileEntity(x + i, y + j, z + k) != null)
-                            {
-                                par2World.setBlockToAir(x + i, y + j, z + k);
-                            }
-                            TESpectralContainer.createSpectralBlockAtLocation(par2World, x + i, y + j, z + k, refresh);
-                        } else
-                        {
-                            TileEntity tile = par2World.getTileEntity(x + i, y + j, z + k);
-                            if (tile instanceof TESpectralContainer)
-                            {
-                                ((TESpectralContainer) tile).resetDuration(refresh);
-                            }
-                        }
-                    }
-                }
-            }
+            suppress(par2World, par3EntityPlayer);
         }
     }
 
-    @Override
-    public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack)
+    /**
+     * Puts the liquids around the player away for a while. A liquid with a TileEntity stays, its contents could not be brought back.
+     */
+    private void suppress(World world, EntityPlayer player)
     {
+        if (world.isRemote || player.ticksExisted % 4 != 0)
+        {
+            return;
+        }
+
         Vec3 blockVec = SpellHelper.getEntityBlockVector(player);
         int x = (int) blockVec.xCoord;
         int y = (int) blockVec.yCoord;
@@ -226,15 +200,13 @@ public class SigilOfSupression extends EnergyItems implements ArmourUpgrade, ISi
 
                     Block block = world.getBlock(x + i, y + j, z + k);
 
-
                     if (SpellHelper.isBlockFluid(block))
                     {
-                        if (world.getTileEntity(x + i, y + j, z + k) != null)
+                        if (world.getTileEntity(x + i, y + j, z + k) == null && ClaimGuard.canTouch(player, world, x + i, y + j, z + k))
                         {
-                            world.setBlockToAir(x + i, y + j, z + k);
+                            TESpectralContainer.createSpectralBlockAtLocation(world, x + i, y + j, z + k, refresh);
                         }
-                        TESpectralContainer.createSpectralBlockAtLocation(world, x + i, y + j, z + k, refresh);
-                    } else
+                    } else if (block == ModBlocks.blockSpectralContainer)
                     {
                         TileEntity tile = world.getTileEntity(x + i, y + j, z + k);
                         if (tile instanceof TESpectralContainer)
@@ -245,6 +217,12 @@ public class SigilOfSupression extends EnergyItems implements ArmourUpgrade, ISi
                 }
             }
         }
+    }
+
+    @Override
+    public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack)
+    {
+        suppress(world, player);
     }
 
     @Override
