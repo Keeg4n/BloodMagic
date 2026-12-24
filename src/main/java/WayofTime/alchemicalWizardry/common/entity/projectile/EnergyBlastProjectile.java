@@ -7,7 +7,6 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IProjectile;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -200,30 +199,6 @@ public class EnergyBlastProjectile extends Entity implements IProjectile, IThrow
         if (ticksInAir > maxTicksInAir)
         {
             this.setDead();
-        }
-
-        if (shootingEntity == null)
-        {
-            List players = worldObj.getEntitiesWithinAABB(EntityPlayer.class, AxisAlignedBB.getBoundingBox(posX - 1, posY - 1, posZ - 1, posX + 1, posY + 1, posZ + 1));
-            Iterator i = players.iterator();
-            double closestDistance = Double.MAX_VALUE;
-            EntityPlayer closestPlayer = null;
-
-            while (i.hasNext())
-            {
-                EntityPlayer e = (EntityPlayer) i.next();
-                double distance = e.getDistanceToEntity(this);
-
-                if (distance < closestDistance)
-                {
-                    closestPlayer = e;
-                }
-            }
-
-            if (closestPlayer != null)
-            {
-                shootingEntity = closestPlayer;
-            }
         }
 
         if (prevRotationPitch == 0.0F && prevRotationYaw == 0.0F)
@@ -441,7 +416,7 @@ public class EnergyBlastProjectile extends Entity implements IProjectile, IThrow
             this.onImpact(mop.entityHit);
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
-            worldObj.createExplosion(shootingEntity, this.posX, this.posY, this.posZ, (float) (0.1), true);
+            worldObj.createExplosion(shootingEntity, this.posX, this.posY, this.posZ, (float) (0.1), false);
             this.setDead();
         }
     }
@@ -454,12 +429,11 @@ public class EnergyBlastProjectile extends Entity implements IProjectile, IThrow
             this.setDead();
         } else
         {
-            if (mop instanceof EntityLivingBase)
+            if (doDamage(projectileDamage, mop) && mop instanceof EntityLivingBase)
             {
                 ((EntityLivingBase) mop).addPotionEffect(new PotionEffect(Potion.weakness.id, 60, 2));
             }
-            doDamage(projectileDamage, mop);
-            worldObj.createExplosion(shootingEntity, this.posX, this.posY, this.posZ, (float) (0.1), true);
+            worldObj.createExplosion(shootingEntity, this.posX, this.posY, this.posZ, (float) (0.1), false);
         }
 
         spawnHitParticles("magicCrit", 8);
@@ -479,14 +453,16 @@ public class EnergyBlastProjectile extends Entity implements IProjectile, IThrow
         }
     }
 
-    protected void doDamage(int i, Entity mop)
+    /** @return False if the hit was refused, for example where pvp is off */
+    protected boolean doDamage(int i, Entity mop)
     {
-        mop.attackEntityFrom(this.getDamageSource(), i);
+        return mop.attackEntityFrom(this.getDamageSource(), i);
     }
 
     public DamageSource getDamageSource()
     {
-        return DamageSource.causeMobDamage(shootingEntity);
+        //The shooter is forgotten when the chunk is unloaded
+        return shootingEntity == null ? DamageSource.generic : DamageSource.causeMobDamage(shootingEntity);
     }
 
     public double smallGauss(double d)

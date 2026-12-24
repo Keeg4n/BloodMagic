@@ -149,30 +149,6 @@ public class EntityEnergyBazookaSecondaryProjectile extends EnergyBlastProjectil
             this.setDead();
         }
 
-        if (shootingEntity == null)
-        {
-            List players = worldObj.getEntitiesWithinAABB(EntityPlayer.class, AxisAlignedBB.getBoundingBox(posX - 1, posY - 1, posZ - 1, posX + 1, posY + 1, posZ + 1));
-            Iterator i = players.iterator();
-            double closestDistance = Double.MAX_VALUE;
-            EntityPlayer closestPlayer = null;
-
-            while (i.hasNext())
-            {
-                EntityPlayer e = (EntityPlayer) i.next();
-                double distance = e.getDistanceToEntity(this);
-
-                if (distance < closestDistance)
-                {
-                    closestPlayer = e;
-                }
-            }
-
-            if (closestPlayer != null)
-            {
-                shootingEntity = closestPlayer;
-            }
-        }
-
         if (prevRotationPitch == 0.0F && prevRotationYaw == 0.0F)
         {
             float var1 = MathHelper.sqrt_double(motionX * motionX + motionZ * motionZ);
@@ -383,7 +359,11 @@ public class EntityEnergyBazookaSecondaryProjectile extends EnergyBlastProjectil
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
             this.groundImpact(mop.sideHit);
-            worldObj.createExplosion(shootingEntity, posX, posY, posZ, 2, false);
+            //Twenty of them fly from one shot, so not on every bounce
+            if (scheduledForDeath)
+            {
+                worldObj.createExplosion(shootingEntity, posX, posY, posZ, 2, false);
+            }
         }
     }
 
@@ -416,14 +396,14 @@ public class EntityEnergyBazookaSecondaryProjectile extends EnergyBlastProjectil
         }
     }
 
-    public void doDamage(int i, Entity mop)
+    public boolean doDamage(int i, Entity mop)
     {
-        mop.attackEntityFrom(this.getDamageSource(), i);
+        return mop.attackEntityFrom(this.getDamageSource(), i);
     }
 
     public DamageSource getDamageSource()
     {
-        return DamageSource.causeMobDamage(shootingEntity);
+        return shootingEntity == null ? DamageSource.generic : DamageSource.causeMobDamage(shootingEntity);
     }
 
     public void groundImpact(int sideHit)

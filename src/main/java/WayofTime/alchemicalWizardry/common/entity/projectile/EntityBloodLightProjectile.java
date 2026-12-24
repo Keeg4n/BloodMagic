@@ -1,12 +1,13 @@
 package WayofTime.alchemicalWizardry.common.entity.projectile;
 
 import WayofTime.alchemicalWizardry.ModBlocks;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 
 public class EntityBloodLightProjectile extends EnergyBlastProjectile
@@ -39,7 +40,7 @@ public class EntityBloodLightProjectile extends EnergyBlastProjectile
     @Override
     public DamageSource getDamageSource()
     {
-        return DamageSource.causeMobDamage(shootingEntity);
+        return shootingEntity == null ? DamageSource.generic : DamageSource.causeMobDamage(shootingEntity);
     }
 
     @Override
@@ -55,39 +56,14 @@ public class EntityBloodLightProjectile extends EnergyBlastProjectile
             this.onImpact(mop.entityHit);
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
         {
-            int sideHit = mop.sideHit;
-            int blockX = mop.blockX;
-            int blockY = mop.blockY;
-            int blockZ = mop.blockZ;
+            ForgeDirection side = ForgeDirection.getOrientation(mop.sideHit);
+            int x = mop.blockX + side.offsetX;
+            int y = mop.blockY + side.offsetY;
+            int z = mop.blockZ + side.offsetZ;
 
-            if (sideHit == 0 && this.worldObj.isAirBlock(blockX, blockY - 1, blockZ))
+            if (!this.worldObj.isRemote && this.worldObj.isAirBlock(x, y, z) && ClaimGuard.canPlace(ClaimGuard.playerOf(shootingEntity), this.worldObj, x, y, z))
             {
-                this.worldObj.setBlock(blockX, blockY - 1, blockZ, ModBlocks.blockBloodLight);
-            }
-
-            if (sideHit == 1 && this.worldObj.isAirBlock(blockX, blockY + 1, blockZ))
-            {
-                this.worldObj.setBlock(blockX, blockY + 1, blockZ, ModBlocks.blockBloodLight);
-            }
-
-            if (sideHit == 2 && this.worldObj.isAirBlock(blockX, blockY, blockZ - 1))
-            {
-                this.worldObj.setBlock(blockX, blockY, blockZ - 1, ModBlocks.blockBloodLight);
-            }
-
-            if (sideHit == 3 && this.worldObj.isAirBlock(blockX, blockY, blockZ + 1))
-            {
-                this.worldObj.setBlock(blockX, blockY, blockZ + 1, ModBlocks.blockBloodLight);
-            }
-
-            if (sideHit == 4 && this.worldObj.isAirBlock(blockX - 1, blockY, blockZ))
-            {
-                this.worldObj.setBlock(blockX - 1, blockY, blockZ, ModBlocks.blockBloodLight);
-            }
-
-            if (sideHit == 5 && this.worldObj.isAirBlock(blockX + 1, blockY, blockZ))
-            {
-                this.worldObj.setBlock(blockX + 1, blockY, blockZ, ModBlocks.blockBloodLight);
+                this.worldObj.setBlock(x, y, z, ModBlocks.blockBloodLight);
             }
         }
 
@@ -103,16 +79,12 @@ public class EntityBloodLightProjectile extends EnergyBlastProjectile
             this.setDead();
         } else
         {
-            if (mop instanceof EntityLivingBase)
+            //Burns the one it hits. No fire on the ground, that would light the house around
+            if (mop instanceof EntityLivingBase && doDamage(1, mop))
             {
                 ((EntityLivingBase) mop).setRevengeTarget(shootingEntity);
-                doDamage(1, mop);
+                mop.setFire(3);
             }
-        }
-
-        if (worldObj.isAirBlock((int) this.posX, (int) this.posY, (int) this.posZ))
-        {
-            worldObj.setBlock((int) this.posX, (int) this.posY, (int) this.posZ, Blocks.fire);
         }
 
         spawnHitParticles("magicCrit", 8);

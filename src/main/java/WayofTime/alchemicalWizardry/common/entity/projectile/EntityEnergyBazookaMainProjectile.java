@@ -36,7 +36,7 @@ public class EntityEnergyBazookaMainProjectile extends EnergyBlastProjectile
     @Override
     public DamageSource getDamageSource()
     {
-        return DamageSource.causeMobDamage(shootingEntity);
+        return shootingEntity == null ? DamageSource.generic : DamageSource.causeMobDamage(shootingEntity);
     }
 
     @Override

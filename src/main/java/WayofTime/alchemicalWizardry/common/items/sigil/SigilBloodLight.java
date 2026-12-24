@@ -11,12 +11,14 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IHolding;
 import WayofTime.alchemicalWizardry.common.entity.projectile.EntityBloodLightProjectile;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -51,44 +53,19 @@ public class SigilBloodLight extends EnergyItems implements IHolding, ArmourUpgr
     @Override
     public boolean onItemUse(ItemStack par1ItemStack, EntityPlayer par2EntityPlayer, World par3World, int par4, int par5, int par6, int par7, float par8, float par9, float par10)
     {
-        if(!EnergyItems.checkAndSetItemOwner(par1ItemStack, par2EntityPlayer) || !EnergyItems.syphonBatteries(par1ItemStack, par2EntityPlayer, getEnergyUsed()))
-        {
-        	return true;
-        }
-
-        if (par3World.isRemote)
+        if (!EnergyItems.checkAndSetItemOwner(par1ItemStack, par2EntityPlayer) || par3World.isRemote)
         {
             return true;
         }
 
-        if (par7 == 0 && par3World.isAirBlock(par4, par5 - 1, par6))
-        {
-            par3World.setBlock(par4, par5 - 1, par6, ModBlocks.blockBloodLight);
-        }
+        ForgeDirection side = ForgeDirection.getOrientation(par7);
+        int x = par4 + side.offsetX;
+        int y = par5 + side.offsetY;
+        int z = par6 + side.offsetZ;
 
-        if (par7 == 1 && par3World.isAirBlock(par4, par5 + 1, par6))
+        if (par3World.isAirBlock(x, y, z) && ClaimGuard.canPlace(par2EntityPlayer, par3World, x, y, z) && EnergyItems.syphonBatteries(par1ItemStack, par2EntityPlayer, getEnergyUsed()))
         {
-            par3World.setBlock(par4, par5 + 1, par6, ModBlocks.blockBloodLight);
-        }
-
-        if (par7 == 2 && par3World.isAirBlock(par4, par5, par6 - 1))
-        {
-            par3World.setBlock(par4, par5, par6 - 1, ModBlocks.blockBloodLight);
-        }
-
-        if (par7 == 3 && par3World.isAirBlock(par4, par5, par6 + 1))
-        {
-            par3World.setBlock(par4, par5, par6 + 1, ModBlocks.blockBloodLight);
-        }
-
-        if (par7 == 4 && par3World.isAirBlock(par4 - 1, par5, par6))
-        {
-            par3World.setBlock(par4 - 1, par5, par6, ModBlocks.blockBloodLight);
-        }
-
-        if (par7 == 5 && par3World.isAirBlock(par4 + 1, par5, par6))
-        {
-            par3World.setBlock(par4 + 1, par5, par6, ModBlocks.blockBloodLight);
+            par3World.setBlock(x, y, z, ModBlocks.blockBloodLight);
         }
 
         return true;
