@@ -11,6 +11,7 @@ import net.minecraft.entity.IProjectile;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
@@ -20,6 +21,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import WayofTime.alchemicalWizardry.common.protection.SpellGuard;
 
 public class EntitySpellProjectile extends Entity implements IProjectile
 {
@@ -47,6 +49,14 @@ public class EntitySpellProjectile extends Entity implements IProjectile
     public List<SpellEffect> spellEffectList = new LinkedList();
     private int blocksBroken = 0;
 
+    //Where it was fired and by whom, both survive the unloading of the chunk
+    private double startX;
+    private double startY;
+    private double startZ;
+    private String shooterName = "";
+    private SpellGuard.Cast cast;
+    private int blocksChanged = 0;
+
     public EntitySpellProjectile(World par1World)
     {
         super(par1World);
@@ -65,6 +75,10 @@ public class EntitySpellProjectile extends Entity implements IProjectile
     {
         super(par1World);
         shootingEntity = par2EntityPlayer;
+        shooterName = par2EntityPlayer.getCommandSenderName();
+        startX = par2EntityPlayer.posX;
+        startY = par2EntityPlayer.posY;
+        startZ = par2EntityPlayer.posZ;
         float par3 = 0.8F;
         this.setSize(0.1F, 0.1F);
         this.setLocationAndAngles(par2EntityPlayer.posX, par2EntityPlayer.posY + par2EntityPlayer.getEyeHeight(), par2EntityPlayer.posZ, par2EntityPlayer.rotationYaw, par2EntityPlayer.rotationPitch);
@@ -151,11 +165,47 @@ public class EntitySpellProjectile extends Entity implements IProjectile
     public void onUpdate()
     {
         super.onUpdate();
-        this.performUpdateEffects();
-        if (ticksInAir > 600)
+
+        if (worldObj.isRemote)
+        {
+            this.fly();
+            return;
+        }
+
+        int maxDistance = SpellSettings.maxProjectileDistance;
+        if (!this.hasShooter() || ticksInAir > 600 || maxDistance > 0 && this.getDistanceSq(startX, startY, startZ) > maxDistance * maxDistance)
         {
             this.setDead();
+            return;
         }
+
+        if (cast == null)
+        {
+            cast = new SpellGuard.Cast(shootingEntity, blocksChanged);
+        }
+        SpellGuard.Cast last = SpellGuard.enter(cast);
+        try
+        {
+            this.performUpdateEffects();
+            this.fly();
+        } finally
+        {
+            SpellGuard.enter(last);
+        }
+    }
+
+    /** The spell acts in the name of its shooter: without them in the same world it ends. */
+    private boolean hasShooter()
+    {
+        if (shootingEntity == null && !shooterName.isEmpty())
+        {
+            shootingEntity = MinecraftServer.getServer().getConfigurationManager().func_152612_a(shooterName);
+        }
+        return shootingEntity != null && !shootingEntity.isDead && shootingEntity.getHealth() > 0 && shootingEntity.worldObj == worldObj;
+    }
+
+    private void fly()
+    {
         if (shootingEntity == null)
         {
             List players = worldObj.getEntitiesWithinAABB(EntityPlayer.class, AxisAlignedBB.getBoundingBox(posX - 1, posY - 1, posZ - 1, posX + 1, posY + 1, posZ + 1));
@@ -331,6 +381,12 @@ public class EntitySpellProjectile extends Entity implements IProjectile
         par1NBTTagCompound.setTag("Effects", effectList);
         par1NBTTagCompound.setInteger("blocksBroken", blocksBroken);
         par1NBTTagCompound.setBoolean("isSilkTouch", isSilkTouch);
+        par1NBTTagCompound.setInteger("blocksChanged", cast == null ? blocksChanged : cast.getBlocksChanged());
+        par1NBTTagCompound.setInteger("ticksInAir", ticksInAir);
+        par1NBTTagCompound.setString("shooter", shooterName);
+        par1NBTTagCompound.setDouble("startX", startX);
+        par1NBTTagCompound.setDouble("startY", startY);
+        par1NBTTagCompound.setDouble("startZ", startZ);
     }
 
     /**
@@ -347,6 +403,12 @@ public class EntitySpellProjectile extends Entity implements IProjectile
         inGround = par1NBTTagCompound.getByte("inGround") == 1;
         blocksBroken = par1NBTTagCompound.getInteger("blocksBroken");
         isSilkTouch = par1NBTTagCompound.getBoolean("isSilkTouch");
+        blocksChanged = par1NBTTagCompound.getInteger("blocksChanged");
+        ticksInAir = par1NBTTagCompound.getInteger("ticksInAir");
+        shooterName = par1NBTTagCompound.getString("shooter");
+        startX = par1NBTTagCompound.getDouble("startX");
+        startY = par1NBTTagCompound.getDouble("startY");
+        startZ = par1NBTTagCompound.getDouble("startZ");
 
         NBTTagList tagList = par1NBTTagCompound.getTagList("Effects", Constants.NBT.TAG_COMPOUND);
 
@@ -442,6 +504,11 @@ public class EntitySpellProjectile extends Entity implements IProjectile
         if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY && mop.entityHit != null)
         {
             if (mop.entityHit == shootingEntity) return;
+            if (!worldObj.isRemote && !SpellGuard.mayAffect(mop.entityHit))
+            {
+                this.setDead();
+                return;
+            }
             this.onImpact(mop.entityHit);
             this.performEntityImpactEffects(mop.entityHit);
         } else if (mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
