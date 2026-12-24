@@ -24,6 +24,8 @@ import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IHolding;
 import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.api.harvest.IHarvestHandler;
+import WayofTime.alchemicalWizardry.common.harvest.GenericItemStackHarvestHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -194,6 +196,20 @@ public class SigilHarvest extends EnergyItems implements IHolding, ArmourUpgrade
     private static boolean mayBeRipe(World world, int x, int y, int z)
     {
         Block block = world.getBlock(x, y, z);
+
+        if (block == Blocks.air)
+        {
+            return false;
+        }
+
+        //Added by a script, can be any block
+        for (IHarvestHandler handler : HarvestRegistry.handlerList)
+        {
+            if (handler instanceof GenericItemStackHarvestHandler && ((GenericItemStackHarvestHandler) handler).harvestBlock == block)
+            {
+                return ((GenericItemStackHarvestHandler) handler).harvestMeta == world.getBlockMetadata(x, y, z);
+            }
+        }
 
         if (block == Blocks.reeds || block == Blocks.cactus)
         {
