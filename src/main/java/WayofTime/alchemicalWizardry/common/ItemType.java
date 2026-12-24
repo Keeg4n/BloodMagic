@@ -85,8 +85,14 @@ public class ItemType
         return item.getUnlocalizedName() + "@" + meta;
     }
     
+    /** Null for a stack without an item. */
     public static ItemType fromStack(ItemStack stack)
     {
+        if (stack == null || stack.getItem() == null)
+        {
+            return null;
+        }
+
         return new ItemType(stack.getItem(), stack.getItemDamage(), stack.stackTagCompound);
     }
     

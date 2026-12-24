@@ -1,12 +1,9 @@
 package WayofTime.alchemicalWizardry.common.items;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockLeavesBase;
 import net.minecraft.client.renderer.texture.IIconRegister;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -15,15 +12,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
-import WayofTime.alchemicalWizardry.common.ItemType;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
-
-import com.google.common.collect.HashMultiset;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -138,58 +131,8 @@ public class BoundAxe extends ItemAxe implements IBindable
         {
             return par1ItemStack;
         }
-        
-        if(!EnergyItems.syphonBatteries(par1ItemStack, par3EntityPlayer, 10000))
-        {
-        	return par1ItemStack;
-        }
 
-        Vec3 blockVec = SpellHelper.getEntityBlockVector(par3EntityPlayer);
-        int posX = (int) (blockVec.xCoord);
-        int posY = (int) (blockVec.yCoord);
-        int posZ = (int) (blockVec.zCoord);
-        boolean silkTouch = EnchantmentHelper.getSilkTouchModifier(par3EntityPlayer);
-        int fortuneLvl = EnchantmentHelper.getFortuneModifier(par3EntityPlayer);
-
-        HashMultiset<ItemType> dropMultiset = HashMultiset.create();
-        
-        for (int i = -5; i <= 5; i++)
-        {
-            for (int j = 0; j <= 10; j++)
-            {
-                for (int k = -5; k <= 5; k++)
-                {
-                    Block block = par2World.getBlock(posX + i, posY + j, posZ + k);
-                    int meta = par2World.getBlockMetadata(posX + i, posY + j, posZ + k);
-
-                    if (block != null)
-                    {
-                        float str = func_150893_a(par1ItemStack, block);
-
-                        if (str > 1.1f || block instanceof BlockLeavesBase && par2World.canMineBlock(par3EntityPlayer, posX + i, posY + j, posZ + k))
-                        {
-                            if (silkTouch && block.canSilkHarvest(par2World, par3EntityPlayer, posX + i, posY + j, posZ + k, meta))
-                            {
-                                dropMultiset.add(new ItemType(block, meta));
-                            } else
-                            {
-                                ArrayList<ItemStack> itemDropList = block.getDrops(par2World, posX + i, posY + j, posZ + k, meta, fortuneLvl);
-
-                                if (itemDropList != null)
-                                {
-                                    for (ItemStack stack : itemDropList)
-                                        dropMultiset.add(ItemType.fromStack(stack), stack.stackSize);
-                                }
-                            }
-
-                            par2World.setBlockToAir(posX + i, posY + j, posZ + k);
-                        }
-                    }
-                }
-            }
-        }
-
-        BoundPickaxe.dropMultisetStacks(dropMultiset, par2World, posX, posY + par3EntityPlayer.getEyeHeight(), posZ);
+        BoundToolMining.mineAround(par1ItemStack, par2World, par3EntityPlayer, 0, true, 10000);
 
         return par1ItemStack;
     }

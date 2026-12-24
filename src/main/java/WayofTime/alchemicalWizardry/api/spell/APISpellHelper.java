@@ -1,5 +1,6 @@
 package WayofTime.alchemicalWizardry.api.spell;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,9 +22,12 @@ import WayofTime.alchemicalWizardry.ModItems;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 
 public class APISpellHelper 
 {
+	private static Method createStackedBlock;
+
 	/**
 	 * Thanks Kihira! <3
 	 * @param player
@@ -258,38 +262,52 @@ public class APISpellHelper
         {
             ArrayList<ItemStack> items = new ArrayList<ItemStack>();
             ItemStack item = createStackedBlock(block, meta);
-            
-            items.add(item);
 
-            return items;
-        } else
-        {
-            return block.getDrops(world, x, y, z, meta, fortune);
+            if (item != null)
+            {
+                items.add(item);
+                return items;
+            }
         }
+
+        return block.getDrops(world, x, y, z, meta, fortune);
     }
 	
+	/**
+	 * What the block drops with silk touch, asked from the block itself (lit redstone ore gives the ordinary one, a double slab two slabs, a
+	 * turned log a plain log). Null if there is no item for it.
+	 */
 	public static ItemStack createStackedBlock(Block block, int meta)
     {
-        int j = 0;
-        if(block == Blocks.lit_redstone_ore)
+        ItemStack stack = null;
+        try
         {
-        	block = Blocks.redstone_ore;
-        }
-        
-        Item item = Item.getItemFromBlock(block);
-
-        if (item != null && item.getHasSubtypes())
+            if (createStackedBlock == null)
+            {
+                createStackedBlock = ReflectionHelper.findMethod(Block.class, null, new String[] {"createStackedBlock", "func_149644_j"}, int.class);
+            }
+            stack = (ItemStack) createStackedBlock.invoke(block, meta);
+        } catch (Exception e)
         {
-            j = meta;
+            Item item = Item.getItemFromBlock(block);
+            if (item != null)
+            {
+                stack = new ItemStack(item, 1, item.getHasSubtypes() ? meta : 0);
+            }
         }
 
-        return new ItemStack(item, 1, j);
+        return stack == null || stack.getItem() == null || stack.stackSize <= 0 ? null : stack;
     }
 	
 	public static void spawnItemListInWorld(List<ItemStack> items, World world, float x, float y, float z)
     {
         for (ItemStack stack : items)
         {
+            if (stack == null || stack.getItem() == null)
+            {
+                continue;
+            }
+
             EntityItem itemEntity = new EntityItem(world, x, y, z, stack);
             itemEntity.delayBeforeCanPickup = 10;
             world.spawnEntityInWorld(itemEntity);
