@@ -1,24 +1,23 @@
 package WayofTime.alchemicalWizardry.common.rituals;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
-import net.minecraftforge.oredict.OreDictionary;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
@@ -36,349 +35,366 @@ public class RitualEffectCrafting extends RitualEffect
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
     {
-//    	long startTime = System.nanoTime();
-    	
         String owner = ritualStone.getOwner();
-
-        int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
         World world = ritualStone.getWorld();
         int x = ritualStone.getXCoord();
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
         boolean hasPotentia = this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, false);
-        
-        if(world.getWorldTime() % (hasPotentia ? 1 : 4) != 0)
+
+        if (world.getTotalWorldTime() % (hasPotentia ? 1 : 4) != 0)
         {
-        	return;
+            return;
         }
-        
-        if (currentEssence < this.getCostPerRefresh())
+
+        if (SoulNetworkHandler.getCurrentEssence(owner) < this.getCostPerRefresh())
         {
             SoulNetworkHandler.causeNauseaToPlayer(owner);
+            return;
+        }
+
+        NBTTagCompound tag = ritualStone.getCustomRitualTag();
+
+        if (tag == null)
+        {
+            ritualStone.setCustomRitualTag(new NBTTagCompound());
+            tag = ritualStone.getCustomRitualTag();
+        }
+
+        int slotDesignation = tag.getInteger("slotDesignation");
+        if (tag.getBoolean("didLastCraftFail"))
+        {
+            slotDesignation++;
+            tag.setInteger("slotDesignation", slotDesignation);
+            tag.setBoolean("didLastCraftFail", false);
+        }
+
+        int direction = ritualStone.getDirection();
+        EntityPlayer player = RitualAccess.owner(ritualStone);
+        InventoryCrafting grid = this.readTemplate(world, x, y, z, direction, slotDesignation, player);
+
+        if (grid == null)
+        {
+            tag.setInteger("slotDesignation", 0);
+            return;
+        }
+
+        IRecipe recipe = this.findRecipe(grid, world);
+        ItemStack wanted = recipe != null ? recipe.getCraftingResult(grid) : CraftingManager.getInstance().findMatchingRecipe(grid, world);
+
+        if (wanted == null)
+        {
+            tag.setBoolean("didLastCraftFail", true);
+            return;
+        }
+
+        IInventory outputInv = null;
+        List<IInventory> inputs = new ArrayList<IInventory>();
+
+        for (int side = 1; side <= 4; side++)
+        {
+            Int3 pos = this.getChestPosition(side);
+            IInventory inv = RitualAccess.inventory(player, world, x + pos.xCoord, y + pos.yCoord, z + pos.zCoord);
+            if (side == direction)
+            {
+                outputInv = inv;
+            } else if (inv != null)
+            {
+                inputs.add(inv);
+            }
+        }
+
+        if (outputInv == null)
+        {
+            return;
+        }
+
+        if (this.canDrainReagent(ritualStone, ReagentRegistry.virtusReagent, virtusDrain, false))
+        {
+            inputs.add(outputInv);
+        }
+
+        // nothing is taken until every ingredient has its place and the result fits
+        List<Ingredient> ingredients = this.reserve(grid, recipe, wanted, inputs, world);
+        ItemStack result = null;
+        if (ingredients != null)
+        {
+            result = recipe != null ? recipe.getCraftingResult(grid) : CraftingManager.getInstance().findMatchingRecipe(grid, world);
+        }
+
+        if (result == null || !SpellHelper.canInsertStackFullyIntoInventory(result, outputInv, ForgeDirection.DOWN, limitToSingleStack, result.getMaxStackSize()))
+        {
+            tag.setBoolean("didLastCraftFail", true);
+            return;
+        }
+
+        result = result.copy();
+
+        if (!this.takeAll(ingredients, world, x, y, z))
+        {
+            tag.setBoolean("didLastCraftFail", true);
+            return;
+        }
+
+        SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
+
+        RitualAccess.drop(world, x + 0.5, y + 1.5, z + 0.5, SpellHelper.insertStackIntoInventory(result, outputInv, ForgeDirection.DOWN));
+        outputInv.markDirty();
+
+        boolean usedOutput = false;
+        for (Ingredient ingredient : ingredients)
+        {
+            usedOutput |= ingredient.inv == outputInv;
+            this.returnContainer(ingredient, world, x, y, z);
+        }
+
+        if (usedOutput)
+        {
+            this.canDrainReagent(ritualStone, ReagentRegistry.virtusReagent, virtusDrain, true);
+        }
+
+        if (hasPotentia)
+        {
+            this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, true);
+        }
+
+        world.markBlockForUpdate(x, y - 1, z + 2);
+        world.markBlockForUpdate(x, y - 1, z - 2);
+        world.markBlockForUpdate(x + 2, y - 1, z);
+        world.markBlockForUpdate(x - 2, y - 1, z);
+    }
+
+    /** One item of the recipe and the slot it is taken from. */
+    private static class Ingredient
+    {
+        final IInventory inv;
+        final int slot;
+        final ItemStack stack;
+
+        Ingredient(IInventory inv, int slot, ItemStack stack)
+        {
+            this.inv = inv;
+            this.slot = slot;
+            this.stack = stack;
+        }
+    }
+
+    /** The recipe laid out in the given slot of the nine inventories above, null if they are empty. The grid holds copies. */
+    private InventoryCrafting readTemplate(World world, int x, int y, int z, int direction, int slot, EntityPlayer player)
+    {
+        InventoryCrafting grid = new InventoryCrafting(new Container()
+        {
+            public boolean canInteractWith(EntityPlayer player)
+            {
+                return false;
+            }
+        }, 3, 3);
+        boolean isEmpty = true;
+
+        for (int i = 0; i < 9; i++)
+        {
+            Int3 pos = this.getSlotPositionForDirection(i, direction);
+            IInventory inv = RitualAccess.inventory(player, world, x + pos.xCoord, y + pos.yCoord, z + pos.zCoord);
+            ItemStack stack = inv == null || inv.getSizeInventory() <= slot ? null : inv.getStackInSlot(slot);
+            if (stack != null && inv.isItemValidForSlot(slot, stack))
+            {
+                grid.setInventorySlotContents(i, copyOne(stack));
+                isEmpty = false;
+            }
+        }
+
+        return isEmpty ? null : grid;
+    }
+
+    private static ItemStack copyOne(ItemStack stack)
+    {
+        ItemStack copy = stack.copy();
+        copy.stackSize = 1;
+        return copy;
+    }
+
+    private IRecipe findRecipe(InventoryCrafting grid, World world)
+    {
+        for (Object recipe : CraftingManager.getInstance().getRecipeList())
+        {
+            if (((IRecipe) recipe).matches(grid, world))
+            {
+                return (IRecipe) recipe;
+            }
+        }
+
+        // two damaged tools are repaired without a recipe
+        return null;
+    }
+
+    /**
+     * Finds an item for every cell of the grid and puts a copy of it there. The same item as in the template comes first, then anything that
+     * leaves the recipe and its result as they are. Null if something is missing.
+     */
+    private List<Ingredient> reserve(InventoryCrafting grid, IRecipe recipe, ItemStack wanted, List<IInventory> inputs, World world)
+    {
+        List<Ingredient> found = new ArrayList<Ingredient>();
+        // counted by stack, not by slot: two blocks can open the same storage
+        Map<ItemStack, Integer> reserved = new IdentityHashMap<ItemStack, Integer>();
+
+        for (int cell = 0; cell < grid.getSizeInventory(); cell++)
+        {
+            if (grid.getStackInSlot(cell) == null)
+            {
+                continue;
+            }
+
+            Ingredient ingredient = this.findIngredient(grid, cell, null, wanted, inputs, reserved, world);
+            if (ingredient == null && recipe != null)
+            {
+                ingredient = this.findIngredient(grid, cell, recipe, wanted, inputs, reserved, world);
+            }
+
+            if (ingredient == null)
+            {
+                return null;
+            }
+
+            found.add(ingredient);
+        }
+
+        return found;
+    }
+
+    /** With a recipe looks for a replacement, without one for exactly the item in the cell. */
+    private Ingredient findIngredient(InventoryCrafting grid, int cell, IRecipe recipe, ItemStack wanted, List<IInventory> inputs, Map<ItemStack, Integer> reserved, World world)
+    {
+        ItemStack template = grid.getStackInSlot(cell);
+
+        for (IInventory inv : inputs)
+        {
+            for (int slot = 0; slot < inv.getSizeInventory(); slot++)
+            {
+                ItemStack stack = inv.getStackInSlot(slot);
+                if (stack == null || stack.getItem() == null)
+                {
+                    continue;
+                }
+
+                int taken = reserved.containsKey(stack) ? reserved.get(stack) : 0;
+                if (stack.stackSize <= taken || !inv.isItemValidForSlot(slot, stack) || !canExtract(inv, slot, stack))
+                {
+                    continue;
+                }
+
+                boolean fits;
+                if (recipe == null)
+                {
+                    fits = stack.isItemEqual(template) && ItemStack.areItemStackTagsEqual(stack, template);
+                } else
+                {
+                    grid.setInventorySlotContents(cell, copyOne(stack));
+                    ItemStack result = recipe.matches(grid, world) ? recipe.getCraftingResult(grid) : null;
+                    fits = result != null && result.isItemEqual(wanted) && result.stackSize == wanted.stackSize;
+                }
+
+                if (fits)
+                {
+                    reserved.put(stack, taken + 1);
+                    return new Ingredient(inv, slot, copyOne(stack));
+                }
+            }
+        }
+
+        grid.setInventorySlotContents(cell, template);
+        return null;
+    }
+
+    private static boolean canExtract(IInventory inv, int slot, ItemStack stack)
+    {
+        if (!(inv instanceof ISidedInventory))
+        {
+            return true;
+        }
+
+        for (int side = 0; side < 6; side++)
+        {
+            if (((ISidedInventory) inv).canExtractItem(slot, stack, side))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Takes all the ingredients or none of them. */
+    private boolean takeAll(List<Ingredient> ingredients, World world, int x, int y, int z)
+    {
+        for (int i = 0; i < ingredients.size(); i++)
+        {
+            Ingredient ingredient = ingredients.get(i);
+            ItemStack taken = ingredient.inv.decrStackSize(ingredient.slot, 1);
+            if (ItemStack.areItemStacksEqual(taken, ingredient.stack))
+            {
+                ingredient.inv.markDirty();
+                continue;
+            }
+
+            // the inventory gave something else than it showed
+            this.putBack(ingredient, taken, world, x, y, z);
+            for (int j = 0; j < i; j++)
+            {
+                this.putBack(ingredients.get(j), ingredients.get(j).stack.copy(), world, x, y, z);
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    private void putBack(Ingredient from, ItemStack stack, World world, int x, int y, int z)
+    {
+        if (stack == null || stack.stackSize <= 0)
+        {
+            return;
+        }
+
+        if (from.inv.getStackInSlot(from.slot) == null && from.inv.isItemValidForSlot(from.slot, stack))
+        {
+            from.inv.setInventorySlotContents(from.slot, stack);
         } else
         {
-        	NBTTagCompound tag = ritualStone.getCustomRitualTag();
+            RitualAccess.drop(world, x + 0.5, y + 1.5, z + 0.5, SpellHelper.insertStackIntoInventory(stack, from.inv, ForgeDirection.DOWN));
+        }
+        from.inv.markDirty();
+    }
 
-        	if(tag == null)
-        	{
-        		ritualStone.setCustomRitualTag(new NBTTagCompound());
-        		tag = ritualStone.getCustomRitualTag();
-        	}
-        	
-        	boolean lastFailed = tag.getBoolean("didLastCraftFail");
-        	
-            int slotDesignation = tag.getInteger("slotDesignation");
-            if(lastFailed)
-            {
-            	slotDesignation++;
-            	tag.setInteger("slotDesignation", slotDesignation);
-            	tag.setBoolean("didLastCraftFail", false);
-            }
-            int direction = ritualStone.getDirection();
-            
-            boolean canContinue = false;
-            
-            ItemStack[] recipe = new ItemStack[9];
-            InventoryCrafting inventory = new InventoryCrafting(new Container()
-    	    {
-    	        public boolean canInteractWith(EntityPlayer player)
-    	        {
-    	            return false;
-    	        }
-    	    }, 3, 3);
-            
-            for(int i=-1; i<=1; i++)
-            {
-            	for(int j=-1; j<=1; j++)
-            	{
-        			int gridSpace = (i+1)*3 + (j+1);
+    /** An empty bucket or a worn tool goes back to where the ingredient was. */
+    private void returnContainer(Ingredient ingredient, World world, int x, int y, int z)
+    {
+        Item item = ingredient.stack.getItem();
+        if (!item.hasContainerItem(ingredient.stack))
+        {
+            return;
+        }
 
-            		Int3 pos = this.getSlotPositionForDirection(gridSpace, direction);
-            		TileEntity inv = world.getTileEntity(x + pos.xCoord, y + pos.yCoord, z + pos.zCoord);
-            		if(inv instanceof IInventory)
-            		{
-            			if(((IInventory) inv).getSizeInventory() <= slotDesignation || !((IInventory) inv).isItemValidForSlot(slotDesignation, ((IInventory) inv).getStackInSlot(slotDesignation)))
-            			{
-            				continue;
-            			}else
-            			{
-            				ItemStack invStack = ((IInventory) inv).getStackInSlot(slotDesignation);
-            				if(invStack != null)
-            				{
-            					inventory.setInventorySlotContents(gridSpace, invStack);
-            					recipe[gridSpace] = invStack;
-            					canContinue = true;
-            				}
-            			}
-            		}
-            	}
-            }
-            
-            if(!canContinue)
-            {
-            	tag.setInteger("slotDesignation", 0);
-            	return;
-            }
-            
-            ItemStack returnStack = CraftingManager.getInstance().findMatchingRecipe(inventory, world);
-            
-            if (returnStack == null)
-            {
-            	tag.setBoolean("didLastCraftFail", true);
-            }else
-            {
-            	boolean hasVirtus = this.canDrainReagent(ritualStone, ReagentRegistry.virtusReagent, virtusDrain, false);
-            	boolean addOutputToInputs = hasVirtus;
+        ItemStack container = item.getContainerItem(ingredient.stack);
+        if (container != null && !(container.isItemStackDamageable() && container.getItemDamage() > container.getMaxDamage()))
+        {
+            this.putBack(ingredient, container.copy(), world, x, y, z);
+        }
+    }
 
-                IInventory outputInv = null;
-                
-                List<IInventory> invList = new ArrayList();
-
-                TileEntity northEntity = world.getTileEntity(x, y-1, z - 2);
-                TileEntity southEntity = world.getTileEntity(x, y-1, z + 2);
-                TileEntity eastEntity = world.getTileEntity(x + 2, y-1, z);
-                TileEntity westEntity = world.getTileEntity(x - 2, y-1, z);
-                
-                switch(direction)
-                {
-                case 1:
-                	if(southEntity instanceof IInventory)
-                    {
-                    	outputInv = (IInventory)southEntity;
-                    }else
-                    {
-                    	return;
-                    }
-
-            		if(northEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)northEntity);
-            		}
-            		if(eastEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)eastEntity);
-            		}
-            		if(westEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)westEntity);
-            		}
-                	
-                	break;
-                	
-                case 2:
-                	if(westEntity instanceof IInventory)
-                    {
-                    	outputInv = (IInventory)westEntity;
-                    }else
-                    {
-                    	return;
-                    }
-
-            		if(northEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)northEntity);
-            		}
-            		if(eastEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)eastEntity);
-            		}
-            		if(southEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)southEntity);
-            		}
-            		
-                	break;
-                	
-                case 3:
-                	if(northEntity instanceof IInventory)
-                    {
-                    	outputInv = (IInventory)northEntity;
-                    }else
-                    {
-                    	return;
-                    }
-
-            		if(eastEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)eastEntity);
-            		}
-            		if(southEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)southEntity);
-            		}
-            		if(westEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)westEntity);
-            		}
-            		
-                	break;
-                	
-                case 4:
-                	if(eastEntity instanceof IInventory)
-                    {
-                    	outputInv = (IInventory)eastEntity;
-                    }else
-                    {
-                    	return;
-                    }
-
-            		if(northEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)northEntity);
-            		}
-            		if(southEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)southEntity);
-            		}
-            		if(westEntity instanceof IInventory)
-            		{
-            			invList.add((IInventory)westEntity);
-            		}
-            		
-                	break;
-                }
-
-                if (outputInv != null)
-                {
-                	if(!(!limitToSingleStack ? SpellHelper.canInsertStackFullyIntoInventory(returnStack, outputInv, ForgeDirection.DOWN) : SpellHelper.canInsertStackFullyIntoInventory(returnStack, outputInv, ForgeDirection.DOWN, true, returnStack.getMaxStackSize())))
-                	{
-                		tag.setBoolean("didLastCraftFail", true);
-                		return;
-                	}
-                	
-                	if(addOutputToInputs)
-                	{
-                		invList.add(outputInv);
-                	}
-                	
-                	Map<Integer, Map<Integer, Integer>> syphonMap = new HashMap(); //Inventory, Slot, how much claimed
-                	
-                	for(int n = 0; n < recipe.length; n++) //Look for the correct items
-                	{
-                		ItemStack recipeStack = recipe[n];
-                		if(recipeStack == null)
-                		{
-                			continue;
-                		}
-                		
-                		boolean isItemTaken = false;
-                		
-                		for(int i = 0; i < invList.size(); i++)
-                		{
-                			if(isItemTaken)
-                			{
-                				break;
-                			}
-                			IInventory inputInv = invList.get(i);
-                			if(inputInv == null)
-                			{
-                				continue;
-                			}
-                			
-                			for(int j = 0; j < inputInv.getSizeInventory(); j++)
-                			{
-                				if(!inputInv.isItemValidForSlot(j, recipeStack))
-                				{
-                					continue;
-                				}
-                				
-                				ItemStack invItem = inputInv.getStackInSlot(j);
-                				if(invItem == null)
-                				{
-                					continue;
-                				}
-
-                				if(this.areItemsEqualForCrafting(recipeStack, invItem))
-                				{
-                					//TODO
-                					inventory.setInventorySlotContents(n, invItem);
-//                					ItemStack returnedStack = CraftingManager.getInstance().findMatchingRecipe(inventory, world);
-//                					if(returnedStack == null || returnedStack.getItem() == null || returnedStack.getItem() != returnStack.getItem())
-//                					{
-//                						continue;
-//                					}
-                					Map<Integer, Integer> slotMap = syphonMap.get(i);
-                					if(slotMap == null)
-                					{
-                						slotMap = new HashMap();
-                						syphonMap.put(i, slotMap);
-                					}
-                					
-                					if(slotMap.containsKey(j))
-                					{
-                						int syphoned = slotMap.get(j);
-                						if(invItem.stackSize - syphoned > 0)
-                						{
-                							slotMap.put(j, syphoned + 1);
-                							isItemTaken = true;
-                							break;
-                						}
-                					}else
-                					{
-                						slotMap.put(j, 1);
-            							isItemTaken = true;
-            							break;
-                					}
-                				}
-                			}
-                		}
-                		
-                		if(!isItemTaken)
-                		{
-                			tag.setBoolean("didLastCraftFail", true);
-                			return;
-                		}
-                	}
-                	
-                	/* The recipe is valid and the items have been found */
-                	                	
-                	SpellHelper.insertStackIntoInventory(CraftingManager.getInstance().findMatchingRecipe(inventory, world), outputInv, ForgeDirection.DOWN);
-                	
-                	for(Entry<Integer, Map<Integer, Integer>> entry1 : syphonMap.entrySet())
-                	{
-                		IInventory inputInv = invList.get(entry1.getKey());
-                		for(Entry<Integer, Integer> entry2 : entry1.getValue().entrySet())
-                		{
-                			ItemStack drainedStack = inputInv.getStackInSlot(entry2.getKey());
-                			Item item = drainedStack.getItem();
-                			if(item.hasContainerItem(drainedStack))
-                			{
-                				inputInv.setInventorySlotContents(entry2.getKey(), item.getContainerItem(drainedStack));
-                			}else
-                			{
-                				drainedStack.stackSize -= entry2.getValue();
-                    			if(drainedStack.stackSize <= 0)
-                    			{
-                    				inputInv.setInventorySlotContents(entry2.getKey(), null);
-                    			}
-                			}
-                		}
-                	}
-                	
-                	if(addOutputToInputs && syphonMap.containsKey(invList.size()))
-                	{
-                		this.canDrainReagent(ritualStone, ReagentRegistry.virtusReagent, virtusDrain, true);
-                	}
-                	                	
-                    SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
-                    
-                    if(hasPotentia)
-                    {
-                    	this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, true);
-                    }
-                    
-                    world.markBlockForUpdate(x, y-1, z + 2);
-                    world.markBlockForUpdate(x, y-1, z - 2);
-                    world.markBlockForUpdate(x + 2, y-1, z);
-                    world.markBlockForUpdate(x - 2, y-1, z);
-                    
-//                    long endTime = System.nanoTime();
-//
-//                	long duration = (endTime - startTime);  //divide by 1000000 to get milliseconds.
-//                	System.out.println("(Total) method time in ms: " + (float)(duration)/1000000.0);
-                }
-            }  
+    /** The chests of the lower layer, numbered by the direction of the ritual that sends its output there. */
+    private Int3 getChestPosition(int side)
+    {
+        switch (side)
+        {
+            case 1:
+                return new Int3(0, -1, 2);
+            case 2:
+                return new Int3(-2, -1, 0);
+            case 3:
+                return new Int3(0, -1, -2);
+            default:
+                return new Int3(2, -1, 0);
         }
     }
 
@@ -405,26 +421,6 @@ public class RitualEffectCrafting extends RitualEffect
         autoCraftingRitual.add(new RitualComponent(0, -1, 1, RitualComponent.WATER));
         
         return autoCraftingRitual;
-    }
-    
-    public boolean areItemsEqualForCrafting(ItemStack stack1, ItemStack stack2)
-    {
-    	if (stack1 == null || stack2 == null)
-        {
-            return false;
-        }
-//
-//        if (stack1.isItemStackDamageable() ^ stack2.isItemStackDamageable())
-//        {
-//            return false;
-//        }
-
-        return stack1.getItem() == stack2.getItem() && !stack1.getItem().getHasSubtypes() || stack1.getItemDamage() == stack2.getItemDamage();
-    }
-
-    public boolean areItemStacksEqualWithWildcard(ItemStack recipeStack, ItemStack comparedStack)
-    {
-        return recipeStack.isItemEqual(comparedStack) || (recipeStack.getItemDamage() == OreDictionary.WILDCARD_VALUE && recipeStack.getItem() == comparedStack.getItem());
     }
     
     public Int3 getSlotPositionForDirection(int slot, int direction)
