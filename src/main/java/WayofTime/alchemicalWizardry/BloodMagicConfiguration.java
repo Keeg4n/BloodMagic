@@ -120,6 +120,11 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.disableBoundToolsRightClick = config.get("WimpySettings", "disableBoundToolsRightClick", false).getBoolean(false);
 		AlchemicalWizardry.allowForeignItems = config.get("WimpySettings", "allowForeignItems", false, "Let players use sigils, bound tools and spell crystals bound to somebody else. The LP come from the network of the owner. Set the same value on the clients.").getBoolean(false);
 
+		AlchemicalWizardry.boundArmourNeedsFullSet = config.get("Armour", "boundArmourNeedsFullSet", true, "Bound and Omega Armour protect only when all four pieces are worn. If false, every piece takes its quarter of the damage.").getBoolean(true);
+		AlchemicalWizardry.armourStrengthWithoutLP = (float) Math.max(0, Math.min(1, config.get("Armour", "armourStrengthWithoutLP", 0.5, "Part of the protection of Bound and Omega Armour that is left while the network can not pay for their damage. 1 - full protection, 0 - none.").getDouble(0.5)));
+		AlchemicalWizardry.omegaPenetrationReduction = (float) Math.max(0, Math.min(1, config.get("Armour", "omegaPenetrationReduction", 0.9, "How much of the protection of Omega Armour works against damage that ignores armour. Bound Armour has 0.9.").getDouble(0.9)));
+		AlchemicalWizardry.omegaRegenPause = Math.max(0, config.get("Armour", "omegaRegenPause", 400, "Ticks without a hit before the additional health of Omega Armour starts to grow back.").getInt(400));
+
 		AlchemicalWizardry.ritualDisabledWater = config.get("Ritual Blacklist", "Ritual of the Full Spring", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledLava = config.get("Ritual Blacklist", "Serenade of the Nether", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledGreenGrove = config.get("Ritual Blacklist", "Ritual of the Green Grove", false).getBoolean(false);

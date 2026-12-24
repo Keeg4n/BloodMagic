@@ -52,6 +52,7 @@ import WayofTime.alchemicalWizardry.common.omega.OmegaRegistry;
 import WayofTime.alchemicalWizardry.common.omega.ReagentRegenConfiguration;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.eventhandler.Event.Result;
@@ -101,215 +102,193 @@ public class AlchemicalWizardryEventHooks
 		}
 	}
 
-	@SubscribeEvent(priority=EventPriority.HIGHEST)
+	/**
+	 * The additional health of Omega Armour takes the damage before the own health does. Last in the row, so the reductions of other mods are
+	 * already in the amount.
+	 */
+	@SubscribeEvent(priority=EventPriority.LOWEST)
 	public void onLivingHurtEvent(LivingHurtEvent event)
 	{
-		if(!event.isCanceled() && event.entityLiving instanceof EntityPlayer && !event.entityLiving.worldObj.isRemote)
+		if(!(event.entityLiving instanceof EntityPlayerMP) || event.ammount <= 0 || event.source == SoulNetworkHandler.LP_DAMAGE)
 		{
-			EntityPlayer player = (EntityPlayer)event.entityLiving;
-
-			if(APISpellHelper.getCurrentAdditionalMaxHP(player) > 0)
-			{
-				APISpellHelper.setPlayerReagentRegenCooldownTag(player, 20 * 20);
-			}
-			
-			float prevHp = APISpellHelper.getCurrentAdditionalHP((EntityPlayer)event.entityLiving);
-			if(prevHp > 0)
-			{
-				float recalculatedAmount = ArmorProperties.ApplyArmor(player, player.inventory.armorInventory, event.source, event.ammount);
-				if (recalculatedAmount <= 0) return;
-				recalculatedAmount = SpellHelper.applyPotionDamageCalculations(player, event.source, recalculatedAmount); //Recalculated damage
-				
-				float ratio = recalculatedAmount / event.ammount;
-				
-	            float f1 = recalculatedAmount;
-	            recalculatedAmount = Math.max(recalculatedAmount - player.getAbsorptionAmount(), 0.0F);
-	            player.setAbsorptionAmount(player.getAbsorptionAmount() - (f1 - recalculatedAmount));
-	            
-	            if(prevHp > recalculatedAmount)
-	            {
-		            float hp = (prevHp - recalculatedAmount); //New HP - this is obviously > 0...
-
-//					event.setCanceled(true);
-		            event.ammount = 0;
-					Reagent reagent = APISpellHelper.getPlayerReagentType(player);
-					OmegaParadigm paradigm = OmegaRegistry.getParadigmForReagent(reagent);
-					if(paradigm != null)
-					{
-						ItemStack chestStack = player.inventory.armorInventory[2];
-
-						if(chestStack != null && chestStack.getItem() instanceof OmegaArmour)
-						{
-							if(((OmegaArmour)chestStack.getItem()).paradigm == paradigm)
-							{
-								paradigm.onHPBarDepleted(player, chestStack);
-							}
-						}
-					}
-
-					APISpellHelper.setCurrentAdditionalHP(player, hp);
-					NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(hp, APISpellHelper.getCurrentAdditionalMaxHP(player)), (EntityPlayerMP)player);
-					
-//					if(event.ammount <= 0.3)
-//					{
-//						event.ammount++;
-//					}
-	            }else
-	            {
-	            	APISpellHelper.setCurrentAdditionalHP(player, 0);
-					NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(0, APISpellHelper.getCurrentAdditionalMaxHP(player)), (EntityPlayerMP)player);
-					
-					event.ammount -= prevHp / ratio;
-					if(event.ammount < 0)
-					{
-						event.ammount = 0;
-					}
-	            }
-			}
+			return;
 		}
+
+		EntityPlayerMP player = (EntityPlayerMP)event.entityLiving;
+		OmegaParadigm paradigm = OmegaRegistry.getParadigmForReagent(APISpellHelper.getPlayerReagentType(player));
+
+		if(paradigm == null || APISpellHelper.getPlayerCurrentReagentAmount(player) <= 0 || !paradigm.isPlayerWearingFullSet(player))
+		{
+			return;
+		}
+
+		//On a hybrid server a hit that the region forbids still comes here first and is cancelled later
+		EntityPlayer attacker = ClaimGuard.playerOf(event.source.getEntity());
+		if(attacker != null && !ClaimGuard.canHarm(attacker, player))
+		{
+			return;
+		}
+
+		APISpellHelper.setPlayerReagentRegenCooldownTag(player, AlchemicalWizardry.omegaRegenPause);
+
+		float prevHp = APISpellHelper.getCurrentAdditionalHP(player);
+		if(prevHp <= 0)
+		{
+			return;
+		}
+
+		//Only counted here, so on copies: the armour itself wears when the damage is really applied
+		ItemStack[] armour = new ItemStack[player.inventory.armorInventory.length];
+		for(int i = 0; i < armour.length; i++)
+		{
+			armour[i] = ItemStack.copyItemStack(player.inventory.armorInventory[i]);
+		}
+
+		float amount = ArmorProperties.ApplyArmor(player, armour, event.source, event.ammount);
+		amount = SpellHelper.applyPotionDamageCalculations(player, event.source, amount);
+
+		float absorption = player.getAbsorptionAmount();
+		float healthDamage = amount - absorption;
+		if(healthDamage <= 0)
+		{
+			return;
+		}
+
+		float hp = Math.max(prevHp - healthDamage, 0);
+		if(hp > 0)
+		{
+			//Nothing is left for the game to apply, so the armour and the absorption hearts pay here
+			ArmorProperties.ApplyArmor(player, player.inventory.armorInventory, event.source, event.ammount);
+			player.setAbsorptionAmount(0);
+			event.ammount = 0;
+			paradigm.onHPBarDepleted(player, player.inventory.armorInventory[2]);
+		}else
+		{
+			event.ammount = Math.max(event.ammount * (1 - prevHp / amount), 0);
+		}
+
+		APISpellHelper.setCurrentAdditionalHP(player, hp);
+		NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(hp, paradigm.getMaxAdditionalHealth()), player);
 	}
 	
+	/**
+	 * The charge of Omega Armour. It runs while the armour is worn, slower with an incomplete set, and waits while the armour is off. The
+	 * additional health exists only with the full set.
+	 */
 	@SubscribeEvent
 	public void omegaUpdateReagentAndHpEvent(LivingUpdateEvent event)
 	{
-		if(event.entityLiving instanceof EntityPlayer && !event.entityLiving.worldObj.isRemote)
-		{			
-			EntityPlayer player = (EntityPlayer)event.entityLiving;
-			Reagent reagent = APISpellHelper.getPlayerReagentType(player);
-			float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
-			
-			boolean hasReagentChanged = false;
-			
-			if(reagentAmount > 0 && OmegaRegistry.hasParadigm(reagent))
-			{
-				int cooldown = APISpellHelper.getPlayerReagentRegenCooldownTag(player);
-				boolean canHealHPBar = true;
-				if(cooldown > 0)
-				{
-					float extra = 0;
-					if(player.isPotionActive(AlchemicalWizardry.customPotionSoulHarden))
-					{
-						extra += 0.25f * (1 + player.getActivePotionEffect(AlchemicalWizardry.customPotionSoulHarden).getAmplifier());
-					}
-					
-					if(player.isPotionActive(AlchemicalWizardry.customPotionSoulFray))
-					{
-						extra -= 0.25f * (1 + player.getActivePotionEffect(AlchemicalWizardry.customPotionSoulFray).getAmplifier());
-					}
-					
-					int deduction =  - 1 - (extra >= 0 ? (rand.nextFloat() < extra ? 1 : 0) : (rand.nextFloat() < -extra/2 ? -1 : 0));
-					
-					APISpellHelper.setPlayerReagentRegenCooldownTag(player, Math.max(cooldown + deduction, 0));
-					canHealHPBar = false;
-				}
-				
-				OmegaParadigm parad = OmegaRegistry.getParadigmForReagent(reagent);
-				ReagentRegenConfiguration config = parad.getRegenConfig(player);
-				
-				if(parad.isPlayerWearingFullSet(player))
-				{
-					if(canHealHPBar)
-					{
-						int tickRate = config.tickRate;
-						
-						if(player.isPotionActive(Potion.regeneration))
-						{
-							int i = player.getActivePotionEffect(Potion.regeneration).getAmplifier();
-							double factor = Math.pow(1.5, i+1);
-							tickRate = Math.max((int)(tickRate / factor), 1);
-						}
-						
-						if(event.entityLiving.worldObj.getWorldTime() % tickRate == 0)
-						{
-							boolean hasHealthChanged = false;
-							int maxHealth = parad.getMaxAdditionalHealth();
-							
-							float health = APISpellHelper.getCurrentAdditionalHP(player);
-							
-							if(health > maxHealth)
-							{
-								health = maxHealth;
-								hasHealthChanged = true;
-							}else if(health < maxHealth)
-							{
-								float addedAmount = Math.min(Math.min((reagentAmount / config.costPerPoint), config.healPerTick), maxHealth - health);
-								float drain = addedAmount * config.costPerPoint;
-								
-								reagentAmount -= drain;
-								hasReagentChanged = true;
-
-								health += addedAmount;
-								
-								hasHealthChanged = true;
-							}
-							
-							if(player instanceof EntityPlayerMP)
-							{
-								if(hasHealthChanged)
-								{
-									APISpellHelper.setCurrentAdditionalHP(player, health);
-									NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(health, maxHealth), (EntityPlayerMP)player);
-								}
-							}
-						}
-					}
-					
-				}else
-				{
-					reagentAmount = 0;
-					APISpellHelper.setPlayerMaxReagentAmount(player, 0);
-					NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(null, 0, 0), (EntityPlayerMP)player);
-					APISpellHelper.setCurrentAdditionalHP(player, 0);
-					NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(0, 0), (EntityPlayerMP)player);
-				}
-				//Consumes the amount
-				float costPerTick = parad.getCostPerTickOfUse(player);
-				if(parad.doDrainReagent(player))
-				{
-					if(reagentAmount > costPerTick)
-					{
-						hasReagentChanged = true;
-						reagentAmount = Math.max(0, reagentAmount - costPerTick);
-					}else
-					{
-						hasReagentChanged = true;
-						reagentAmount = 0;
-					}
-				}
-				
-				
-				hasReagentChanged = true;
-			}
-	
-			if(reagentAmount <= 0)
-			{
-				boolean hasRevertedArmour = false;
-				ItemStack[] armourInventory = player.inventory.armorInventory;
-				for(ItemStack stack : armourInventory)
-				{
-					if(stack != null && stack.getItem() instanceof OmegaArmour)
-					{
-						((OmegaArmour)stack.getItem()).revertArmour(player, stack);
-						hasRevertedArmour = true;
-					}
-				}
-				
-				if(hasRevertedArmour)
-				{
-					APISpellHelper.setCurrentAdditionalHP(player, 0);
-					NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(0, 0), (EntityPlayerMP)player);
-				}
-			}
-			
-			if(player instanceof EntityPlayerMP)
-			{
-				if(hasReagentChanged)
-				{
-					APISpellHelper.setPlayerCurrentReagentAmount(player, reagentAmount);
-					NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(reagent, reagentAmount, APISpellHelper.getPlayerMaxReagentAmount(player)), (EntityPlayerMP)player);
-				}
-			}
+		if(!(event.entityLiving instanceof EntityPlayerMP))
+		{
+			return;
 		}
+
+		EntityPlayerMP player = (EntityPlayerMP)event.entityLiving;
+		Reagent reagent = APISpellHelper.getPlayerReagentType(player);
+		float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
+		OmegaParadigm parad = OmegaRegistry.getParadigmForReagent(reagent);
+		int worn = OmegaParadigm.getWornPieces(player);
+		boolean active = reagentAmount > 0 && parad != null && parad.isPlayerWearingFullSet(player);
+
+		if(player.getEntityData().getBoolean("BM:OmegaActive") && !active)
+		{
+			player.getEntityData().setBoolean("BM:OmegaActive", false);
+			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(null, 0, 0), player);
+			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(0, 0), player);
+		}
+
+		if(worn == 0)
+		{
+			return;
+		}
+
+		if(reagentAmount <= 0 || parad == null)
+		{
+			for(ItemStack stack : player.inventory.armorInventory.clone())
+			{
+				if(stack != null && stack.getItem() instanceof OmegaArmour)
+				{
+					((OmegaArmour)stack.getItem()).revertArmour(player, stack);
+				}
+			}
+			APISpellHelper.setCurrentAdditionalHP(player, 0);
+			return;
+		}
+
+		if(active)
+		{
+			int maxHealth = parad.getMaxAdditionalHealth();
+			float health = APISpellHelper.getCurrentAdditionalHP(player);
+			float newHealth = Math.min(health, maxHealth);
+			long time = player.worldObj.getTotalWorldTime();
+
+			if(!omegaRegenPaused(player))
+			{
+				ReagentRegenConfiguration config = parad.getRegenConfig(player);
+				int tickRate = config.tickRate;
+				
+				if(player.isPotionActive(Potion.regeneration))
+				{
+					int i = player.getActivePotionEffect(Potion.regeneration).getAmplifier();
+					double factor = Math.pow(1.5, i+1);
+					tickRate = Math.max((int)(tickRate / factor), 1);
+				}
+				
+				if(time % tickRate == 0 && newHealth < maxHealth)
+				{
+					float addedAmount = Math.min(Math.min((reagentAmount / config.costPerPoint), config.healPerTick), maxHealth - newHealth);
+					reagentAmount -= addedAmount * config.costPerPoint;
+					newHealth += addedAmount;
+				}
+			}
+
+			//A client that has just joined or changed the world knows nothing, so the bar is sent again from time to time
+			if(newHealth != health || !player.getEntityData().getBoolean("BM:OmegaActive") || time % 100 == 0)
+			{
+				APISpellHelper.setCurrentAdditionalHP(player, newHealth);
+				APISpellHelper.setCurrentAdditionalMaxHP(player, maxHealth);
+				NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getAddedHPPacket(newHealth, maxHealth), player);
+			}
+			player.getEntityData().setBoolean("BM:OmegaActive", true);
+		}
+
+		if(parad.doDrainReagent(player))
+		{
+			reagentAmount -= parad.getCostPerTickOfUse(player) * worn / 4;
+		}
+
+		reagentAmount = Math.max(0, reagentAmount);
+		APISpellHelper.setPlayerCurrentReagentAmount(player, reagentAmount);
+		if(active)
+		{
+			NewPacketHandler.INSTANCE.sendTo(NewPacketHandler.getReagentBarPacket(reagent, reagentAmount, APISpellHelper.getPlayerMaxReagentAmount(player)), player);
+		}
+	}
+
+	/** Counts down the pause after a hit, faster with Soul Harden and slower with Soul Fray. */
+	private boolean omegaRegenPaused(EntityPlayer player)
+	{
+		int cooldown = APISpellHelper.getPlayerReagentRegenCooldownTag(player);
+		if(cooldown <= 0)
+		{
+			return false;
+		}
+
+		float extra = 0;
+		if(player.isPotionActive(AlchemicalWizardry.customPotionSoulHarden))
+		{
+			extra += 0.25f * (1 + player.getActivePotionEffect(AlchemicalWizardry.customPotionSoulHarden).getAmplifier());
+		}
+		
+		if(player.isPotionActive(AlchemicalWizardry.customPotionSoulFray))
+		{
+			extra -= 0.25f * (1 + player.getActivePotionEffect(AlchemicalWizardry.customPotionSoulFray).getAmplifier());
+		}
+		
+		int deduction = 1 + (extra >= 0 ? (rand.nextFloat() < extra ? 1 : 0) : (rand.nextFloat() < -extra/2 ? -1 : 0));
+		
+		APISpellHelper.setPlayerReagentRegenCooldownTag(player, Math.max(cooldown - deduction, 0));
+		return true;
 	}
 	
 	@SubscribeEvent(priority=EventPriority.HIGHEST)

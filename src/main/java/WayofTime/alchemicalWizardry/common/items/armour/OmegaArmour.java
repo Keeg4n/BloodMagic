@@ -22,11 +22,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.item.Item;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
-import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.omega.OmegaParadigm;
+import WayofTime.alchemicalWizardry.ModItems;
+import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -64,12 +66,6 @@ public abstract class OmegaArmour extends BoundArmour
 	}
 	
 	@Override
-	public boolean isAffectedBySoulHarden()
-    {
-    	return false;
-    }
-    
-	@Override
     public double getBaseArmourReduction()
     {
     	return 0.9;
@@ -78,7 +74,7 @@ public abstract class OmegaArmour extends BoundArmour
 	@Override
     public double getArmourPenetrationReduction()
     {
-    	return 0.5;
+    	return AlchemicalWizardry.omegaPenetrationReduction;
     }
 	
 	@Override
@@ -86,7 +82,7 @@ public abstract class OmegaArmour extends BoundArmour
     {
 		super.onArmorTick(world, player, itemStack);
 		
-		if(world.getWorldTime() % 50 == 0)
+		if(world.getTotalWorldTime() % 50 == 0)
 		{
 			if(this.storeBiomeID())
 			{
@@ -113,7 +109,10 @@ public abstract class OmegaArmour extends BoundArmour
 		
 		if(this.armorType == 1)
 		{
-			paradigm.onUpdate(world, player, itemStack);
+			if(paradigm.isPlayerWearingFullSet(player))
+			{
+				paradigm.onUpdate(world, player, itemStack);
+			}
 			int duration = this.getOmegaStallingDuration(itemStack);
 			if(duration > 0)
 			{
@@ -125,26 +124,32 @@ public abstract class OmegaArmour extends BoundArmour
 	@Override
 	public void repairArmour(World world, EntityPlayer player, ItemStack itemStack)
 	{
-		if (itemStack.getItemDamage() > 0)
-        {
-            if (!player.capabilities.isCreativeMode)
-            {
-                if(EnergyItems.syphonBatteries(itemStack, player, itemStack.getItemDamage() * 75))
-                {
-        			float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
-        			
-        			reagentAmount -= itemStack.getItemDamage() * reagentDrainPerDamage;
-        			APISpellHelper.setPlayerCurrentReagentAmount(player, Math.max(0, reagentAmount));
-        			
-                	itemStack.setItemDamage(0);
-                }
-            }
-        }
+		int damage = itemStack.getItemDamage();
+		super.repairArmour(world, player, itemStack);
+		int repaired = damage - itemStack.getItemDamage();
+		
+		if(repaired > 0)
+		{
+			float reagentAmount = APISpellHelper.getPlayerCurrentReagentAmount(player);
+			
+			reagentAmount -= repaired * reagentDrainPerDamage;
+			APISpellHelper.setPlayerCurrentReagentAmount(player, Math.max(0, reagentAmount));
+		}
 	}
 	
 	public void revertArmour(EntityPlayer player, ItemStack itemStack)
 	{
 		ItemStack stack = this.getContainedArmourStack(itemStack);
+		
+		//An Omega piece that was not made by the ritual (creative tab, a give command) has nothing inside
+		if(stack == null)
+		{
+			Item[] pieces = new Item[]{ModItems.boundHelmet, ModItems.boundPlate, ModItems.boundLeggings, ModItems.boundBoots};
+			stack = new ItemStack(pieces[this.armorType]);
+			SoulNetworkHandler.checkAndSetItemOwner(stack, SoulNetworkHandler.getOwnerName(itemStack));
+		}
+		
+		stack.setItemDamage(Math.max(stack.getItemDamage(), itemStack.getItemDamage()));
 		player.inventory.armorInventory[3-this.armorType] = stack;
 	}
 	

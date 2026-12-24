@@ -38,7 +38,7 @@ public class OmegaParadigmWater extends OmegaParadigm
 		player.addPotionEffect(new PotionEffect(Potion.waterBreathing.id, 3, 0, true));
 		player.addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionAmphibian.id, 3, 0, true));
 		
-		if(world.getWorldTime() % 100 == 0 && !world.isRemote)
+		if(world.getTotalWorldTime() % 100 == 0 && !world.isRemote)
 		{
 			if(player.isInWater() && player.getHealth() < player.getMaxHealth())
 			{

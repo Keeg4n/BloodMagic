@@ -31,7 +31,7 @@ public class OmegaParadigmWind extends OmegaParadigm
 	@Override
 	public void onUpdate(World world, EntityPlayer player, ItemStack stack)
 	{
-		if(world.getWorldTime() % 100 == 0 && !world.isRemote && player.posY > 128 && player.getHealth() < player.getMaxHealth())
+		if(world.getTotalWorldTime() % 100 == 0 && !world.isRemote && player.posY > 128 && player.getHealth() < player.getMaxHealth())
 		{
 			player.addPotionEffect(new PotionEffect(Potion.regeneration.id, 200, player.posY > 128 + 64 ? 1 : 0, true));
 		}

@@ -493,6 +493,11 @@ public class AlchemicalWizardry
     public static boolean disableBoundToolsRightClick;
     public static boolean allowForeignItems;
 
+    public static boolean boundArmourNeedsFullSet;
+    public static float armourStrengthWithoutLP;
+    public static float omegaPenetrationReduction;
+    public static int omegaRegenPause;
+
     public static List<Class> wellBlacklist;
 
 	public static Logger logger = LogManager.getLogger("BloodMagic");

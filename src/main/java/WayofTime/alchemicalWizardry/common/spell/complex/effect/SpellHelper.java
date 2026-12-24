@@ -1002,8 +1002,8 @@ public class SpellHelper
     			{
     				for(int j = 0; j < nbttaglist.tagCount(); ++j)
     				{
-    					short short1 = nbttaglist.getCompoundTagAt(i).getShort("id");
-                        short short2 = nbttaglist.getCompoundTagAt(i).getShort("lvl");
+    					short short1 = nbttaglist.getCompoundTagAt(j).getShort("id");
+                        short short2 = nbttaglist.getCompoundTagAt(j).getShort("lvl");
 
                         if (Enchantment.enchantmentsList[short1] != null)
                         {

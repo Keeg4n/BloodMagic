@@ -28,7 +28,6 @@ import WayofTime.alchemicalWizardry.api.alchemy.energy.IAlchemyGoggles;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ILPGauge;
-import WayofTime.alchemicalWizardry.common.items.EnergyItems;
 import WayofTime.alchemicalWizardry.common.items.sigil.SigilDivination;
 import WayofTime.alchemicalWizardry.common.renderer.model.ModelOmegaArmour;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -40,6 +39,8 @@ import cpw.mods.fml.relauncher.SideOnly;
 @Optional.InterfaceList(value = {@Interface(iface = "thaumcraft.api.nodes.IRevealer", modid = "Thaumcraft"), @Interface(iface = "thaumcraft.api.IGoggles", modid = "Thaumcraft"), @Interface(iface = "thaumcraft.api.IRunicArmor", modid = "Thaumcraft")})
 public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialArmor, IBindable, IRevealer, IGoggles, IRunicArmor, ILPGauge
 {
+    private static final int LP_PER_DAMAGE = 75;
+
     private static int invSize = 9;
     @SideOnly(Side.CLIENT)
     private IIcon helmetIcon;
@@ -196,6 +197,12 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
     @Override
     public ArmorProperties getProperties(EntityLivingBase player, ItemStack armor, DamageSource source, double damage, int slot)
     {
+        //Health that is paid for missing LP
+        if (source == SoulNetworkHandler.LP_DAMAGE)
+        {
+            return new ArmorProperties(-1, 0, 0);
+        }
+
         double armourReduction = 0.0;
 
         int f = 0;
@@ -217,6 +224,11 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
 
         damageAmount *= (armourReduction);
 
+        if (!canPayForDamage(player, armor))
+        {
+            damageAmount *= AlchemicalWizardry.armourStrengthWithoutLP;
+        }
+
         int maxAbsorption = 100000;
 
         if (source.equals(DamageSource.drown))
@@ -235,27 +247,35 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
             }
         }
 
-        ItemStack helmet = player.getEquipmentInSlot(4);
-        ItemStack plate = player.getEquipmentInSlot(3);
-        ItemStack leggings = player.getEquipmentInSlot(2);
-        ItemStack boots = player.getEquipmentInSlot(1);
-
-        if (helmet == null || plate == null || leggings == null || boots == null)
+        if (AlchemicalWizardry.boundArmourNeedsFullSet)
         {
-            return new ArmorProperties(-1, 0, 0);
-        }
-
-        if (helmet.getItem() instanceof BoundArmour && plate.getItem() instanceof BoundArmour && leggings.getItem() instanceof BoundArmour && boots.getItem() instanceof BoundArmour)
-        {
-            if (source.isUnblockable())
+            for (int i = 1; i <= 4; i++)
             {
-                return new ArmorProperties(-1, damageAmount * getArmourPenetrationReduction(), maxAbsorption);
+                ItemStack piece = player.getEquipmentInSlot(i);
+                if (piece == null || !(piece.getItem() instanceof BoundArmour))
+                {
+                    return new ArmorProperties(-1, 0, 0);
+                }
             }
-
-            return new ArmorProperties(-1, damageAmount, maxAbsorption);
         }
 
-        return new ArmorProperties(-1, 0, 0);
+        if (source.isUnblockable())
+        {
+            return new ArmorProperties(-1, damageAmount * getArmourPenetrationReduction(), maxAbsorption);
+        }
+
+        return new ArmorProperties(-1, damageAmount, maxAbsorption);
+    }
+
+    /** Damage that is left on the armour could not be paid, the network is empty or belongs to somebody else. */
+    private boolean canPayForDamage(EntityLivingBase wearer, ItemStack armour)
+    {
+        if (!(wearer instanceof EntityPlayer) || wearer.worldObj.isRemote || ((EntityPlayer) wearer).capabilities.isCreativeMode)
+        {
+            return true;
+        }
+
+        return SoulNetworkHandler.mayUse(armour, (EntityPlayer) wearer) && (armour.getItemDamage() <= 0 || SoulNetworkHandler.canSyphonFromOnlyNetwork(armour, armour.getItemDamage() * LP_PER_DAMAGE));
     }
 
     @Override
@@ -297,7 +317,7 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
             }
         }
 
-        stack.setItemDamage(stack.getItemDamage() + damage);
+        stack.setItemDamage(Math.min(stack.getItemDamage() + damage, stack.getMaxDamage()));
     }
 
     @Override
@@ -392,20 +412,38 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
         this.repairArmour(world, player, itemStack);
     }
     
+    /**
+     * The network pays for the damage. If it can not pay for everything, the rest stays on the armour and the armour gets weaker, the wearer
+     * is not hurt.
+     */
     public void repairArmour(World world, EntityPlayer player, ItemStack itemStack)
     {
-    	if (itemStack.getItemDamage() > 0)
-        {
-            SoulNetworkHandler.checkAndSetItemPlayer(itemStack, player);
+        int damage = itemStack.getItemDamage();
 
-            if (!player.capabilities.isCreativeMode)
-            {
-                if(EnergyItems.syphonBatteries(itemStack, player, itemStack.getItemDamage() * 75))
-                {
-            	   itemStack.setItemDamage(0);
-                }
-            }
+        if (world.isRemote || damage <= 0)
+        {
+            return;
         }
+
+        SoulNetworkHandler.checkAndSetItemPlayer(itemStack, player);
+
+        if (player.capabilities.isCreativeMode)
+        {
+            return;
+        }
+
+        if (!SoulNetworkHandler.syphonPassively(itemStack, player, damage * LP_PER_DAMAGE))
+        {
+            int affordable = Math.min(damage, SoulNetworkHandler.getCurrentEssence(SoulNetworkHandler.getOwnerName(itemStack)) / LP_PER_DAMAGE);
+
+            if (affordable <= 0 || !SoulNetworkHandler.syphonPassively(itemStack, player, affordable * LP_PER_DAMAGE))
+            {
+                return;
+            }
+            damage = affordable;
+        }
+
+        itemStack.setItemDamage(itemStack.getItemDamage() - damage);
     }
 
     public void tickInternalInventory(ItemStack par1ItemStack, World par2World, EntityPlayer par3Entity, int par4, boolean par5)
@@ -418,6 +456,11 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
         }
 
         int blood = getMaxBloodShardLevel(par1ItemStack);
+        boolean due = !par2World.isRemote && par2World.getTotalWorldTime() % 200 == 0;
+        NBTTagCompound armourTag = par1ItemStack.getTagCompound();
+        int before = armourTag.getInteger("UnpaidUpgrades");
+        int unpaid = before; //One bit for every slot
+
         for (int i = 0; i < invSize; i++)
         {
             if (inv[i] == null)
@@ -427,20 +470,36 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
 
             if (inv[i].getItem() instanceof ArmourUpgrade && blood > 0)
             {
-                if (((ArmourUpgrade) inv[i].getItem()).isUpgrade())
-                {
-                    ((ArmourUpgrade) inv[i].getItem()).onArmourUpdate(par2World, par3Entity, inv[i]);
-                    blood--;
-                }
+                ArmourUpgrade upgrade = (ArmourUpgrade) inv[i].getItem();
 
-                if (par2World.getWorldTime() % 200 == 0)
+                if (due)
                 {
-                    if (getUpgradeCostMultiplier(par1ItemStack) > 0.02f)
+                    float multiplier = getUpgradeCostMultiplier(par1ItemStack);
+
+                    //An upgrade the network can not pay for stops until the next payment
+                    if (multiplier <= 0.02f || SoulNetworkHandler.syphonPassively(par1ItemStack, par3Entity, (int) (upgrade.getEnergyForTenSeconds() * multiplier)))
                     {
-                        EnergyItems.syphonBatteries(par1ItemStack, par3Entity, (int) (((ArmourUpgrade) inv[i].getItem()).getEnergyForTenSeconds() * getUpgradeCostMultiplier(par1ItemStack)));
+                        unpaid &= ~(1 << i);
+                    } else
+                    {
+                        unpaid |= 1 << i;
                     }
                 }
+
+                if (upgrade.isUpgrade())
+                {
+                    if ((unpaid & 1 << i) == 0)
+                    {
+                        upgrade.onArmourUpdate(par2World, par3Entity, inv[i]);
+                    }
+                    blood--;
+                }
             }
+        }
+
+        if (unpaid != before)
+        {
+            armourTag.setInteger("UnpaidUpgrades", unpaid);
         }
     }
 

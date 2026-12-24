@@ -31,7 +31,7 @@ public class OmegaParadigmEarth extends OmegaParadigm
 	@Override
 	public void onUpdate(World world, EntityPlayer player, ItemStack stack)
 	{
-		if(world.getWorldTime() % 100 == 0 && !world.isRemote)
+		if(world.getTotalWorldTime() % 100 == 0 && !world.isRemote)
 		{
 			if(player.posY < 50 && player.getHealth() < player.getMaxHealth())
 			{

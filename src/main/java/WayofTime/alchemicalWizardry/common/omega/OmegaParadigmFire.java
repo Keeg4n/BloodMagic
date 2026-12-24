@@ -30,7 +30,7 @@ public class OmegaParadigmFire extends OmegaParadigm
 	@Override
 	public void onUpdate(World world, EntityPlayer player, ItemStack stack)
 	{
-		if(world.getWorldTime() % 100 == 0 && !world.isRemote)
+		if(world.getTotalWorldTime() % 100 == 0 && !world.isRemote)
 		{
 			boolean isInLava = player.isInsideOfMaterial(Material.lava);
 			if(player.isBurning() && player.getHealth() < player.getMaxHealth())

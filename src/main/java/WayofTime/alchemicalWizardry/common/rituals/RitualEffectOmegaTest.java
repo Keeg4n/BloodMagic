@@ -116,7 +116,7 @@ public class RitualEffectOmegaTest extends RitualEffect
     		return;
     	}
     	
-    	int tickDuration = isTesting ? 20 * 30 : 15 * 20 * 60 + (int)((15 * 20 * 60) * Math.sqrt(stab / 700));
+    	int tickDuration = isTesting ? 20 * 30 : 15 * 20 * 60 + (int)((15 * 20 * 60) * Math.sqrt(stab / 700f));
     	
     	int affinity = 0;
         

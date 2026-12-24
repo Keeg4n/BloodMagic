@@ -35,7 +35,7 @@ public class OmegaParadigm
 		this.leggings.setReagent(reagent);
 		this.boots.setReagent(reagent);
 		
-		this.config = new ReagentRegenConfiguration(100, 1, 10);
+		this.config = config;
 	}
 	
 	public boolean convertPlayerArmour(EntityPlayer player, int x, int y, int z, int stability, int affinity, int enchantability, int enchantmentLevel)
@@ -122,6 +122,21 @@ public class OmegaParadigm
 		return helmetStack != null && helmetStack.getItem() == helmet && chestStack != null && chestStack.getItem() == chestPiece && leggingsStack != null && leggingsStack.getItem() == leggings && bootsStack != null && bootsStack.getItem() == boots;
 	}
 	
+	/** The number of Omega pieces on the player. Every one of them needs its part of the reagent to stay what it is. */
+	public static int getWornPieces(EntityPlayer player)
+	{
+		int worn = 0;
+		for(ItemStack stack : player.inventory.armorInventory)
+		{
+			if(stack != null && stack.getItem() instanceof OmegaArmour)
+			{
+				worn++;
+			}
+		}
+		return worn;
+	}
+	
+	/** Called every tick while the full set is worn. */
 	public void onUpdate(World world, EntityPlayer player, ItemStack stack)
 	{
 		
