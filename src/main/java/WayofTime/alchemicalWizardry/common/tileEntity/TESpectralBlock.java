@@ -38,9 +38,10 @@ public class TESpectralBlock extends TileEntity
     {
         super.updateEntity();
 
-//        if (worldObj.isRemote)
+        //The client does not know the duration and would remove the block at once
+        if (worldObj.isRemote)
         {
-//            return;
+            return;
         }
 
         this.ticksRemaining--;
