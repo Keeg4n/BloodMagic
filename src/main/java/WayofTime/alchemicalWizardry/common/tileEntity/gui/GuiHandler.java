@@ -30,6 +30,8 @@ public class GuiHandler implements IGuiHandler
                     return new ContainerWritingTable(player.inventory, (TEWritingTable) tileEntity);
                 }
 
+                break;
+
             case 1:
                 tileEntity = world.getTileEntity(x, y, z);
 
@@ -37,6 +39,8 @@ public class GuiHandler implements IGuiHandler
                 {
                     return new ContainerTeleposer(player.inventory, (TETeleposer) tileEntity);
                 }
+
+                break;
 
             case 3:
                 return new ContainerHolding(player, new InventoryHolding(player.getHeldItem()));

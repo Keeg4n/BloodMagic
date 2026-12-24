@@ -306,7 +306,6 @@ public enum NewPacketHandler
     	@Override
         protected void channelRead0(ChannelHandlerContext ctx, KeyboardMessage msg) throws Exception
         {
-    		System.out.println("Hmmm");
     		
         }
     }
@@ -734,6 +733,12 @@ public enum NewPacketHandler
         @Override
         public void decodeInto(ChannelHandlerContext ctx, ByteBuf dat, BMMessage msg)
         {
+            // all the others are sent only by the server
+            if (ctx.channel().attr(NetworkRegistry.CHANNEL_SOURCE).get() == Side.SERVER && !(msg instanceof KeyboardMessage))
+            {
+                return;
+            }
+
             int index = dat.readInt();
 
             switch (index)
