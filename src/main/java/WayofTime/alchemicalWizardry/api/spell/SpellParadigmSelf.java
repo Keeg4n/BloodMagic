@@ -26,8 +26,6 @@ public class SpellParadigmSelf extends SpellParadigm
     @Override
     public void castSpell(World world, EntityPlayer entityPlayer, ItemStack itemStack)
     {
-        this.applyAllSpellEffects();
-        
         int cost = this.getTotalCost();
         
         if(!SoulNetworkHandler.syphonAndDamageFromNetwork(itemStack, entityPlayer, cost))

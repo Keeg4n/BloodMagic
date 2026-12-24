@@ -40,6 +40,6 @@ public class CSEMeleeOffensiveEarth extends ComplexSpellEffect
 	@Override
 	public int getCostOfEffect() 
 	{
-        return (int) (20 * Math.pow(1.5 * this.powerEnhancement + 1, 3) * (0.25 * this.powerEnhancement + 1) * Math.pow(0.85, costEnhancement));
+        return (int) (20 * Math.pow(1.5 * this.potencyEnhancement + 1, 3) * (0.25 * this.powerEnhancement + 1) * Math.pow(0.85, costEnhancement));
 	}
 }

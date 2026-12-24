@@ -21,7 +21,7 @@ public class ProjectileOffensiveWind extends ProjectileImpactEffect
     {
         if (mop instanceof EntityLivingBase)
         {
-            ((EntityLivingBase) mop).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionHeavyHeart.id, (100 * (2 * this.powerUpgrades + 1) * (1 / (this.potencyUpgrades + 1))), this.potencyUpgrades));
+            ((EntityLivingBase) mop).addPotionEffect(new PotionEffect(AlchemicalWizardry.customPotionHeavyHeart.id, 100 * (2 * this.powerUpgrades + 1) / (this.potencyUpgrades + 1), this.potencyUpgrades));
         }
     }
 

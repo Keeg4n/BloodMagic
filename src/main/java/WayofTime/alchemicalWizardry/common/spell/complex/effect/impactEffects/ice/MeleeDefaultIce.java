@@ -1,6 +1,7 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.ice;
 
 import WayofTime.alchemicalWizardry.api.spell.ExtrapolatedMeleeEntityEffect;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -18,6 +19,11 @@ public class MeleeDefaultIce extends ExtrapolatedMeleeEntityEffect
     @Override
     protected boolean entityEffect(World world, Entity entity, EntityPlayer entityPlayer)
     {
+        if (!(entity instanceof EntityLivingBase))
+        {
+            return false;
+        }
+
         if (entity.hurtResistantTime > 0)
         {
             entity.hurtResistantTime = Math.max(0, -(potencyUpgrades + 1) + entity.hurtResistantTime);

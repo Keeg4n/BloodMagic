@@ -31,7 +31,7 @@ public class SelfEnvironmentalWind extends SelfSpellEffect
         {
             if ((!entity.equals(player)) && entity instanceof EntityLivingBase)
             {
-                double dist = Math.sqrt(entity.getDistanceToEntity(player));
+                double dist = Math.max(0.1d, entity.getDistance(posX, posY, posZ));
                 double xVel = wantedVel * (entity.posX - posX) / dist;
                 double yVel = wantedVel * (entity.posY - posY) / dist;
                 double zVel = wantedVel * (entity.posZ - posZ) / dist;

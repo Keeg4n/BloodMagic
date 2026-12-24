@@ -17,7 +17,7 @@ public class ToolDefensiveWind extends LeftClickEffect
     {
         Vec3 vec = weilder.getLookVec();
         vec.yCoord = 0;
-        vec.normalize();
+        vec = vec.normalize();
 
         float velocity = 0.5f * (1 + this.powerUpgrades * 0.8f);
         float ratio = 0.1f + 0.3f * this.potencyUpgrades;

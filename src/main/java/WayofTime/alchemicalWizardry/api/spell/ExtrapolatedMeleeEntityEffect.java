@@ -30,10 +30,10 @@ public abstract class ExtrapolatedMeleeEntityEffect implements IMeleeSpellEntity
     @Override
     public void onEntityImpact(World world, EntityPlayer entityPlayer)
     {
-        Vec3 lookVec = entityPlayer.getLook(range);
-        double x = entityPlayer.posX + lookVec.xCoord;
-        double y = entityPlayer.posY + entityPlayer.getEyeHeight() + lookVec.yCoord;
-        double z = entityPlayer.posZ + lookVec.zCoord;
+        Vec3 lookVec = entityPlayer.getLook(1.0F);
+        double x = entityPlayer.posX + lookVec.xCoord * range;
+        double y = entityPlayer.posY + entityPlayer.getEyeHeight() + lookVec.yCoord * range;
+        double z = entityPlayer.posZ + lookVec.zCoord * range;
 
         List<Entity> entities = world.getEntitiesWithinAABB(Entity.class, AxisAlignedBB.getBoundingBox(x - 0.5f, y - 0.5f, z - 0.5f, x + 0.5f, y + 0.5f, z + 0.5f).expand(radius, radius, radius));
         int hit = 0;

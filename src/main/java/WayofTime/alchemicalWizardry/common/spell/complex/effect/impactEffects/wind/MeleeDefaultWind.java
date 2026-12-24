@@ -23,7 +23,12 @@ public class MeleeDefaultWind extends ExtrapolatedMeleeEntityEffect
 
         if (entity instanceof EntityLivingBase)
         {
-            double dist = Math.sqrt(entity.getDistanceToEntity(player));
+            double dist = entity.getDistanceToEntity(player);
+            if (dist < 0.1d)
+            {
+                return false;
+            }
+
             double xVel = wantedVel * (entity.posX - player.posX) / dist;
             double yVel = wantedVel * (entity.posY - player.posY) / dist;
             double zVel = wantedVel * (entity.posZ - player.posZ) / dist;
