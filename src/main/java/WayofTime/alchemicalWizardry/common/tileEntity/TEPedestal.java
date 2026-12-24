@@ -1,11 +1,11 @@
 package WayofTime.alchemicalWizardry.common.tileEntity;
 
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.Packet;
 import WayofTime.alchemicalWizardry.common.NewPacketHandler;
+import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class TEPedestal extends TEInventory
@@ -134,7 +134,7 @@ public class TEPedestal extends TEInventory
 
     public void onItemDeletion()
     {
-        worldObj.addWeatherEffect(new EntityLightningBolt(worldObj, xCoord, yCoord, zCoord));
+        HarmlessEffects.lightning(worldObj, xCoord, yCoord, zCoord);
         worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
 
         for (int i = 0; i < 16; i++)

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
@@ -19,6 +20,9 @@ import WayofTime.alchemicalWizardry.common.IDemon;
 import WayofTime.alchemicalWizardry.common.NewPacketHandler;
 import WayofTime.alchemicalWizardry.common.PlinthComponent;
 import WayofTime.alchemicalWizardry.common.items.EnergyBattery;
+import WayofTime.alchemicalWizardry.common.items.EnergyItems;
+import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.protection.HarmlessEffects;
 
 public class TEPlinth extends TEInventory
 {
@@ -59,7 +63,7 @@ public class TEPlinth extends TEInventory
             NBTTagCompound tag = ring1TagList.getCompoundTagAt(i);
             int slot = tag.getByte("Slot");
 
-            if (slot >= 0 && slot < inv.length)
+            if (slot >= 0 && slot < ring1Inv.length)
             {
                 ring1Inv[slot] = ItemStack.loadItemStackFromNBT(tag);
             }
@@ -72,7 +76,7 @@ public class TEPlinth extends TEInventory
             NBTTagCompound tag = ring2TagList.getCompoundTagAt(i);
             int slot = tag.getByte("Slot");
 
-            if (slot >= 0 && slot < inv.length)
+            if (slot >= 0 && slot < ring2Inv.length)
             {
                 ring2Inv[slot] = ItemStack.loadItemStackFromNBT(tag);
             }
@@ -85,7 +89,7 @@ public class TEPlinth extends TEInventory
             NBTTagCompound tag = ring3TagList.getCompoundTagAt(i);
             int slot = tag.getByte("Slot");
 
-            if (slot >= 0 && slot < inv.length)
+            if (slot >= 0 && slot < ring3Inv.length)
             {
                 ring3Inv[slot] = ItemStack.loadItemStackFromNBT(tag);
             }
@@ -94,6 +98,7 @@ public class TEPlinth extends TEInventory
         progress = par1NBTTagCompound.getInteger("progress");
         progressInterval = par1NBTTagCompound.getInteger("progressInterval");
         isActive = par1NBTTagCompound.getBoolean("isActive");
+        paradigm = par1NBTTagCompound.getBoolean("paradigm");
     }
 
     @Override
@@ -128,7 +133,7 @@ public class TEPlinth extends TEInventory
             }
         }
 
-        par1NBTTagCompound.setTag("ring2Inv", ring1ItemList);
+        par1NBTTagCompound.setTag("ring2Inv", ring2ItemList);
         NBTTagList ring3ItemList = new NBTTagList();
 
         for (int i = 0; i < ring3Inv.length; i++)
@@ -142,10 +147,11 @@ public class TEPlinth extends TEInventory
             }
         }
 
-        par1NBTTagCompound.setTag("ring3Inv", ring1ItemList);
+        par1NBTTagCompound.setTag("ring3Inv", ring3ItemList);
         par1NBTTagCompound.setInteger("progress", progress);
         par1NBTTagCompound.setInteger("progressInterval", progressInterval);
         par1NBTTagCompound.setBoolean("isActive", isActive);
+        par1NBTTagCompound.setBoolean("paradigm", paradigm);
     }
 
     @Override
@@ -177,7 +183,7 @@ public class TEPlinth extends TEInventory
             {
                 int bloodOrbLevel = ((EnergyBattery) getStackInSlot(0).getItem()).getOrbLevel();
 
-                if (SummoningRegistry.isRecipeValid(bloodOrbLevel, composeItemsForRingAndParadigm(1, true), composeItemsForRingAndParadigm(2, true), composeItemsForRingAndParadigm(3, true)))
+                if (SummoningRegistry.isRecipeValid(bloodOrbLevel, composeItemsForRingAndParadigm(1, true), composeItemsForRingAndParadigm(2, true), composeItemsForRingAndParadigm(3, true)) && mayUsePedestals(true))
                 {
                     SummoningRegistryComponent src = SummoningRegistry.getRegistryComponent(bloodOrbLevel, composeItemsForRingAndParadigm(1, true), composeItemsForRingAndParadigm(2, true), composeItemsForRingAndParadigm(3, true));
                     isActive = true;
@@ -186,7 +192,7 @@ public class TEPlinth extends TEInventory
                     ring1Inv = src.getRingRecipeForRing(1);
                     ring2Inv = src.getRingRecipeForRing(2);
                     ring3Inv = src.getRingRecipeForRing(3);
-                } else if (SummoningRegistry.isRecipeValid(bloodOrbLevel, composeItemsForRingAndParadigm(1, false), composeItemsForRingAndParadigm(2, false), composeItemsForRingAndParadigm(3, false)))
+                } else if (SummoningRegistry.isRecipeValid(bloodOrbLevel, composeItemsForRingAndParadigm(1, false), composeItemsForRingAndParadigm(2, false), composeItemsForRingAndParadigm(3, false)) && mayUsePedestals(false))
                 {
                     SummoningRegistryComponent src = SummoningRegistry.getRegistryComponent(bloodOrbLevel, composeItemsForRingAndParadigm(1, false), composeItemsForRingAndParadigm(2, false), composeItemsForRingAndParadigm(3, false));
                     isActive = true;
@@ -259,7 +265,7 @@ public class TEPlinth extends TEInventory
                             ((IDemon) entity).setSummonedConditions();
                         }
 
-                        worldObj.createExplosion(entity, entity.posX, entity.posY, entity.posZ, 3, false);
+                        HarmlessEffects.explosion(worldObj, this.getOwner(), entity, entity.posX, entity.posY, entity.posZ, 3);
                         //deleteItemsInRing(1);
                         isActive = false;
                         progress = 0;
@@ -268,10 +274,41 @@ public class TEPlinth extends TEInventory
                         {
                             worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
                         }
+                    } else
+                    {
+                        //Rings saved before they were stored correctly match no recipe, start over
+                        isActive = false;
+                        progress = 0;
                     }
                 }
             }
         }
+    }
+
+    /** The owner of the orb answers for the summoning. */
+    private EntityPlayer getOwner()
+    {
+        return getStackInSlot(0) == null ? null : ClaimGuard.owner(worldObj, EnergyItems.getOwnerName(getStackInSlot(0)));
+    }
+
+    /** The outer rings may stand in somebody else's claim. */
+    private boolean mayUsePedestals(boolean paradigm)
+    {
+        EntityPlayer owner = this.getOwner();
+
+        for (PlinthComponent pc : pedestalPositions)
+        {
+            int x = xCoord + (paradigm ? pc.xOffset : pc.zOffset);
+            int y = yCoord + pc.yOffset;
+            int z = zCoord + (paradigm ? pc.zOffset : pc.xOffset);
+
+            if (worldObj.getTileEntity(x, y, z) instanceof TEPedestal && !ClaimGuard.canTouch(owner, worldObj, x, y, z))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public void deleteItemsInRing(int ring)
