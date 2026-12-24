@@ -49,7 +49,7 @@ public class RitualEffectSummonMeteor extends RitualEffect
             entityOwner.addPotionEffect(new PotionEffect(Potion.confusion.id, 80));
         } else
         {
-            List<EntityItem> entities = world.getEntitiesWithinAABB(EntityItem.class, AxisAlignedBB.getBoundingBox(x, y + 1, z, x + 1, y + 2, z + 1));
+            List<EntityItem> entities = SpellHelper.getFreeItems(world, AxisAlignedBB.getBoundingBox(x, y + 1, z, x + 1, y + 2, z + 1));
 
             if (entities == null)
             {
@@ -85,7 +85,7 @@ public class RitualEffectSummonMeteor extends RitualEffect
                         meteor.hasTennebrae = true;
                     }
 
-                    entityItem.setDead();
+                    SpellHelper.takeItems(entityItem, 1);
                     world.spawnEntityInWorld(meteor);
                     ritualStone.setActive(false);
                     break;

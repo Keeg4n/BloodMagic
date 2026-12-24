@@ -49,7 +49,7 @@ public class RitualEffectBinding extends RitualEffect
             {
                 int d0 = 0;
                 AxisAlignedBB axisalignedbb = AxisAlignedBB.getBoundingBox((double) x, (double) y + 1, (double) z, (double) (x + 1), (double) (y + 2), (double) (z + 1)).expand(d0, d0, d0);
-                List list = world.getEntitiesWithinAABB(EntityItem.class, axisalignedbb);
+                List list = SpellHelper.getFreeItems(world, axisalignedbb);
                 Iterator iterator = list.iterator();
                 EntityItem item;
 
@@ -67,13 +67,9 @@ public class RitualEffectBinding extends RitualEffect
                     if (BindingRegistry.isRequiredItemValid(itemStack))
                     {
                         ritualStone.setVar1(BindingRegistry.getIndexForItem(itemStack) + 1);
-                        itemStack.stackSize--;
+                        SpellHelper.takeItems(item, 1);
                         world.addWeatherEffect(new EntityLightningBolt(world, x, y + 1, z));
                         ritualStone.setCooldown(ritualStone.getCooldown() - 1);
-                        if(itemStack.stackSize <= 0)
-                        {
-                            item.setDead();
-                        }
                         break;
                     }
 

@@ -150,9 +150,36 @@ public class SpellHelper
         return world.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(horizontalRadius, verticalRadius, horizontalRadius));
     }
 
+    /** Items lying in the box that nothing has taken this tick: a picked up item stays in the world until the tick ends. */
+    public static List<EntityItem> getFreeItems(World world, AxisAlignedBB box)
+    {
+        List<EntityItem> free = new ArrayList<EntityItem>();
+        for (Object found : world.getEntitiesWithinAABB(EntityItem.class, box))
+        {
+            EntityItem item = (EntityItem) found;
+            ItemStack stack = item.isDead ? null : item.getEntityItem();
+            if (stack != null && stack.getItem() != null && stack.stackSize > 0)
+            {
+                free.add(item);
+            }
+        }
+        return free;
+    }
+
+    /** Takes items out of the world so that nothing else can use them in the same tick. */
+    public static void takeItems(EntityItem item, int amount)
+    {
+        ItemStack stack = item.getEntityItem();
+        stack.stackSize = Math.max(0, stack.stackSize - amount);
+        if (stack.stackSize == 0)
+        {
+            item.setDead();
+        }
+    }
+
     public static List<EntityItem> getItemsInRange(World world, double posX, double posY, double posZ, double horizontalRadius, double verticalRadius)
     {
-        return world.getEntitiesWithinAABB(EntityItem.class, AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(horizontalRadius, verticalRadius, horizontalRadius));
+        return getFreeItems(world, AxisAlignedBB.getBoundingBox(posX - 0.5f, posY - 0.5f, posZ - 0.5f, posX + 0.5f, posY + 0.5f, posZ + 0.5f).expand(horizontalRadius, verticalRadius, horizontalRadius));
     }
 
     public static List<EntityPlayer> getPlayersInRange(World world, double posX, double posY, double posZ, double horizontalRadius, double verticalRadius)

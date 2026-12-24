@@ -44,7 +44,7 @@ public class RitualEffectUnbinding extends RitualEffect
         {
             int d0 = 0;
             AxisAlignedBB axisalignedbb = AxisAlignedBB.getBoundingBox((double) x, (double) y + 1, (double) z, (double) (x + 1), (double) (y + 2), (double) (z + 1)).expand(d0, d0, d0);
-            List list = world.getEntitiesWithinAABB(EntityItem.class, axisalignedbb);
+            List list = SpellHelper.getFreeItems(world, axisalignedbb);
             Iterator iterator = list.iterator();
             EntityItem item;
 
@@ -99,9 +99,9 @@ public class RitualEffectUnbinding extends RitualEffect
 
                 if (ritualStone.getVar1() > 0 && ritualStone.getVar1() <= 8)
                 {
-                    item.setDead();
                     doLightning(world, x, y, z);
                     ItemStack[] inv = ((BoundArmour) itemStack.getItem()).getInternalInventory(itemStack);
+                    SpellHelper.takeItems(item, itemStack.stackSize);
                     int bloodSockets = 0;
                     if (itemStack.getItem() == ModItems.boundHelmet)
                     {
@@ -137,8 +137,8 @@ public class RitualEffectUnbinding extends RitualEffect
                 }
                 else if (ritualStone.getVar1() >= 9)
                 {
-                    item.setDead();
                     doLightning(world, x, y, z);
+                    SpellHelper.takeItems(item, 1);
                     List<ItemStack> spawnedItem = UnbindingRegistry.getOutputForIndex(ritualStone.getVar1() - 9);
 
                     if (spawnedItem != null)
