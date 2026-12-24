@@ -14,12 +14,13 @@ import java.util.Map;
  * a minute, and the number of questions is limited per player, no matter how many sigils and armour upgrades work at once. Above the limit
  * the block counts as forbidden until the next second.
  */
-final class ClaimQuestions
+public final class ClaimQuestions
 {
     /** Harvest and Green Grove together */
-    static final ClaimQuestions PLANTS = new ClaimQuestions(20, 4, 200);
-    static final ClaimQuestions BRIDGE = new ClaimQuestions(60, 20, 40);
-    static final ClaimQuestions LIQUIDS = new ClaimQuestions(100, 20, 40);
+    public static final ClaimQuestions PLANTS = new ClaimQuestions(20, 4, 200);
+    public static final ClaimQuestions BRIDGE = new ClaimQuestions(60, 20, 40);
+    /** Suppression and Ice Cloak */
+    public static final ClaimQuestions LIQUIDS = new ClaimQuestions(100, 20, 40);
 
     private static final int REFUSED_TICKS = 600;
     private static final int MAX_CELLS = 4096;
@@ -36,7 +37,7 @@ final class ClaimQuestions
         this.allowedTicks = allowedTicks;
     }
 
-    boolean mayTouch(EntityPlayer player, World world, int x, int y, int z)
+    public boolean mayTouch(EntityPlayer player, World world, int x, int y, int z)
     {
         if (world.isRemote)
         {

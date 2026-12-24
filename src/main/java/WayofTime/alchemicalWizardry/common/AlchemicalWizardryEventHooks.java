@@ -33,6 +33,9 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
+import net.minecraft.util.EntityDamageSource;
+import net.minecraft.block.Block;
+import net.minecraft.init.Blocks;
 import vazkii.botania.api.internal.IManaBurst;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.BloodMagicConfiguration;
@@ -53,6 +56,7 @@ import WayofTime.alchemicalWizardry.common.omega.ReagentRegenConfiguration;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
 import WayofTime.alchemicalWizardry.common.protection.ClaimGuard;
+import WayofTime.alchemicalWizardry.common.items.sigil.ClaimQuestions;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.eventhandler.Event.Result;
@@ -63,7 +67,6 @@ import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent;
 public class AlchemicalWizardryEventHooks
 {
 	public static Map<String, Boolean> playerFlightBuff = new HashMap();
-	public static List<String> playersWith1Step = new ArrayList();
 
 	public static Map<Integer, List<CoordAndRange>> respawnMap = new HashMap();
 	public static Map<Integer, List<CoordAndRange>> forceSpawnMap = new HashMap();
@@ -446,32 +449,47 @@ public class AlchemicalWizardryEventHooks
 	public void onEntityDamaged(LivingAttackEvent event)
 	{
 		EntityLivingBase entityAttacked = event.entityLiving;
+		Entity entityAttacking = event.source.getSourceOfDamage();
 
-		if (entityAttacked.isPotionActive(AlchemicalWizardry.customPotionReciprocation))
+		if (entityAttacked.worldObj.isRemote || !(entityAttacking instanceof EntityLivingBase) || entityAttacking == entityAttacked)
 		{
-			Entity entityAttacking = event.source.getSourceOfDamage();
-
-			if (entityAttacking != null && entityAttacking instanceof EntityLivingBase)
-			{
-				int i = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionReciprocation).getAmplifier();
-				float damageRecieve = event.ammount / 2 * (i + 1);
-				entityAttacking.attackEntityFrom(DamageSource.generic, damageRecieve);
-			}
+			return;
 		}
 
-		if (entityAttacked.isPotionActive(AlchemicalWizardry.customPotionFlameCloak))
+		boolean reflects = entityAttacked.isPotionActive(AlchemicalWizardry.customPotionReciprocation);
+		boolean burns = entityAttacked.isPotionActive(AlchemicalWizardry.customPotionFlameCloak);
+
+		//Damage that was already given back is not given back again, two such players would never stop
+		if (!reflects && !burns || event.source.damageType.equals("thorns") || !mayStrikeBack(entityAttacked, entityAttacking))
 		{
-			int i = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFlameCloak).getAmplifier();
+			return;
+		}
 
-			Entity entityAttacking = event.source.getSourceOfDamage();
+		if (reflects)
+		{
+			int i = entityAttacked.getActivePotionEffect(AlchemicalWizardry.customPotionReciprocation).getAmplifier();
+			entityAttacking.attackEntityFrom(new EntityDamageSource("thorns", entityAttacked).setDamageBypassesArmor(), event.ammount / 2 * (i + 1));
+		}
 
-			if (entityAttacking != null && entityAttacking instanceof EntityLivingBase && !entityAttacking.isImmuneToFire() && !((EntityLivingBase) entityAttacking).isPotionActive(Potion.fireResistance))
+		if (burns && !entityAttacking.isImmuneToFire() && !((EntityLivingBase) entityAttacking).isPotionActive(Potion.fireResistance))
+		{
+			int i = entityAttacked.getActivePotionEffect(AlchemicalWizardry.customPotionFlameCloak).getAmplifier();
+
+			if (entityAttacking.attackEntityFrom(new EntityDamageSource("thorns", entityAttacked).setFireDamage(), 2 * i + 2))
 			{
-				entityAttacking.attackEntityFrom(DamageSource.inFire, 2 * i + 2);
 				entityAttacking.setFire(3);
 			}
 		}
 	}
+
+	/** The attack itself may still be refused by the region, so both sides are asked. */
+	private static boolean mayStrikeBack(EntityLivingBase attacked, Entity attacking)
+	{
+		EntityPlayer defender = ClaimGuard.playerOf(attacked);
+		EntityPlayer attacker = ClaimGuard.playerOf(attacking);
+		return (attacker == null || ClaimGuard.canHarm(attacker, attacked)) && (defender == null || ClaimGuard.canHarm(defender, attacking));
+	}
+
 
 		
 //	@SubscribeEvent
@@ -514,22 +532,10 @@ public class AlchemicalWizardryEventHooks
 //			ObfuscationReflectionHelper.setPrivateValue(PlayerCapabilities.class, ((EntityPlayer) event.entityLiving).capabilities, 0.1F, "walkSpeed", "g", "field_75097_g");
 		}
 
-		if (entityLiving instanceof EntityPlayer && entityLiving.worldObj.isRemote)
+		if (entityLiving instanceof EntityPlayer && !entityLiving.isPotionActive(AlchemicalWizardry.customPotionBoost) && entityLiving.getEntityData().getBoolean("BM:HighStep"))
 		{
-			EntityPlayer entityPlayer = (EntityPlayer) entityLiving;
-			boolean highStepListed = playersWith1Step.contains(entityPlayer.getDisplayName());
-			boolean hasHighStep = entityPlayer.isPotionActive(AlchemicalWizardry.customPotionBoost);
-
-			if (hasHighStep && !highStepListed)
-			{
-				playersWith1Step.add(SpellHelper.getUsername(entityPlayer));
-			}
-
-			if (!hasHighStep && highStepListed)
-			{
-				playersWith1Step.remove(SpellHelper.getUsername(entityPlayer));
-				entityPlayer.stepHeight = 0.5F;
-			}
+			entityLiving.getEntityData().setBoolean("BM:HighStep", false);
+			entityLiving.stepHeight = 0.5F;
 		}
 
 		if (event.entityLiving.isPotionActive(AlchemicalWizardry.customPotionFeatherFall))
@@ -541,10 +547,12 @@ public class AlchemicalWizardryEventHooks
 		{
 			int i = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionDrowning).getAmplifier();
 
-			if (event.entityLiving.worldObj.getWorldTime() % (20 / (i + 1)) == 0)
+			int period = Math.max(1, 20 / (i + 1));
+
+			if (event.entityLiving.worldObj.getTotalWorldTime() % period == 0)
 			{
 				event.entityLiving.attackEntityFrom(DamageSource.drown, 2);
-				event.entityLiving.hurtResistantTime = Math.min(event.entityLiving.hurtResistantTime, 20 / (i + 1));
+				event.entityLiving.hurtResistantTime = Math.min(event.entityLiving.hurtResistantTime, period);
 			}
 		}
 
@@ -565,6 +573,7 @@ public class AlchemicalWizardryEventHooks
 				{
 					EntityPlayer entityPlayer = (EntityPlayer) event.entityLiving;
 					entityPlayer.stepHeight = 1.0f;
+					entityPlayer.getEntityData().setBoolean("BM:HighStep", true);
 
 					if ((entityPlayer.onGround || entityPlayer.capabilities.isFlying) && entityPlayer.moveForward > 0F)
 						entityPlayer.moveFlying(0F, 1F, entityPlayer.capabilities.isFlying ? (percentIncrease / 2.0f) : percentIncrease);
@@ -690,12 +699,13 @@ public class AlchemicalWizardryEventHooks
 			int i = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFlameCloak).getAmplifier();
 			double range = i * 0.5;
 
-			List<Entity> entities = SpellHelper.getEntitiesInRange(entityLiving.worldObj, x, y, z, range, range);
+			List<Entity> entities = entityLiving.worldObj.isRemote ? null : SpellHelper.getEntitiesInRange(entityLiving.worldObj, x, y, z, range, range);
+			EntityPlayer owner = ClaimGuard.playerOf(entityLiving);
 			if (entities != null)
 			{
 				for (Entity entity : entities)
 				{
-					if (!entity.equals(entityLiving) && !entity.isImmuneToFire() && !(entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isPotionActive(Potion.fireResistance)))
+					if (!entity.equals(entityLiving) && entity instanceof EntityLivingBase && !entity.isImmuneToFire() && !((EntityLivingBase) entity).isPotionActive(Potion.fireResistance) && (owner == null || ClaimGuard.canHarm(owner, entity)))
 					{
 						entity.setFire(3);
 					}
@@ -712,7 +722,7 @@ public class AlchemicalWizardryEventHooks
 			int horizRange = r + 1;
 			int vertRange = 1;
 
-			if (!entityLiving.worldObj.isRemote)
+			if (entityLiving instanceof EntityPlayer && !entityLiving.worldObj.isRemote)
 			{
 				for (int i = -horizRange; i <= horizRange; i++)
 				{
@@ -720,7 +730,11 @@ public class AlchemicalWizardryEventHooks
 					{
 						for (int j = -vertRange - 1; j <= vertRange - 1; j++)
 						{
-							SpellHelper.freezeWaterBlock(entityLiving.worldObj, xPos + i, yPos + j, zPos + k);
+							Block block = entityLiving.worldObj.getBlock(xPos + i, yPos + j, zPos + k);
+							if ((block == Blocks.water || block == Blocks.flowing_water) && ClaimQuestions.LIQUIDS.mayTouch((EntityPlayer) entityLiving, entityLiving.worldObj, xPos + i, yPos + j, zPos + k))
+							{
+								SpellHelper.freezeWaterBlock(entityLiving.worldObj, xPos + i, yPos + j, zPos + k);
+							}
 						}
 					}
 				}
@@ -752,7 +766,7 @@ public class AlchemicalWizardryEventHooks
 			int r = event.entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFireFuse).getAmplifier();
 			int radius = r + 1;
 
-			if (entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFireFuse).getDuration() <= 2)
+			if (entityLiving.getActivePotionEffect(AlchemicalWizardry.customPotionFireFuse).getDuration() == 1 && !entityLiving.worldObj.isRemote)
 			{
 				entityLiving.worldObj.createExplosion(null, x, y, z, radius, false);
 			}
