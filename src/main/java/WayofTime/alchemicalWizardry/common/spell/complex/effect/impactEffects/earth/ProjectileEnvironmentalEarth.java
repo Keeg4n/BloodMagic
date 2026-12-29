@@ -1,12 +1,12 @@
 package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.earth;
 
-import WayofTime.alchemicalWizardry.api.spell.SpellArea;
 import WayofTime.alchemicalWizardry.api.spell.EntitySpellProjectile;
 import WayofTime.alchemicalWizardry.api.spell.ProjectileUpdateEffect;
 import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigm;
 import WayofTime.alchemicalWizardry.api.protection.SpellGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.TunnelShape;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.Block;
@@ -15,7 +15,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
-import net.minecraftforge.common.util.ForgeDirection;
 
 public class ProjectileEnvironmentalEarth extends ProjectileUpdateEffect
 {
@@ -37,82 +36,27 @@ public class ProjectileEnvironmentalEarth extends ProjectileUpdateEffect
         }
 
         EntitySpellProjectile drill = (EntitySpellProjectile) projectile;
-        ForgeDirection dir = this.straighten(drill);
+        Vec3 dir = TunnelShape.straighten(drill.motionX, drill.motionY, drill.motionZ);
+        double speed = Math.sqrt(drill.motionX * drill.motionX + drill.motionY * drill.motionY + drill.motionZ * drill.motionZ);
+        drill.motionX = speed * dir.xCoord;
+        drill.motionY = speed * dir.yCoord;
+        drill.motionZ = speed * dir.zCoord;
+
         Vec3 start = drill.getStart();
-        double flown = (drill.posX - start.xCoord) * dir.offsetX + (drill.posY - start.yCoord) * dir.offsetY + (drill.posZ - start.zCoord) * dir.offsetZ;
-
-        for (int layer = nextLayer; layer < LENGTH && layer <= flown + 2; layer++)
-        {
-            this.digLayer(drill, start, dir, layer);
-            nextLayer = layer + 1;
-        }
-    }
-
-    /** The tunnel goes along one axis, so the drill flies along it too. */
-    private ForgeDirection straighten(EntitySpellProjectile drill)
-    {
-        double x = Math.abs(drill.motionX);
-        double y = Math.abs(drill.motionY);
-        double z = Math.abs(drill.motionZ);
-        double speed = Math.sqrt(x * x + y * y + z * z);
-        ForgeDirection dir;
-
-        if (y > x && y > z)
-        {
-            dir = drill.motionY > 0 ? ForgeDirection.UP : ForgeDirection.DOWN;
-        }
-        else if (x > z)
-        {
-            dir = drill.motionX > 0 ? ForgeDirection.EAST : ForgeDirection.WEST;
-        }
-        else
-        {
-            dir = drill.motionZ > 0 ? ForgeDirection.SOUTH : ForgeDirection.NORTH;
-        }
-
-        drill.motionX = speed * dir.offsetX;
-        drill.motionY = speed * dir.offsetY;
-        drill.motionZ = speed * dir.offsetZ;
-        return dir;
-    }
-
-    private void digLayer(EntitySpellProjectile drill, Vec3 start, ForgeDirection dir, int layer)
-    {
-        World world = drill.worldObj;
-        int width = SpellLevels.pick(this.powerUpgrades, 3, 5, 9, 12);
-        int height = SpellLevels.pick(this.powerUpgrades, 3, 3, 4, 5);
+        double flown = (drill.posX - start.xCoord) * dir.xCoord + (drill.posY - start.yCoord - 1) * dir.yCoord + (drill.posZ - start.zCoord) * dir.zCoord;
+        TunnelShape tunnel = new TunnelShape(dir, SpellLevels.pick(this.powerUpgrades, 3, 5, 9, 12), SpellLevels.pick(this.powerUpgrades, 3, 3, 4, 5));
         double price = SpellLevels.price(5, this.costUpgrades);
         int x = MathHelper.floor_double(start.xCoord);
         int y = MathHelper.floor_double(start.yCoord + 0.01);
         int z = MathHelper.floor_double(start.zCoord);
-        int left = -(width - 1) / 2;
-        int right = width / 2;
-        int bottom = 0;
 
-        if (dir.offsetY != 0)
+        for (int layer = nextLayer; layer < LENGTH && layer <= flown + 2; layer++)
         {
-            y += dir.offsetY > 0 ? 2 + layer : -1 - layer;
-            bottom = -(height - 1) / 2;
-        }
-        else
-        {
-            x += dir.offsetX * (layer + 1);
-            z += dir.offsetZ * (layer + 1);
-        }
-
-        //Two sides of the layer: a is the width, b is the height
-        for (int[] at : SpellArea.nearestFirst(left, right, bottom, bottom + height - 1, 0, 0))
-        {
-            int a = at[0];
-            int b = at[1];
-            if (dir.offsetY != 0)
+            for (int[] at : tunnel.getLayer(layer))
             {
-                this.digBlock(drill, world, x + a, y, z + b, price);
+                this.digBlock(drill, drill.worldObj, x + at[0], y + at[1], z + at[2], price);
             }
-            else
-            {
-                this.digBlock(drill, world, x + a * Math.abs(dir.offsetZ), y + b, z + a * Math.abs(dir.offsetX), price);
-            }
+            nextLayer = layer + 1;
         }
     }
 
