@@ -18,6 +18,8 @@ public final class SurfaceWalk
     /** The level of Fire Resistance that also carries over lava. Potions give the first one, and the client knows the level already. */
     public static final int LAVA_LEVEL = 9;
 
+    private static final double RISE_PER_TICK = 0.25;
+
     private SurfaceWalk()
     {
     }
@@ -73,6 +75,11 @@ public final class SurfaceWalk
             }
         } else
         {
+            if (climbOut(player, feet, liquid))
+            {
+                return true;
+            }
+
             int top = findLanding(player, feet);
             if (player.motionY > 0 || feet + player.motionY > top || !isSurface(player, top, liquid))
             {
@@ -81,6 +88,29 @@ public final class SurfaceWalk
             player.motionY = top - feet;
             player.onGround = true;
         }
+        player.fallDistance = 0;
+        return true;
+    }
+
+    /** Lifts a player who stands in the liquid back to its surface if that is not deeper than two blocks. Client side only. */
+    private static boolean climbOut(EntityPlayer player, double feet, Material liquid)
+    {
+        int bottom = MathHelper.floor_double(feet);
+        int top = isSurface(player, bottom + 1, liquid) ? bottom + 1 : bottom + 2;
+        if (feet - bottom < 0.001 && isSurface(player, bottom, liquid) || !isSurface(player, top, liquid))
+        {
+            return false;
+        }
+        if (!player.worldObj.getCollidingBoundingBoxes(player, player.boundingBox.getOffsetBoundingBox(0, top - feet, 0)).isEmpty())
+        {
+            //No room to stand there, for example under a bridge
+            return false;
+        }
+
+        double rise = Math.min(RISE_PER_TICK, top - feet);
+        player.moveEntity(0, rise, 0);
+        player.motionY = 0;
+        player.onGround = player.boundingBox.minY >= top - 0.001;
         player.fallDistance = 0;
         return true;
     }

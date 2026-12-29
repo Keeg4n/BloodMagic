@@ -2,6 +2,9 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.i
 
 import WayofTime.alchemicalWizardry.api.spell.ExtrapolatedMeleeEntityEffect;
 import net.minecraft.entity.EntityLivingBase;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.FrequentHits;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -19,16 +22,13 @@ public class MeleeDefaultIce extends ExtrapolatedMeleeEntityEffect
     @Override
     protected boolean entityEffect(World world, Entity entity, EntityPlayer entityPlayer)
     {
-        if (!(entity instanceof EntityLivingBase))
+        if (!(entity instanceof EntityLivingBase) || entity instanceof EntityPlayer)
         {
             return false;
         }
 
-        if (entity.hurtResistantTime > 0)
-        {
-            entity.hurtResistantTime = Math.max(0, -(potencyUpgrades + 1) + entity.hurtResistantTime);
-        }
-
+        FrequentHits.start((EntityLivingBase) entity, 20 * SpellLevels.pick(this.powerUpgrades, 5, 7, 10, 15), SpellLevels.pick(this.potencyUpgrades, 7, 6, 5, 4));
+        SpellHelper.showParticles(world, "magicCrit", entity.posX, entity.posY + entity.height / 2, entity.posZ, 12, 0.4, 0.1);
         return true;
     }
 }

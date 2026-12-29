@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common;
 
 import WayofTime.alchemicalWizardry.common.omega.OmegaFlight;
 import WayofTime.alchemicalWizardry.common.potion.PotionFlight;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.FrequentHits;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellFlight;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SurfaceWalk;
 import net.minecraft.entity.item.EntityItem;
@@ -736,6 +737,11 @@ public class AlchemicalWizardryEventHooks
 			}
 			PotionFlight.update(player);
 			OmegaFlight.speedUp(player);
+		}
+
+		if (!entityLiving.worldObj.isRemote)
+		{
+			FrequentHits.tick(entityLiving);
 		}
 
 		if (entityLiving.isPotionActive(AlchemicalWizardry.customPotionFlameCloak))
