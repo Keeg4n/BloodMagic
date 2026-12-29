@@ -17,7 +17,7 @@ public enum BoundToolUpgrade
     EARTH,
     /** Smelts the drops. */
     FIRE,
-    /** The drops go to the inventory. */
+    /** Digs where the player looks. */
     AIR,
     /** Takes water and lava too. */
     WATER;

@@ -9,6 +9,7 @@ import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
@@ -18,15 +19,19 @@ import WayofTime.alchemicalWizardry.api.protection.DropPile;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.api.spell.SpellArea;
+import WayofTime.alchemicalWizardry.common.spell.complex.effect.CubeAhead;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 /**
- * The right click of the bound pickaxe, axe and shovel: everything the tool digs well in a cube around the player. The best orb of the owner
+ * The right click of the bound pickaxe, axe and shovel: everything the tool digs well in a cube around the player, or with the upgrade of
+ * the air in a cube where the player looks. The best orb of the owner
  * decides about the size, every block is paid.
  */
 public final class BoundToolMining
 {
     private static final int COOLDOWN = 20;
+    /** How far away the upgrade of the air digs. */
+    private static final double AIR_REACH = 16;
     private static final int LP_PER_SMELTED_ITEM = 10;
     /** After so many refused blocks the tool stops asking: every question is an event for the region plugins. */
     private static final int MAX_REFUSALS = 128;
@@ -57,18 +62,37 @@ public final class BoundToolMining
      */
     public static void mineAround(ItemStack tool, World world, EntityPlayer player, boolean below, boolean leaves)
     {
-        if (!Cooldown.BOUND_TOOL.tryStart(player, COOLDOWN))
-        {
-            return;
-        }
-
         int radius = getRadius(tool);
         if (radius == 0)
         {
             player.addChatMessage(new ChatComponentTranslation("message.boundtool.orb"));
             return;
         }
-        new BoundToolMining(tool, world, player, leaves).mine(radius, below ? -radius : 0);
+
+        MovingObjectPosition target = null;
+        if (BoundToolUpgrade.of(tool) == BoundToolUpgrade.AIR)
+        {
+            target = APISpellHelper.raytraceFromEntity(world, player, false, AIR_REACH);
+            if (target == null || target.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK)
+            {
+                return;
+            }
+        }
+        if (!Cooldown.BOUND_TOOL.tryStart(player, COOLDOWN))
+        {
+            return;
+        }
+
+        BoundToolMining mining = new BoundToolMining(tool, world, player, leaves);
+        if (target != null)
+        {
+            CubeAhead cube = new CubeAhead(player, target, radius);
+            mining.mine(cube.x, cube.y, cube.z, radius, -radius);
+        } else
+        {
+            Vec3 centre = SpellHelper.getEntityBlockVector(player);
+            mining.mine((int) centre.xCoord, (int) centre.yCoord, (int) centre.zCoord, radius, below ? -radius : 0);
+        }
     }
 
     private static int getRadius(ItemStack tool)
@@ -81,18 +105,8 @@ public final class BoundToolMining
         return Math.max(0, Math.min(orb, 6) - 3);
     }
 
-    private void mine(int radius, int minY)
+    private void mine(int posX, int posY, int posZ, int radius, int minY)
     {
-        Vec3 centre = SpellHelper.getEntityBlockVector(this.player);
-        int posX = (int) centre.xCoord;
-        int posY = (int) centre.yCoord;
-        int posZ = (int) centre.zCoord;
-
-        if (this.upgrade == BoundToolUpgrade.AIR)
-        {
-            this.drops.useMagnet();
-        }
-
         try
         {
             for (int[] at : SpellArea.nearestFirst(-radius, radius, minY, minY + 2 * radius, -radius, radius))
@@ -107,7 +121,7 @@ public final class BoundToolMining
         {
             //Whatever goes wrong with one block, the blocks that are already gone are paid and the player gets their drops
             SoulNetworkHandler.syphonPassively(this.tool, this.player, this.lpSpent);
-            this.drops.give(this.player, this.world, posX + 0.5D, posY + this.player.getEyeHeight(), posZ + 0.5D);
+            this.drops.give(this.player, this.world, this.player.posX, this.player.posY + this.player.getEyeHeight(), this.player.posZ);
         }
     }
 

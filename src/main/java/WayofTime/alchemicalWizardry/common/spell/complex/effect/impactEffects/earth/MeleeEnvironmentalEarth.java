@@ -23,7 +23,7 @@ public class MeleeEnvironmentalEarth extends MeleeSpellCenteredWorldEffect
     @Override
     public void onCenteredWorldEffect(EntityPlayer player, World world, int posX, int posY, int posZ)
     {
-        boolean full = this.powerUpgrades >= 3 && this.potencyUpgrades >= 3;
+        int chance = SpellLevels.pick(Math.min(this.powerUpgrades, this.potencyUpgrades), 0, 5, 10, 25);
         double price = SpellLevels.price(100, this.costUpgrades);
 
         for (int[] at : SpellArea.bigCube(this.potencyUpgrades))
@@ -38,7 +38,7 @@ public class MeleeEnvironmentalEarth extends MeleeSpellCenteredWorldEffect
                 continue;
             }
 
-            ItemStack crushed = crush(new ItemStack(block, 1, world.getBlockMetadata(x, y, z)), full);
+            ItemStack crushed = crush(new ItemStack(block, 1, world.getBlockMetadata(x, y, z)), world.rand.nextInt(100) < chance);
             if (crushed != null && SpellGuard.mayChange(world, x, y, z, price))
             {
                 world.setBlockToAir(x, y, z);
@@ -47,23 +47,31 @@ public class MeleeEnvironmentalEarth extends MeleeSpellCenteredWorldEffect
         }
     }
 
-    /**
-     * The full spell doubles the ore, a weaker one does not. A native cluster of Thaumcraft smelts into two ingots, without Thaumcraft it is
-     * dust. Returns null if there is neither.
-     */
-    private static ItemStack crush(ItemStack ore, boolean full)
+    /** Smelts the ore, a lucky one is doubled instead. Returns null if it is not an ore of the config. */
+    private static ItemStack crush(ItemStack ore, boolean lucky)
     {
-        ItemStack cluster = SpellHelper.getOreProduct(ore, "cluster");
-        if (cluster != null)
+        if (SpellHelper.getOreProduct(ore, "ore") == null)
         {
-            return full ? cluster : ore;
+            return null;
         }
 
-        ItemStack dust = SpellHelper.getOreProduct(ore, "dust");
-        if (dust != null)
+        ItemStack smelted = SpellHelper.getSmelted(ore);
+        ItemStack doubled = lucky || smelted == null ? getDoubled(ore) : null;
+        return doubled == null ? smelted : doubled;
+    }
+
+    /** A native cluster of Thaumcraft smelts into two ingots, without Thaumcraft it is two dusts. Null if there is neither of them. */
+    private static ItemStack getDoubled(ItemStack ore)
+    {
+        ItemStack doubled = SpellHelper.getOreProduct(ore, "cluster");
+        if (doubled == null)
         {
-            dust.stackSize = full ? 2 : 1;
+            doubled = SpellHelper.getOreProduct(ore, "dust");
+            if (doubled != null)
+            {
+                doubled.stackSize = 2;
+            }
         }
-        return dust;
+        return doubled;
     }
 }

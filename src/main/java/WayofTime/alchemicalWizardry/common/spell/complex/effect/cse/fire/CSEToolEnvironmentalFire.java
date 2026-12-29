@@ -3,11 +3,11 @@ package WayofTime.alchemicalWizardry.common.spell.complex.effect.cse.fire;
 import WayofTime.alchemicalWizardry.api.spell.ComplexSpellEffect;
 import WayofTime.alchemicalWizardry.api.spell.ComplexSpellModifier;
 import WayofTime.alchemicalWizardry.api.spell.ComplexSpellType;
+import WayofTime.alchemicalWizardry.api.spell.SpellLevels;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigm;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmTool;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
-import WayofTime.alchemicalWizardry.common.spell.complex.effect.impactEffects.fire.ToolEnvironmentalFire;
 
+/** The fortune of the summoned tool. */
 public class CSEToolEnvironmentalFire extends ComplexSpellEffect
 {
 	public CSEToolEnvironmentalFire() 
@@ -29,9 +29,7 @@ public class CSEToolEnvironmentalFire extends ComplexSpellEffect
 	{
 		if(parad instanceof SpellParadigmTool)
 		{
-			((SpellParadigmTool)parad).addBlockBreakEffect(new ToolEnvironmentalFire(this.powerEnhancement, this.potencyEnhancement, this.costEnhancement));
-
-			((SpellParadigmTool)parad).addToolString("envFire", "Magma Plume" + " " + SpellHelper.getNumeralForInt(this.powerEnhancement + 1));
+			((SpellParadigmTool)parad).setFortuneLevel(SpellLevels.pick(this.powerEnhancement, 1, 1, 2, 3));
 		}
 	}
 
@@ -44,6 +42,6 @@ public class CSEToolEnvironmentalFire extends ComplexSpellEffect
 	@Override
 	public int getCostOfEffect() 
 	{
-		return 0;
+		return (int) (2000 * Math.pow(0.85, costEnhancement));
 	}
 }

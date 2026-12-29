@@ -32,7 +32,7 @@ public class ProjectileDefensiveEarth extends ProjectileImpactEffect
             int z = mop.blockZ + at[2];
             Block block = world.getBlock(x, y, z);
 
-            if ((block == Blocks.stone || block == Blocks.cobblestone) && world.rand.nextFloat() < 0.61f + 0.13f * this.potencyUpgrades)
+            if ((block == Blocks.stone || block == Blocks.cobblestone || block == Blocks.gravel) && world.rand.nextFloat() < 0.61f + 0.13f * this.potencyUpgrades)
             {
                 SpellHelper.smashBlock(world, x, y, z, 0);
             }
