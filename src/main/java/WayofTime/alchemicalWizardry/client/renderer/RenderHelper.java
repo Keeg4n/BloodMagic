@@ -25,6 +25,7 @@ import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentStack;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
+import WayofTime.alchemicalWizardry.common.omega.OmegaParadigm;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RenderHelper
@@ -100,7 +101,13 @@ public class RenderHelper
 //            System.out.println("MaxHP: " + maxHP);
             if(maxHP > 0)
             {
-                renderHPHUD(mc, APISpellHelper.getCurrentAdditionalHP(player), maxHP);
+                renderBarHUD(mc, APISpellHelper.getCurrentAdditionalHP(player), maxHP, 32, 0xFF0000);
+            }
+
+            float maxCharge = OmegaParadigm.getMaxCharge(player);
+            if(maxCharge > 0)
+            {
+                renderBarHUD(mc, OmegaParadigm.getCharge(player), maxCharge, 46, 0xFFC020);
             }
         }
 
@@ -136,19 +143,20 @@ public class RenderHelper
         GL11.glPopMatrix();
     }
     
-    private static void renderHPHUD(Minecraft mc, float hpAmount, float maxAmount)
+    /** A horizontal bar under the vial: the additional health and the charge of Omega Armour. */
+    private static void renderBarHUD(Minecraft mc, float value, float maxAmount, int offsetY, int colour)
     {
     	GL11.glPushMatrix();
     	int xSize = 32;
     	int ySize = 32;
     	
-    	int amount = Math.max((int) (256 *  ((double)(hpAmount) / maxAmount)), 0);
+    	int amount = Math.max((int) (256 *  ((double)(value) / maxAmount)), 0);
     	
     	int x = (lpBarX + 8 - xSize / 2) * 8;
-        int y = (lpBarY + 32 - ySize / 2) * 8;
+        int y = (lpBarY + offsetY - ySize / 2) * 8;
                 
         ResourceLocation test2 = new ResourceLocation("alchemicalwizardry", "textures/gui/HPBar2.png");
-        GL11.glColor4f(1, 0, 0, 1.0F);
+        GL11.glColor4f((colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f, 1.0F);
         mc.getTextureManager().bindTexture(test2);
         
         GL11.glScalef(1f/8f, 1f/8f, 1f/8f);

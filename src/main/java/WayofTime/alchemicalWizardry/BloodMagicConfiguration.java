@@ -130,7 +130,8 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.omegaRegenPause = Math.max(0, config.get("Armour", "omegaRegenPause", 400, "Ticks without a hit before the charge and the additional health of Omega Armour start to grow back.").getInt(400));
 		AlchemicalWizardry.omegaKeyCooldown = Math.max(20, config.get("Armour", "omegaKeyCooldown", 100, "Ticks between two uses of the Omega Armour key.").getInt(100));
 		AlchemicalWizardry.omegaKeyCharge = Math.max(0, config.get("Armour", "omegaKeyCharge", 20, "How much of the charge one use of the Omega Armour key takes.").getInt(20));
-		AlchemicalWizardry.omegaFlightGlyphs = Math.max(0, config.get("Armour", "omegaFlightGlyphs", 16, "Stability glyphs in the walls around the ritual Symmetry of the Omega that make the armour fly.").getInt(16));
+		AlchemicalWizardry.omegaFlightGlyphs = Math.max(0, config.get("Armour", "omegaFlightStabilityGlyphs", 128, "Stability glyphs in the walls around the ritual Symmetry of the Omega that make the armour fly.").getInt(128));
+		AlchemicalWizardry.omegaFlightRetry = Math.max(0, config.get("Armour", "omegaFlightRetry", 10, "Seconds after which Omega Armour tries to fly again when the server or a plugin has switched its flight off. 0 - only after the armour is put on again.").getInt(10));
 		AlchemicalWizardry.omegaFlightBoost = (float) Math.max(0, config.get("Armour", "omegaFlightBoost", 0.075, "Additional speed of the Omega Armour in flight, read by the client. The game itself has 0.05, awakened ichorcloth adds 0.075.").getDouble(0.075));
 		AlchemicalWizardry.boundToolCost = Math.max(0, config.get("Bound Tools", "lpPerBlock", 8, "LP for every block taken by the right click of the bound pickaxe, axe and shovel.").getInt(8));
 
@@ -239,9 +240,9 @@ public class BloodMagicConfiguration
 
 		String complexSpells = "ComplexSpells";
 		config.addCustomCategoryComment(complexSpells, "Limits of the Complex Spell Crystal");
-		SpellSettings.setDisabledEffects(config.get(complexSpells, "disabledSpells", new String[]{"tool.fire.environmental"},
+		SpellSettings.setDisabledEffects(config.get(complexSpells, "switchedOffEffects", new String[]{"melee.earth.default", "melee.earth.defensive"},
 				"Effects that do nothing and cost nothing: paradigm.element.modifier, where paradigm is projectile, self, melee or tool, element is fire, ice, wind or earth, modifier is default, offensive, defensive or environmental").getStringList());
-		SpellSettings.cooldownTicks = config.get(complexSpells, "cooldown", 20, "Ticks between two casts of one player").getInt();
+		SpellSettings.cooldownTicks = config.get(complexSpells, "cooldown", 20, "Ticks between two casts of one player, strong effects have a longer pause of their own").getInt();
 		SpellSettings.maxBlocksPerCast = config.get(complexSpells, "blocksPerCast", 729, "Blocks that one cast, one projectile or one block dug by the spell tool may change, 0 - no limit").getInt();
 		SpellSettings.maxUpgrades = config.get(complexSpells, "maxUpgradeLevel", 3, "Upgrades that count in one effect, each kind on its own. The spells are balanced for 3, 0 - no limit").getInt();
 		SpellSettings.maxEffects = config.get(complexSpells, "maxEffects", 0, "Effects in one spell (their damage adds up), 0 - no limit").getInt();

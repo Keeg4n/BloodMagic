@@ -57,7 +57,11 @@ public class RitualEffectOmegaTest extends RitualEffect
         List<EntityPlayer> playerList = SpellHelper.getPlayersInRange(world, x + 0.5, y + 1.5, z + 0.5, range, range);
         for(EntityPlayer player : playerList)
         {
-            if(this.upgradeTool(player, reagent) || this.changeArmour(ritualStone, player, reagent, param))
+            //One start serves both the tool in the hand and the armour
+            boolean toolChanged = this.upgradeTool(player, reagent);
+            boolean armourChanged = this.changeArmour(ritualStone, player, reagent, param);
+
+            if(toolChanged || armourChanged)
             {
                 this.drainJars(world, x, y, z, reagent);
                 ritualStone.setActive(false);
@@ -66,7 +70,7 @@ public class RitualEffectOmegaTest extends RitualEffect
         }
     }
 
-    /** A bound tool in the hand comes before the armour. */
+    /** Gives the bound tool in the hand the upgrade of this reagent. */
     private boolean upgradeTool(EntityPlayer player, Reagent reagent)
     {
         ItemStack held = player.getHeldItem();
