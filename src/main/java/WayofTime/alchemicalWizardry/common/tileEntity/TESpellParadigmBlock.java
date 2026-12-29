@@ -1,7 +1,8 @@
 package WayofTime.alchemicalWizardry.common.tileEntity;
 
 import WayofTime.alchemicalWizardry.api.protection.SpellCast;
-import WayofTime.alchemicalWizardry.api.protection.Cooldown;
+import WayofTime.alchemicalWizardry.api.spell.SpellSettings;
+import net.minecraft.util.ChatComponentTranslation;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.inventory.IInventory;
@@ -58,6 +59,17 @@ public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigm
         {
             return;
         }
+        int left = parad.getCooldownLeft(entity);
+        if (left > 0)
+        {
+            //A short wait is not told, holding the button would fill the chat otherwise
+            if (left > SpellSettings.cooldownTicks)
+            {
+                entity.addChatMessage(new ChatComponentTranslation("message.complexspell.wait", (left + 19) / 20));
+            }
+            return;
+        }
+
         parad.applyAllSpellEffects();
 
         parad.setFilter(this.getFilter());
@@ -73,11 +85,11 @@ public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigm
         }
         if (cast.isPaid())
         {
-            Cooldown.SPELL.start(entity, parad.getCooldown());
+            parad.startCooldown(entity);
         }
     }
 
-    /** Samples from the chest on top of this block, null if there is none. */
+    /** Samples from the chest on top of this block, null if there is none or it is empty: then the list of the config works. */
     private List<ItemStack> getFilter()
     {
         TileEntity above = worldObj.getTileEntity(xCoord, yCoord + 1, zCoord);
@@ -95,7 +107,7 @@ public class TESpellParadigmBlock extends TESpellBlock implements ISpellParadigm
                 samples.add(new ItemStack(stack.getItem(), 1, stack.getItemDamage()));
             }
         }
-        return samples;
+        return samples.isEmpty() ? null : samples;
     }
 
     @Override

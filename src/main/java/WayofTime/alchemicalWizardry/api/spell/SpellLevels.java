@@ -8,11 +8,12 @@ import java.util.Map;
  */
 public final class SpellLevels
 {
+    /** The only spell that gets faster with the upgrades. */
+    private static final String SMELTING = "projectile.fire.defensive";
     private static final Map<String, Integer> COOLDOWNS = new HashMap<String, Integer>();
 
     static
     {
-        COOLDOWNS.put("projectile.fire.defensive", 60);
         COOLDOWNS.put("projectile.fire.environmental", 40);
         COOLDOWNS.put("projectile.ice.defensive", 60);
         COOLDOWNS.put("projectile.ice.environmental", 60);
@@ -34,9 +35,13 @@ public final class SpellLevels
     {
     }
 
-    /** Ticks before the next cast after this effect, 0 - only the common cooldown. */
-    public static int cooldownOf(String key)
+    /** Ticks before the next cast of this effect, 0 - only the common cooldown. */
+    public static int cooldownOf(String key, int powerUpgrades)
     {
+        if (SMELTING.equals(key))
+        {
+            return pick(powerUpgrades, 60, 45, 30, 20);
+        }
         Integer ticks = COOLDOWNS.get(key);
         return ticks == null ? 0 : ticks;
     }

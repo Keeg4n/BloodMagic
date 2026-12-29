@@ -10,6 +10,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.World;
+import WayofTime.alchemicalWizardry.api.protection.Cooldown;
 
 public abstract class SpellParadigm
 {
@@ -22,15 +23,33 @@ public abstract class SpellParadigm
         this.filter = filter;
     }
 
-    /** Ticks before the next cast: the longest one of the effects. */
-    public int getCooldown()
+    /** Ticks before this spell may be cast again: the longest wait of its effects. */
+    public int getCooldownLeft(EntityPlayer player)
     {
-        int ticks = SpellSettings.cooldownTicks;
+        int left = 0;
         for (SpellEffect effect : bufferedEffectList)
         {
-            ticks = Math.max(ticks, SpellLevels.cooldownOf(SpellSettings.keyOf(this.getClass(), effect.type, effect.modifier)));
+            left = Math.max(left, Cooldown.ofEffect(this.keyOf(effect)).left(player));
         }
-        return ticks;
+        return left;
+    }
+
+    /** Starts the pause of every effect that has one. */
+    public void startCooldown(EntityPlayer player)
+    {
+        for (SpellEffect effect : bufferedEffectList)
+        {
+            int ticks = SpellLevels.cooldownOf(this.keyOf(effect), effect.getPowerEnhancements());
+            if (ticks > 0)
+            {
+                Cooldown.ofEffect(this.keyOf(effect)).start(player, ticks);
+            }
+        }
+    }
+
+    private String keyOf(SpellEffect effect)
+    {
+        return SpellSettings.keyOf(this.getClass(), effect.type, effect.modifier);
     }
 
     /** Is the item among the samples. */
