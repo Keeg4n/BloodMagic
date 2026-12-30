@@ -54,6 +54,13 @@ public class RitualEffectSummonMeteor extends RitualEffect
                 if (entityItem != null && MeteorRegistry.isValidParadigmItem(entityItem.getEntityItem()) && RitualAccess.canTake(player, entityItem))
                 {
                     int meteorID = MeteorRegistry.getParadigmIDForItem(entityItem.getEntityItem());
+                    int cost = this.getCostPerRefresh() + MeteorRegistry.paradigmList.get(meteorID).cost;
+                    if (currentEssence < cost)
+                    {
+                        SoulNetworkHandler.causeNauseaToPlayer(owner);
+                        continue;
+                    }
+
                     EntityMeteor meteor = new EntityMeteor(world, x + 0.5f, 257, z + 0.5f, meteorID);
                     meteor.motionY = -1.0f;
                     meteor.setOwnerName(owner);
@@ -82,11 +89,28 @@ public class RitualEffectSummonMeteor extends RitualEffect
                     SpellHelper.takeItems(entityItem, 1);
                     world.spawnEntityInWorld(meteor);
                     ritualStone.setActive(false);
-                    SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
+                    SoulNetworkHandler.syphonFromNetwork(owner, cost);
                     break;
                 }
             }
         }
+    }
+
+    @Override
+    public String getObstacle(IMasterRitualStone ritualStone)
+    {
+        int x = ritualStone.getXCoord();
+        int y = ritualStone.getYCoord();
+        int z = ritualStone.getZCoord();
+        for (EntityItem item : SpellHelper.getFreeItems(ritualStone.getWorld(), AxisAlignedBB.getBoundingBox(x, y + 1, z, x + 1, y + 2, z + 1)))
+        {
+            int meteorID = MeteorRegistry.getParadigmIDForItem(item.getEntityItem());
+            if (meteorID != -1 && SoulNetworkHandler.getCurrentEssence(ritualStone.getOwner()) < MeteorRegistry.paradigmList.get(meteorID).cost)
+            {
+                return "message.ritualstate.meteorlp";
+            }
+        }
+        return "message.ritualstate.nometeor";
     }
 
     @Override

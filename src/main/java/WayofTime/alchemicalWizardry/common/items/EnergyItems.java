@@ -85,26 +85,7 @@ public class EnergyItems extends Item implements IBindable
     @Deprecated
     public static boolean syphonWhileInContainer(ItemStack ist, int damageToBeDone)
     {
-        if (ist.getTagCompound() != null && !(ist.getTagCompound().getString("ownerName").equals("")))
-        {
-            String ownerName = ist.getTagCompound().getString("ownerName");
-
-            if (MinecraftServer.getServer() == null)
-            {
-                return false;
-            }
-
-            LifeEssenceNetwork data = LifeEssenceNetwork.load(ownerName);
-
-            if (data.currentEssence >= damageToBeDone)
-            {
-                data.currentEssence -= damageToBeDone;
-                data.markDirty();
-                return true;
-            }
-        }
-
-        return false;
+        return SoulNetworkHandler.canSyphonFromOnlyNetwork(ist, damageToBeDone) && SoulNetworkHandler.syphonFromNetwork(ist, damageToBeDone) == damageToBeDone;
     }
 
     public static boolean canSyphonInContainer(ItemStack ist, int damageToBeDone)

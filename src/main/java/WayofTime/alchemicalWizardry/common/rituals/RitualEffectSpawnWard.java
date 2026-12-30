@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -75,6 +76,12 @@ public class RitualEffectSpawnWard extends RitualEffect
 
             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        return RitualArea.around(ritualStone, 32, 32);
     }
 
     @Override

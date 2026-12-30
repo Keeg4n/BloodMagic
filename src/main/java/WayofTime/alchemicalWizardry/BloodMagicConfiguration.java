@@ -110,6 +110,13 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.netherStarMeteorArray = config.get("meteor", "netherStarMeteor", new String[]{"oreDiamond", "150", "oreEmerald", "100", "oreQuartz", "250", "oreSunstone", "5", "oreMoonstone", "50", "oreIridium", "5", "oreCertusQuartz", "150"}).getStringList();
 		AlchemicalWizardry.netherStarMeteorRadius = config.get("meteor", "netherStarMeteorRadius", 3).getInt();
 
+		AlchemicalWizardry.additionalMeteors = config.get("meteor", "additionalMeteors", new String[]{
+				"divinerpg:arlemiteBlock | 5 | 500000 | divinerpg:arlemiteOre | divinerpg:realmiteOre, 150, divinerpg:rupeeOre, 60, divinerpg:arlemiteOre, 50",
+				"divinerpg:netheriteBlock | 5 | 500000 | divinerpg:netheriteOre | divinerpg:bloodgemOre, 80, divinerpg:netheriteOre, 60, oreQuartz, 200",
+				"divinerpg:mortumBlock | 5 | 4000000 | divinerpg:mortumOre | divinerpg:edenOre, 40, divinerpg:wildwoodOre, 35, divinerpg:apalachiaOre, 30, divinerpg:skythernOre, 25, divinerpg:mortumOre, 20",
+				"Thaumcraft:blockCosmeticSolid:4 | 5 | 500000 | Thaumcraft:blockCustomOre:6 | Thaumcraft:blockCustomOre:0, 80, Thaumcraft:blockCustomOre:7, 80, Thaumcraft:blockCustomOre:1, 30, Thaumcraft:blockCustomOre:2, 30, Thaumcraft:blockCustomOre:3, 30, Thaumcraft:blockCustomOre:4, 30, Thaumcraft:blockCustomOre:5, 30, Thaumcraft:blockCustomOre:6, 30"},
+				"Meteors with blocks of other mods: item for the ritual | radius | LP for the fall | block in the middle | block, chance, block, chance... Names are from the ore dictionary, mod:block or mod:block:metadata. The chances are out of maxChance.").getStringList();
+
 		AlchemicalWizardry.allowedCrushedOresArray = config.get("oreCrushing", "allowedOres", new String[]{"iron", "gold", "copper", "tin", "lead", "silver", "osmium"}).getStringList();
 
 		AlchemicalWizardry.wimpySettings = config.get("WimpySettings", "IDontLikeFun", false).getBoolean(false);
@@ -120,6 +127,11 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.lockdownAltar = false;
 		AlchemicalWizardry.disableBoundToolsRightClick = config.get("WimpySettings", "disableBoundToolsRightClick", false).getBoolean(false);
 		AlchemicalWizardry.allowForeignItems = config.get("WimpySettings", "allowForeignItems", false, "Let players use sigils, bound tools and spell crystals bound to somebody else. The LP come from the network of the owner. Set the same value on the clients.").getBoolean(false);
+
+		AlchemicalWizardry.sacrificeLPPerHealth = Math.max(0, config.get("Sacrifice", "lpPerHealth", 10, "Dagger of Sacrifice: LP for every point of health that a hostile mob has above 20, on top of the usual 500.").getInt(10));
+		AlchemicalWizardry.sacrificeLPLimit = Math.max(500, config.get("Sacrifice", "lpLimit", 2000, "Dagger of Sacrifice: the most LP for one hostile mob, before the runes of the altar. A villager gives 2000.").getInt(2000));
+		AlchemicalWizardry.sacrificeHealthLimit = Math.max(20, config.get("Sacrifice", "healthLimit", 400, "Dagger of Sacrifice: creatures with more health are not sacrificed, those are bosses that their mod has not marked as bosses.").getInt(400));
+		AlchemicalWizardry.machinesMaySacrifice = config.get("Sacrifice", "machines", true, "Let the Dagger of Sacrifice work in the Dynamism Tablet, with golems and other machines.").getBoolean(true);
 
 		AlchemicalWizardry.boundArmourNeedsFullSet = config.get("Armour", "boundArmourNeedsFullSet", true, "Bound and Omega Armour protect only when all four pieces are worn. If false, every piece takes its quarter of the damage.").getBoolean(true);
 		AlchemicalWizardry.armourStrengthWithoutLP = (float) Math.max(0, Math.min(1, config.get("Armour", "armourStrengthWithoutLP", 0.5, "Part of the protection of Bound and Omega Armour that is left while the network can not pay for their damage. 1 - full protection, 0 - none.").getDouble(0.5)));

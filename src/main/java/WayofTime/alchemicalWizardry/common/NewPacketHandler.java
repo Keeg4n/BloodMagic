@@ -18,9 +18,12 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.ColourAndCoords;
+import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.Reagent;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
+import WayofTime.alchemicalWizardry.client.RitualAreaView;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEAltar;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEOrientable;
@@ -73,6 +76,7 @@ public enum NewPacketHandler
         clientChannel.pipeline().addAfter(tileAltarCodec, "TEWritingTableHandler", new TEWritingTableMessageHandler());
         clientChannel.pipeline().addAfter(tileAltarCodec, "ParticleHandler", new ParticleMessageHandler());
         clientChannel.pipeline().addAfter(tileAltarCodec, "VelocityHandler", new VelocityMessageHandler());
+        clientChannel.pipeline().addAfter(tileAltarCodec, "RitualAreaHandler", new RitualAreaMessageHandler());
         clientChannel.pipeline().addAfter(tileAltarCodec, "TEMasterStoneHandler", new TEMasterStoneMessageHandler());
         clientChannel.pipeline().addAfter(tileAltarCodec, "TEReagentConduitHandler", new TEReagentConduitMessageHandler());
         clientChannel.pipeline().addAfter(tileAltarCodec, "CurrentLPMessageHandler", new CurrentLPMessageHandler());
@@ -297,6 +301,15 @@ public enum NewPacketHandler
         }
     }
     
+    private static class RitualAreaMessageHandler extends SimpleChannelInboundHandler<RitualAreaMessage>
+    {
+        @Override
+        protected void channelRead0(ChannelHandlerContext ctx, RitualAreaMessage msg) throws Exception
+        {
+            RitualAreaView.show(msg.area, msg.refused);
+        }
+    }
+
     private static class KeyboardMessageHandler extends SimpleChannelInboundHandler<KeyboardMessage>
     {
     	public KeyboardMessageHandler()
@@ -439,6 +452,12 @@ public enum NewPacketHandler
     	float maxHP;
     }
     
+    public static class RitualAreaMessage extends BMMessage
+    {
+        RitualArea area;
+        List<Int3> refused;
+    }
+
     public static class KeyboardMessage extends BMMessage
     {
     	byte keyPressed;
@@ -495,6 +514,7 @@ public enum NewPacketHandler
             addDiscriminator(12, CurrentReagentBarMessage.class);
             addDiscriminator(13, CurrentAddedHPMessage.class);
             addDiscriminator(14, KeyboardMessage.class);
+            addDiscriminator(15, RitualAreaMessage.class);
         }
 
         @Override
@@ -726,6 +746,17 @@ public enum NewPacketHandler
 
     				target.writeByte(((KeyboardMessage)msg).keyPressed);
     				break;
+
+                case 15:
+                    RitualArea area = ((RitualAreaMessage) msg).area;
+                    writePosition(target, area.minX, area.minY, area.minZ);
+                    writePosition(target, area.maxX, area.maxY, area.maxZ);
+                    target.writeByte(((RitualAreaMessage) msg).refused.size());
+                    for (Int3 pos : ((RitualAreaMessage) msg).refused)
+                    {
+                        writePosition(target, pos.xCoord, pos.yCoord, pos.zCoord);
+                    }
+                    break;
             }
         }
 
@@ -970,7 +1001,23 @@ public enum NewPacketHandler
                 	System.out.println("Packet recieved: being decoded");
     				((KeyboardMessage)msg).keyPressed = dat.readByte();
     				break;
+
+                case 15:
+                    ((RitualAreaMessage) msg).area = new RitualArea(dat.readInt(), dat.readInt(), dat.readInt(), dat.readInt(), dat.readInt(), dat.readInt());
+                    ((RitualAreaMessage) msg).refused = new LinkedList<Int3>();
+                    for (int left = dat.readUnsignedByte(); left > 0; left--)
+                    {
+                        ((RitualAreaMessage) msg).refused.add(new Int3(dat.readInt(), dat.readInt(), dat.readInt()));
+                    }
+                    break;
             }
+        }
+
+        private void writePosition(ByteBuf target, int x, int y, int z)
+        {
+            target.writeInt(x);
+            target.writeInt(y);
+            target.writeInt(z);
         }
     }
 
@@ -1146,6 +1193,16 @@ public enum NewPacketHandler
         return INSTANCE.channels.get(Side.SERVER).generatePacketFrom(msg);
     }
     
+    public static Packet getRitualAreaPacket(RitualArea area, List<Int3> refused)
+    {
+        RitualAreaMessage msg = new RitualAreaMessage();
+        msg.index = 15;
+        msg.area = area;
+        msg.refused = refused;
+
+        return INSTANCE.channels.get(Side.SERVER).generatePacketFrom(msg);
+    }
+
     public static Packet getKeyboardPressPacket(byte bt)
     {
     	KeyboardMessage msg = new KeyboardMessage();

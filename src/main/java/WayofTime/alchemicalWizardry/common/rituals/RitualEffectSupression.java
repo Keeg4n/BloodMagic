@@ -4,6 +4,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -109,6 +110,13 @@ public class RitualEffectSupression extends RitualEffect
                 }
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int radius = this.getRadiusForReagents(this.canDrainReagent(ritualStone, ReagentRegistry.aetherReagent, aetherDrain, false), this.canDrainReagent(ritualStone, ReagentRegistry.aquasalusReagent, aquasalusDrain, false));
+        return RitualArea.around(ritualStone, radius, radius);
     }
 
     @Override

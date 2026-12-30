@@ -70,6 +70,18 @@ public final class RitualAccess
         return !world.getBlock(x, y + 1, z).getMaterial().isSolid() && ClaimGuard.canTouch(owner, world, x, y, z) && SpellHelper.hydrateSoil(world, x, y, z);
     }
 
+    /** For {@link WayofTime.alchemicalWizardry.api.rituals.RitualEffect#getObstacle} of the rituals that fill an altar. */
+    static String lackOfAltar(IMasterRitualStone stone)
+    {
+        return findAltar(stone.getWorld(), stone.getXCoord(), stone.getYCoord(), stone.getZCoord()) == null ? "message.ritualstate.noaltar" : null;
+    }
+
+    /** For the rituals that work with the inventory on the stone. */
+    static String lackOfChest(IMasterRitualStone stone)
+    {
+        return inventory(owner(stone), stone.getWorld(), stone.getXCoord(), stone.getYCoord() + 1, stone.getZCoord()) == null ? "message.ritualstate.nochest" : null;
+    }
+
     /** The altar around the stone, 5 blocks to the sides and 10 up and down. */
     public static IBloodAltar findAltar(World world, int x, int y, int z)
     {

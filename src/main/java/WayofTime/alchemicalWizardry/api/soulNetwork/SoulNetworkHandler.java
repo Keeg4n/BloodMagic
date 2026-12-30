@@ -44,7 +44,7 @@ public class SoulNetworkHandler
     		return false;
     	}
     	
-    	return syphonFromNetwork(event.ownerNetwork, event.drainAmount) >= damageToBeDone;
+    	return syphonFor(ist, event.ownerNetwork, event.drainAmount) >= damageToBeDone;
     }
     
     public static int getCurrentMaxOrb(String ownerName)
@@ -99,9 +99,22 @@ public class SoulNetworkHandler
         {
             String ownerName = ist.getTagCompound().getString("ownerName");
 
-            return syphonFromNetwork(ownerName, damageToBeDone);
+            return syphonFor(ist, ownerName, damageToBeDone);
         }
         return 0;
+    }
+
+    /** Takes the LP and writes them down for this item. */
+    private static int syphonFor(ItemStack ist, String ownerName, int amount)
+    {
+        boolean begun = NetworkJournal.begin(NetworkJournal.sourceOf(ist));
+        try
+        {
+            return syphonFromNetwork(ownerName, amount);
+        } finally
+        {
+            NetworkJournal.end(begun);
+        }
     }
 
     public static int syphonFromNetwork(String ownerName, int damageToBeDone)
@@ -117,6 +130,7 @@ public class SoulNetworkHandler
         {
             data.currentEssence -= damageToBeDone;
             data.markDirty();
+            NetworkJournal.record(ownerName, damageToBeDone);
             return damageToBeDone;
         }
 
@@ -150,7 +164,7 @@ public class SoulNetworkHandler
             	return false;
             }
             
-            int drainAmount = syphonFromNetwork(event.ownerNetwork, event.drainAmount);
+            int drainAmount = syphonFor(ist, event.ownerNetwork, event.drainAmount);
             if((drainAmount == 0 || event.shouldDamage) && !drainHealth(player, event.damageAmount))
             {
             	return false;
@@ -188,7 +202,7 @@ public class SoulNetworkHandler
             return false;
         }
 
-        return event.drainAmount <= 0 || syphonFromNetwork(event.ownerNetwork, event.drainAmount) > 0 || player.capabilities.isCreativeMode;
+        return event.drainAmount <= 0 || syphonFor(ist, event.ownerNetwork, event.drainAmount) > 0 || player.capabilities.isCreativeMode;
     }
     
     public static boolean syphonAndDamageFromNetwork(String ownerName, EntityPlayer player, int damageToBeDone)

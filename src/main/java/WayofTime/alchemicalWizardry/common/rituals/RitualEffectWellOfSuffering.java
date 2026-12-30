@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -52,7 +53,7 @@ public class RitualEffectWellOfSuffering extends RitualEffect
         boolean hasPotentia = this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, false);
 
         int d0 = 10;
-        int vertRange = hasPotentia ? 20 : 10;
+        int vertRange = this.getVerticalRange(hasPotentia);
         AxisAlignedBB axisalignedbb = AxisAlignedBB.getBoundingBox((double) x, (double) y, (double) z, (double) (x + 1), (double) (y + 1), (double) (z + 1)).expand(d0, vertRange, d0);
         List<EntityLivingBase> list = world.getEntitiesWithinAABB(EntityLivingBase.class, axisalignedbb);
 
@@ -92,6 +93,23 @@ public class RitualEffectWellOfSuffering extends RitualEffect
             	this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, true);
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        return RitualArea.around(ritualStone, 10, this.getVerticalRange(this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, false)));
+    }
+
+    @Override
+    public String getObstacle(IMasterRitualStone ritualStone)
+    {
+        return RitualAccess.lackOfAltar(ritualStone);
+    }
+
+    private int getVerticalRange(boolean hasPotentia)
+    {
+        return hasPotentia ? 20 : 10;
     }
 
     @Override

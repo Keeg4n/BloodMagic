@@ -4,6 +4,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -152,6 +153,13 @@ public class RitualEffectExpulsion extends RitualEffect
                 SoulNetworkHandler.syphonFromNetwork(owner, 1000);
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int range = this.canDrainReagent(ritualStone, ReagentRegistry.potentiaReagent, potentiaDrain, false) ? 50 : 25;
+        return RitualArea.around(ritualStone, range, range);
     }
 
     @Override

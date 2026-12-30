@@ -13,6 +13,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -184,6 +185,30 @@ public class RitualEffectEllipsoid extends RitualEffect
         inv.decrStackSize(slot, 1);
         inv.markDirty();
         return true;
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        IInventory sizes = RitualAccess.inventory(RitualAccess.owner(ritualStone), ritualStone.getWorld(), ritualStone.getXCoord(), ritualStone.getYCoord() + 1, ritualStone.getZCoord());
+        if (sizes == null || sizes.getSizeInventory() < 3)
+        {
+            return null;
+        }
+
+        int xSize = this.getRadius(sizes.getStackInSlot(0));
+        int ySize = this.getRadius(sizes.getStackInSlot(1));
+        int zSize = this.getRadius(sizes.getStackInSlot(2));
+        int x = ritualStone.getXCoord();
+        int y = ritualStone.getYCoord();
+        int z = ritualStone.getZCoord();
+        return new RitualArea(x - xSize, y - ySize, z - zSize, x + xSize, y + ySize, z + zSize);
+    }
+
+    @Override
+    public String getObstacle(IMasterRitualStone ritualStone)
+    {
+        return RitualAccess.lackOfChest(ritualStone);
     }
 
     @Override

@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -17,6 +18,9 @@ import java.util.List;
 
 public class RitualEffectFlight extends RitualEffect
 {
+    private static final int RANGE = 20;
+    private static final int HEIGHT = 30;
+
     public static final int aetherDrain = 10;
     public static final int reductusDrain = 5;
     public static final int reagentCooldown = 50;
@@ -35,9 +39,7 @@ public class RitualEffectFlight extends RitualEffect
         int y = ritualStone.getYCoord();
         int z = ritualStone.getZCoord();
 
-        int range = 20;
-        int verticalRange = 30;
-        AxisAlignedBB axis = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1).expand(range, verticalRange, range);
+        AxisAlignedBB axis = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1).expand(RANGE, HEIGHT, RANGE);
         axis.maxY = 256;
         axis.minY = 0;
         List<EntityPlayer> entities = world.getEntitiesWithinAABB(EntityPlayer.class, axis);
@@ -82,6 +84,12 @@ public class RitualEffectFlight extends RitualEffect
 
             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh() * entityCount);
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        return RitualArea.around(ritualStone, RANGE, HEIGHT);
     }
 
     @Override

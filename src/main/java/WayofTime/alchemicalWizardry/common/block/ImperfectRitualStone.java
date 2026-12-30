@@ -1,6 +1,8 @@
 package WayofTime.alchemicalWizardry.common.block;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.ModBlocks;
+import WayofTime.alchemicalWizardry.api.soulNetwork.NetworkJournal;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.protection.HarmlessEffects;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
@@ -58,7 +60,9 @@ public class ImperfectRitualStone extends Block
             return false;
         }
 
+        boolean begun = NetworkJournal.begin(ModBlocks.imperfectRitualStone.getUnlocalizedName() + ".name");
         SoulNetworkHandler.syphonFromNetwork(name, cost);
+        NetworkJournal.end(begun);
         lastUse.put(name, now);
         return true;
     }

@@ -13,6 +13,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.FoodStats;
 import net.minecraft.world.World;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -20,6 +21,7 @@ import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 public class RitualEffectFullStomach extends RitualEffect
 {
+    private static final int RANGE = 16;
 
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
@@ -37,10 +39,8 @@ public class RitualEffectFullStomach extends RitualEffect
             return;
         }
 
-        double horizRange = 16;
-        double vertRange = 16;
 
-        List<EntityPlayer> playerList = SpellHelper.getPlayersInRange(world, x + 0.5, y + 0.5, z + 0.5, horizRange, vertRange);
+        List<EntityPlayer> playerList = SpellHelper.getPlayersInRange(world, x + 0.5, y + 0.5, z + 0.5, RANGE, RANGE);
 
         if (playerList == null)
         {
@@ -104,6 +104,12 @@ public class RitualEffectFullStomach extends RitualEffect
 
             SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh() * count);
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        return RitualArea.around(ritualStone, RANGE, RANGE);
     }
 
     @Override

@@ -13,6 +13,7 @@ import net.minecraftforge.common.MinecraftForge;
 import WayofTime.alchemicalWizardry.api.event.RitualRunEvent;
 import WayofTime.alchemicalWizardry.api.event.RitualStopEvent;
 import WayofTime.alchemicalWizardry.api.renderer.MRSRenderer;
+import WayofTime.alchemicalWizardry.api.soulNetwork.NetworkJournal;
 import cpw.mods.fml.common.eventhandler.Event;
 
 public class Rituals
@@ -144,22 +145,44 @@ public class Rituals
             return false;
         }
 
-        Block test;
-        TileEntity te;
-
         for (RitualComponent rc : ritual)
         {
-            test = world.getBlock(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction));
-            te = world.getTileEntity(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction));
-
-            if (!(test instanceof IRitualStone && ((IRitualStone)test).isRuneType(world, x + rc.getX(direction), y, z+ rc.getZ(direction), world.getBlockMetadata(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction)), rc.getStoneType()))
-                    && !(te instanceof ITileRitualStone && ((ITileRitualStone)te).isRuneType(rc.getStoneType())))
+            if (!isStoneInPlace(world, x, y, z, rc, direction))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static boolean isStoneInPlace(World world, int x, int y, int z, RitualComponent rc, int direction)
+    {
+        Block test = world.getBlock(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction));
+        TileEntity te = world.getTileEntity(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction));
+
+        return test instanceof IRitualStone && ((IRitualStone)test).isRuneType(world, x + rc.getX(direction), y, z+ rc.getZ(direction), world.getBlockMetadata(x + rc.getX(direction), y + rc.getY(), z + rc.getZ(direction)), rc.getStoneType())
+                || te instanceof ITileRitualStone && ((ITileRitualStone)te).isRuneType(rc.getStoneType());
+    }
+
+    /** The stones of the ritual that are missing or have a wrong rune. */
+    public static List<RitualComponent> getWrongStones(World world, int x, int y, int z, String ritualID, int direction)
+    {
+        List<RitualComponent> wrong = new LinkedList<RitualComponent>();
+        List<RitualComponent> ritual = Rituals.getRitualList(ritualID);
+
+        if (ritual != null)
+        {
+            for (RitualComponent rc : ritual)
+            {
+                if (!isStoneInPlace(world, x, y, z, rc, direction))
+                {
+                    wrong.add(rc);
+                }
+            }
+        }
+
+        return wrong;
     }
 
     public static int getDirectionOfRitual(World world, int x, int y, int z, String ritualID)
@@ -252,7 +275,14 @@ public class Rituals
             Rituals ritual = ritualMap.get(event.ritualKey);
             if (ritual != null && ritual.effect != null)
             {
-                ritual.effect.performEffect(ritualStone);
+                boolean begun = NetworkJournal.begin(getTranslationKey(event.ritualKey));
+                try
+                {
+                    ritual.effect.performEffect(ritualStone);
+                } finally
+                {
+                    NetworkJournal.end(begun);
+                }
             }
         }
     }
@@ -290,6 +320,12 @@ public class Rituals
     public String getRitualName()
     {
         return this.name;
+    }
+
+    /** The name of the ritual in the language file. */
+    public static String getTranslationKey(String id)
+    {
+        return "ritual." + id + ".name";
     }
 
     public static String getNameOfRitual(String id)

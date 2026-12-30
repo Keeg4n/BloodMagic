@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -46,7 +47,7 @@ public class RitualEffectFeatheredEarth extends RitualEffect //Nullifies all fal
         boolean hasAether = this.canDrainReagent(ritualStone, ReagentRegistry.aetherReagent, aetherDrain, false);
 
         int range = this.getHorizontalRangeForReagent(hasTerrae, hasOrbisTerrae);
-        int verticalRange = hasAether ? 60 : 30;
+        int verticalRange = this.getVerticalRange(hasAether);
         List<EntityLivingBase> entities = world.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1).expand(range, verticalRange, range));
         int entityCount = 0;
         boolean flag = false;
@@ -85,6 +86,18 @@ public class RitualEffectFeatheredEarth extends RitualEffect //Nullifies all fal
                 }
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int range = this.getHorizontalRangeForReagent(this.canDrainReagent(ritualStone, ReagentRegistry.terraeReagent, terraeDrain, false), this.canDrainReagent(ritualStone, ReagentRegistry.orbisTerraeReagent, orbisTerraeDrain, false));
+        return RitualArea.around(ritualStone, range, this.getVerticalRange(this.canDrainReagent(ritualStone, ReagentRegistry.aetherReagent, aetherDrain, false)));
+    }
+
+    private int getVerticalRange(boolean hasAether)
+    {
+        return hasAether ? 60 : 30;
     }
 
     @Override

@@ -52,6 +52,7 @@ import WayofTime.alchemicalWizardry.api.items.ShapedBloodOrbRecipe;
 import WayofTime.alchemicalWizardry.api.items.ShapelessBloodOrbRecipe;
 import WayofTime.alchemicalWizardry.api.rituals.Rituals;
 import WayofTime.alchemicalWizardry.api.sacrifice.PlayerSacrificeHandler;
+import WayofTime.alchemicalWizardry.api.soulNetwork.NetworkJournal;
 import WayofTime.alchemicalWizardry.api.soulNetwork.ComplexNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.SpellEffectRegistry;
 import WayofTime.alchemicalWizardry.api.spell.SpellParadigmMelee;
@@ -309,6 +310,12 @@ public class AlchemicalWizardry
     public static int ironBlockMeteorRadius;
     public static String[] netherStarMeteorArray;
     public static int netherStarMeteorRadius;
+    public static String[] additionalMeteors;
+
+    public static int sacrificeLPPerHealth = 10;
+    public static int sacrificeLPLimit = 2000;
+    public static int sacrificeHealthLimit = 400;
+    public static boolean machinesMaySacrifice = true;
 
     public static String[] allowedCrushedOresArray;
 
@@ -1218,6 +1225,10 @@ public class AlchemicalWizardry
     public void postInit(FMLPostInitializationEvent event)
     {
     	proxy.registerPostSideObjects();
+        for (String meteor : additionalMeteors)
+        {
+            MeteorRegistry.registerFromConfig(meteor);
+        }
         //TODO Thaumcraft Integration
         if (Loader.isModLoaded("Thaumcraft"))
         {
@@ -1980,6 +1991,7 @@ public class AlchemicalWizardry
     @Mod.EventHandler
     public void initCommands(FMLServerStartingEvent event)
     {
+        NetworkJournal.clear();
 //        event.registerServerCommand(new CommandBind());
 //        event.registerServerCommand(new CommandUnbind());
 //        event.registerServerCommand(new CommandSN());

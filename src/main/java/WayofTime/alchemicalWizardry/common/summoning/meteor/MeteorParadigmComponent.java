@@ -1,15 +1,13 @@
 package WayofTime.alchemicalWizardry.common.summoning.meteor;
 
-import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.oredict.OreDictionary;
-
-import java.util.List;
 
 public class MeteorParadigmComponent
 {
     public String oreDictName;
     public int chance;
+    private boolean isSearched;
+    private ItemStack block;
 
     public MeteorParadigmComponent(String dictName, int chance)
     {
@@ -19,12 +17,7 @@ public class MeteorParadigmComponent
 
     public boolean isValidBlockParadigm()
     {
-        if (this.getValidBlockParadigm() != null)
-        {
-            return true;
-        }
-
-        return false;
+        return this.getValidBlockParadigm() != null;
     }
 
     public String getOreDictName()
@@ -37,18 +30,14 @@ public class MeteorParadigmComponent
         return this.chance;
     }
 
+    /** Looked up once, all blocks are known when a meteor falls. */
     public ItemStack getValidBlockParadigm()
     {
-        List<ItemStack> list = OreDictionary.getOres(getOreDictName());
-
-        for (ItemStack stack : list)
+        if (!this.isSearched)
         {
-            if (stack != null && stack.getItem() instanceof ItemBlock)
-            {
-                return stack;
-            }
+            this.isSearched = true;
+            this.block = MeteorNames.findBlock(this.oreDictName);
         }
-
-        return null;
+        return this.block;
     }
 }

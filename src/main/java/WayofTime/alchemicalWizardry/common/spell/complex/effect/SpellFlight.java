@@ -9,6 +9,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ChatComponentTranslation;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
+import WayofTime.alchemicalWizardry.api.soulNetwork.NetworkJournal;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 
 /**
@@ -76,7 +77,10 @@ public final class SpellFlight
         owed += price;
         int lp = (int) owed;
         owed -= lp;
-        if (lp <= 0 || SoulNetworkHandler.syphonFromNetwork(payer, lp) > 0)
+        boolean begun = NetworkJournal.begin(NetworkJournal.COMPLEX_SPELL);
+        boolean paid = lp <= 0 || SoulNetworkHandler.syphonFromNetwork(payer, lp) > 0;
+        NetworkJournal.end(begun);
+        if (paid)
         {
             return true;
         }

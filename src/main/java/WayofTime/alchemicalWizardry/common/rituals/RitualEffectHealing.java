@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -42,10 +43,9 @@ public class RitualEffectHealing extends RitualEffect
 
         boolean hasPraesidium = this.canDrainReagent(ritualStone, ReagentRegistry.praesidiumReagent, praesidiumDrain, false);
 
-        int range = 15 * (hasPraesidium ? 3 : 1);
-        int vertRange = 15 * (hasPraesidium ? 3 : 1);
+        int range = this.getRange(hasPraesidium);
 
-        List<EntityLivingBase> list = SpellHelper.getLivingEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, vertRange);
+        List<EntityLivingBase> list = SpellHelper.getLivingEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, range, range);
         int entityCount = 0;
         boolean flag = false;
 
@@ -120,6 +120,18 @@ public class RitualEffectHealing extends RitualEffect
                 SoulNetworkHandler.syphonFromNetwork(owner, cost * entityCount);
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int range = this.getRange(this.canDrainReagent(ritualStone, ReagentRegistry.praesidiumReagent, praesidiumDrain, false));
+        return RitualArea.around(ritualStone, range, range);
+    }
+
+    private int getRange(boolean hasPraesidium)
+    {
+        return hasPraesidium ? 45 : 15;
     }
 
     @Override

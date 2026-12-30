@@ -18,6 +18,7 @@ import net.minecraftforge.oredict.OreDictionary;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -192,6 +193,13 @@ public class RitualEffectMagnetic extends RitualEffect
                 return;
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int radius = this.getRadiusForReagents(this.canDrainReagent(ritualStone, ReagentRegistry.terraeReagent, terraeDrain, false), this.canDrainReagent(ritualStone, ReagentRegistry.orbisTerraeReagent, orbisTerraeDrain, false));
+        return RitualArea.layers(ritualStone, radius, -ritualStone.getYCoord(), -1);
     }
 
     @Override

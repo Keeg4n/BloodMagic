@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -112,6 +113,18 @@ public class RitualEffectFeatheredKnife extends RitualEffect
                 SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh() * entityCount);
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        return this.canDrainReagent(ritualStone, ReagentRegistry.reductusReagent, reductusDrain, false) ? RitualArea.around(ritualStone, 8, 8) : RitualArea.around(ritualStone, 15, 20);
+    }
+
+    @Override
+    public String getObstacle(IMasterRitualStone ritualStone)
+    {
+        return RitualAccess.lackOfAltar(ritualStone);
     }
 
     @Override

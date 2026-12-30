@@ -191,6 +191,7 @@ public class ClientProxy extends CommonProxy
     @Override
     public void registerEvents()
     {
+        FMLCommonHandler.instance().bus().register(new RitualAreaView());
     	Object ob = new ClientEventHandler();
         FMLCommonHandler.instance().bus().register(ob);
         MinecraftForge.EVENT_BUS.register(ob);

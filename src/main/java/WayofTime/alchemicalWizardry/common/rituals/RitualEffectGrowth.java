@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -54,7 +55,7 @@ public class RitualEffectGrowth extends RitualEffect
 
             if (this.canDrainReagent(ritualStone, ReagentRegistry.aquasalusReagent, aquasalusDrain, false))
             {
-                int hydrationRange = hasVirtus ? 4 : 1;
+                int hydrationRange = this.getRange(hasVirtus);
                 for (int i = -hydrationRange; i <= hydrationRange; i++)
                 {
                     for (int j = -hydrationRange; j <= hydrationRange; j++)
@@ -76,7 +77,7 @@ public class RitualEffectGrowth extends RitualEffect
 
             int flag = 0;
 
-            int range = hasVirtus ? 4 : 1;
+            int range = this.getRange(hasVirtus);
             for (int i = -range; i <= range; i++)
             {
                 for (int j = -range; j <= range; j++)
@@ -111,6 +112,18 @@ public class RitualEffectGrowth extends RitualEffect
                 SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh() * flag);
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int range = this.getRange(this.canDrainReagent(ritualStone, ReagentRegistry.virtusReagent, virtusDrain, false));
+        return RitualArea.around(ritualStone, range, range);
+    }
+
+    private int getRange(boolean hasVirtus)
+    {
+        return hasVirtus ? 4 : 1;
     }
 
     @Override

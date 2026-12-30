@@ -2,6 +2,7 @@ package WayofTime.alchemicalWizardry.api.protection;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ChatComponentTranslation;
+import WayofTime.alchemicalWizardry.api.soulNetwork.NetworkJournal;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.SpellSettings;
 
@@ -118,7 +119,9 @@ public final class SpellCast
         if (lp > 0)
         {
             this.owed -= lp;
+            boolean begun = NetworkJournal.begin(NetworkJournal.COMPLEX_SPELL);
             SoulNetworkHandler.syphonFromNetwork(this.payer, lp);
+            NetworkJournal.end(begun);
         }
     }
 }

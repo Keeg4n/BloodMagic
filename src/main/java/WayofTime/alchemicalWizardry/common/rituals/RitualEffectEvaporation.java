@@ -4,6 +4,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -88,6 +89,13 @@ public class RitualEffectEvaporation extends RitualEffect
 
             ritualStone.setActive(false);
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int range = this.getRadiusForModifierBlock(ritualStone.getWorld().getBlock(ritualStone.getXCoord(), ritualStone.getYCoord() - 1, ritualStone.getZCoord()));
+        return RitualArea.around(ritualStone, range, range);
     }
 
     @Override

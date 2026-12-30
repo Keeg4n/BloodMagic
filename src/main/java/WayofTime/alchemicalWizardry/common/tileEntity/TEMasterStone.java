@@ -29,6 +29,7 @@ import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
 import WayofTime.alchemicalWizardry.api.rituals.LocalRitualStorage;
 import WayofTime.alchemicalWizardry.api.rituals.RitualBreakMethod;
 import WayofTime.alchemicalWizardry.api.rituals.Rituals;
+import WayofTime.alchemicalWizardry.api.soulNetwork.NetworkJournal;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.protection.ClaimGuard;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
@@ -46,6 +47,9 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
     public boolean isRunning;
     public int runningTime;
     
+    /** The ritual that a missing stone has stopped, for the Sigil of Sight. */
+    private String brokenRitual = "";
+
     public LocalRitualStorage storage;
 
     private NBTTagCompound customRitualTag;
@@ -119,6 +123,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
         cooldown = tag.getInteger("cooldown");
         var1 = tag.getInteger("var1");
         direction = tag.getInteger("direction");
+        brokenRitual = tag.getString("brokenRitual");
         currentRitualString = tag.getString("currentRitualString");
         isRunning = tag.getBoolean("isRunning");
         runningTime = tag.getInteger("runningTime");
@@ -168,6 +173,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
         tag.setInteger("var1", var1);
         tag.setInteger("direction", direction);
         tag.setString("currentRitualString", currentRitualString);
+        tag.setString("brokenRitual", brokenRitual);
         tag.setBoolean("isRunning", isRunning);
         tag.setInteger("runningTime", runningTime);
 
@@ -271,7 +277,9 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
                 return;
             } else
             {
+                boolean begun = NetworkJournal.begin(Rituals.getTranslationKey(testRitual));
                 int drain = SoulNetworkHandler.syphonFromNetwork(eventOwnerKey, Rituals.getCostForActivation(testRitual));
+                NetworkJournal.end(begun);
                 
                 if(drain > 0)
                 {
@@ -306,6 +314,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
         cooldown = Rituals.getInitialCooldown(testRitual);
         var1 = 0;
         currentRitualString = testRitual;
+        brokenRitual = "";
     	storage = Rituals.getLocalStorage(currentRitualString);
     	storage.setLocation(new Int3(xCoord, yCoord, zCoord));
         isActive = true;
@@ -361,6 +370,7 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
             {
                 Rituals.onRitualBroken(this, currentRitualString, RitualBreakMethod.BREAK_STONE);
                 isActive = false;
+                brokenRitual = currentRitualString;
                 currentRitualString = "";
                 worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
                 return;
@@ -454,6 +464,16 @@ public class TEMasterStone extends TileEntity implements IMasterRitualStone
     public int getZCoord()
     {
         return zCoord;
+    }
+
+    public boolean isActive()
+    {
+        return this.isActive;
+    }
+
+    public String getBrokenRitual()
+    {
+        return this.brokenRitual;
     }
 
     public String getCurrentRitual()

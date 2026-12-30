@@ -131,6 +131,12 @@ public class RitualEffectBinding extends RitualEffect
     }
 
     @Override
+    public int getPause(IMasterRitualStone ritualStone)
+    {
+        return ritualStone.getVar1() == 0 ? 0 : ritualStone.getCooldown();
+    }
+
+    @Override
     public int getCostPerRefresh()
     {
         return AlchemicalWizardry.ritualCostBinding[1];

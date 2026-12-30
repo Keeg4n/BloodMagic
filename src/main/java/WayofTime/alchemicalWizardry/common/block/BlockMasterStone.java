@@ -2,6 +2,8 @@ package WayofTime.alchemicalWizardry.common.block;
 
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.common.items.ActivationCrystal;
+import WayofTime.alchemicalWizardry.common.items.sigil.SigilSeer;
+import WayofTime.alchemicalWizardry.common.rituals.RitualReport;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEMasterStone;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -74,6 +76,15 @@ public class BlockMasterStone extends BlockContainer
         }
 
         Item item = playerItem.getItem();
+
+        if (SigilSeer.isHeldBy(player))
+        {
+            if (!world.isRemote)
+            {
+                RitualReport.show(player, tileEntity);
+            }
+            return true;
+        }
 
         if (!(item instanceof ActivationCrystal))
         {

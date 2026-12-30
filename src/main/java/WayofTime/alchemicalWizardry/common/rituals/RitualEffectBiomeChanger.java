@@ -4,6 +4,7 @@ import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.ModBlocks;
 import WayofTime.alchemicalWizardry.api.Int3;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -31,6 +32,8 @@ import java.util.Set;
 
 public class RitualEffectBiomeChanger extends RitualEffect
 {
+    private static final int RANGE = 10;
+
     @Override
     public void performEffect(IMasterRitualStone ritualStone)
     {
@@ -56,7 +59,7 @@ public class RitualEffectBiomeChanger extends RitualEffect
         int currentEssence = SoulNetworkHandler.getCurrentEssence(owner);
 
 
-        int range = 10;
+        int range = RANGE;
 
         if (currentEssence < this.getCostPerRefresh())
         {
@@ -365,6 +368,18 @@ public class RitualEffectBiomeChanger extends RitualEffect
                 }
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        return RitualArea.layers(ritualStone, RANGE, 0, 1);
+    }
+
+    @Override
+    public int getPause(IMasterRitualStone ritualStone)
+    {
+        return ritualStone.getCooldown();
     }
 
     @Override

@@ -182,6 +182,12 @@ public class RitualEffectSphereCreator extends RitualEffect
     }
 
     @Override
+    public String getObstacle(IMasterRitualStone ritualStone)
+    {
+        return RitualAccess.lackOfChest(ritualStone);
+    }
+
+    @Override
     public int getCostPerRefresh()
     {
         return AlchemicalWizardry.ritualCostSphereIsland[1];

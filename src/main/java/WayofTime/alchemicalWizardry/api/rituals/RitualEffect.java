@@ -31,6 +31,24 @@ public abstract class RitualEffect
 
     public abstract List<RitualComponent> getRitualComponentList();
 
+    /** Where the ritual works with its present reagents and modifiers, null if only at the stone itself or at chosen places. */
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        return null;
+    }
+
+    /** What the running ritual lacks besides LP, a key of the language file. Null if nothing. */
+    public String getObstacle(IMasterRitualStone ritualStone)
+    {
+        return null;
+    }
+
+    /** Ticks until the ritual does its work, 0 if it does not wait. */
+    public int getPause(IMasterRitualStone ritualStone)
+    {
+        return 0;
+    }
+
     public boolean canDrainReagent(IMasterRitualStone ritualStone, Reagent reagent, int amount, boolean doDrain)
     {
         if (ritualStone == null || reagent == null || amount == 0)

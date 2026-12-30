@@ -3,6 +3,7 @@ package WayofTime.alchemicalWizardry.common.rituals;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.alchemy.energy.ReagentRegistry;
 import WayofTime.alchemicalWizardry.api.rituals.IMasterRitualStone;
+import WayofTime.alchemicalWizardry.api.rituals.RitualArea;
 import WayofTime.alchemicalWizardry.api.rituals.RitualComponent;
 import WayofTime.alchemicalWizardry.api.rituals.RitualEffect;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
@@ -21,6 +22,8 @@ import java.util.List;
 
 public class RitualEffectContainment extends RitualEffect
 {
+    private static final int terraeDrain = 5;
+
     public final String[] TIME_SINCE_IGNITED = new String[]{"timeSinceIgnited", "field_70833_d", "bq"};
 
     @Override
@@ -40,14 +43,13 @@ public class RitualEffectContainment extends RitualEffect
         } else
         {
             final int crepitousDrain = 1;
-            final int terraeDrain = 5;
             final int magicalesDrain = 10;
 
             boolean flag = false;
             boolean hasCrepitous = this.canDrainReagent(ritualStone, ReagentRegistry.crepitousReagent, crepitousDrain, false);
             boolean hasTerrae = this.canDrainReagent(ritualStone, ReagentRegistry.terraeReagent, terraeDrain, false);
             boolean hasMagicales = this.canDrainReagent(ritualStone, ReagentRegistry.magicalesReagent, magicalesDrain, false);
-            int d0 = hasTerrae ? 10 : 5;
+            int d0 = this.getRange(hasTerrae);
             List<Entity> entityList = SpellHelper.getEntitiesInRange(world, x + 0.5, y + 0.5, z + 0.5, d0, d0);
 
             EntityPlayer player = RitualAccess.owner(ritualStone);
@@ -101,6 +103,18 @@ public class RitualEffectContainment extends RitualEffect
                 SoulNetworkHandler.syphonFromNetwork(owner, this.getCostPerRefresh());
             }
         }
+    }
+
+    @Override
+    public RitualArea getArea(IMasterRitualStone ritualStone)
+    {
+        int range = this.getRange(this.canDrainReagent(ritualStone, ReagentRegistry.terraeReagent, terraeDrain, false));
+        return RitualArea.around(ritualStone, range, range);
+    }
+
+    private int getRange(boolean hasTerrae)
+    {
+        return hasTerrae ? 10 : 5;
     }
 
     @Override

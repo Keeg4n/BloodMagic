@@ -18,6 +18,10 @@ public class MeteorParadigm
     public List<MeteorParadigmComponent> componentList = new ArrayList();
     public ItemStack focusStack;
     public int radius;
+    /** LP for the fall, besides the activation of the ritual. */
+    public int cost;
+    /** What lies in the middle, seven blocks. Empty - the same as around it. */
+    public String coreBlock = "";
     public static int maxChance = 1000;
 
     public static Random rand = new Random();
@@ -37,6 +41,12 @@ public class MeteorParadigm
             MeteorParadigmComponent mpc = new MeteorParadigmComponent(oreName, oreChance);
             componentList.add(mpc);
         }
+    }
+
+    private static void placeBlock(ItemStack blockStack, EntityPlayer owner, World world, int x, int y, int z)
+    {
+        ((ItemBlock) blockStack.getItem()).placeBlockAt(blockStack.copy(), owner, world, x, y, z, 0, 0, 0, 0, blockStack.getItemDamage());
+        world.markBlockForUpdate(x, y, z);
     }
 
     public void createMeteorImpact(World world, int x, int y, int z, boolean[] flags, Entity meteor, EntityPlayer owner)
@@ -69,6 +79,8 @@ public class MeteorParadigm
             chance += 100;
         }
 
+        ItemStack core = this.coreBlock.isEmpty() ? null : MeteorNames.findBlock(this.coreBlock);
+
         new MeteorExplosion(world, meteor, owner, x, y, z, newRadius * 4, AlchemicalWizardry.doMeteorsDestroyBlocks).explode();
 
         float iceChance = hasCrystallos ? 1 : 0;
@@ -93,6 +105,12 @@ public class MeteorParadigm
                         continue;
                     }
 
+                    if (core != null && i * i + j * j + k * k <= 1)
+                    {
+                        placeBlock(core, owner, world, x + i, y + j, z + k);
+                        continue;
+                    }
+
                     int randNum = world.rand.nextInt(chance);
                     boolean hasPlacedBlock = false;
 
@@ -110,8 +128,7 @@ public class MeteorParadigm
                             ItemStack blockStack = mpc.getValidBlockParadigm();
                             if(blockStack != null && blockStack.getItem() instanceof ItemBlock)
                             {
-                            	((ItemBlock)blockStack.getItem()).placeBlockAt(blockStack.copy(), owner, world, x + i, y + j, z + k, 0, 0, 0, 0, blockStack.getItemDamage());
-                            	world.markBlockForUpdate(x + i, y + j, z + k);
+                                placeBlock(blockStack, owner, world, x + i, y + j, z + k);
                                 hasPlacedBlock = true;
                                 break;
                             }
