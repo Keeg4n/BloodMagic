@@ -18,6 +18,7 @@ import WayofTime.alchemicalWizardry.api.items.IAltarManipulator;
 import WayofTime.alchemicalWizardry.api.items.interfaces.ArmourUpgrade;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.common.tileEntity.TEAltar;
+import WayofTime.alchemicalWizardry.common.items.armour.BloodPackLink;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -48,6 +49,8 @@ public class ItemBloodLetterPack extends ItemArmor implements ArmourUpgrade, IAl
     public void addInformation(ItemStack par1ItemStack, EntityPlayer par2EntityPlayer, List par3List, boolean par4)
     {
         par3List.add(StatCollector.translateToLocal("tooltip.bloodletterpack.desc"));
+        par3List.add(StatCollector.translateToLocal("tooltip.bloodletterpack.armour1"));
+        par3List.add(StatCollector.translateToLocal("tooltip.bloodletterpack.armour2"));
 
         if (!(par1ItemStack.getTagCompound() == null))
         {
@@ -165,7 +168,7 @@ public class ItemBloodLetterPack extends ItemArmor implements ArmourUpgrade, IAl
     @Override
     public void onArmourUpdate(World world, EntityPlayer player, ItemStack thisItemStack)
     {
-
+        BloodPackLink.tick(player);
     }
 
     @Override

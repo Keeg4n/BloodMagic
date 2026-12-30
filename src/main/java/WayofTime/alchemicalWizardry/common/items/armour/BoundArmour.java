@@ -421,6 +421,7 @@ public class BoundArmour extends ItemArmor implements IAlchemyGoggles, ISpecialA
         if (!player.isPotionActive(AlchemicalWizardry.customPotionInhibit))
         {
             tickInternalInventory(itemStack, world, player, 0, false);
+            BloodPackLink.pourStored(this, itemStack, player);
         }
 
         this.setIsInvisible(itemStack, player.isPotionActive(Potion.invisibility.id));

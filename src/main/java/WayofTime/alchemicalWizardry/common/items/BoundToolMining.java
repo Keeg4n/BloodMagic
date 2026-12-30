@@ -19,6 +19,7 @@ import WayofTime.alchemicalWizardry.api.protection.DropPile;
 import WayofTime.alchemicalWizardry.api.soulNetwork.SoulNetworkHandler;
 import WayofTime.alchemicalWizardry.api.spell.APISpellHelper;
 import WayofTime.alchemicalWizardry.api.spell.SpellArea;
+import WayofTime.alchemicalWizardry.common.items.armour.BloodPackLink;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.CubeAhead;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
@@ -44,6 +45,8 @@ public final class BoundToolMining
     private final DropPile drops = new DropPile();
     private int lpLeft;
     private int lpSpent;
+    /** The part of the price that went for the blocks this tool is made for. */
+    private int lpForOwnBlocks;
     private int refusalsLeft = MAX_REFUSALS;
 
     private BoundToolMining(ItemStack tool, World world, EntityPlayer player, boolean leaves)
@@ -121,6 +124,7 @@ public final class BoundToolMining
         {
             //Whatever goes wrong with one block, the blocks that are already gone are paid and the player gets their drops
             SoulNetworkHandler.syphonPassively(this.tool, this.player, this.lpSpent);
+            BloodPackLink.refund(this.player, this.lpForOwnBlocks);
             this.drops.give(this.player, this.world, this.player.posX, this.player.posY + this.player.getEyeHeight(), this.player.posZ);
         }
     }
@@ -139,12 +143,21 @@ public final class BoundToolMining
             return;
         }
 
-        this.spend(AlchemicalWizardry.boundToolCost);
+        this.payFor(block);
         if (!liquid)
         {
             this.collectDrops(block, x, y, z);
         }
         this.world.setBlockToAir(x, y, z);
+    }
+
+    private void payFor(Block block)
+    {
+        this.spend(AlchemicalWizardry.boundToolCost);
+        if (BloodPackLink.isOwnMaterial(this.tool.getItem(), block.getMaterial()))
+        {
+            this.lpForOwnBlocks += AlchemicalWizardry.boundToolCost;
+        }
     }
 
     private boolean isMinable(Block block, int x, int y, int z)

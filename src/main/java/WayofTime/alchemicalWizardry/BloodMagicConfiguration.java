@@ -147,6 +147,12 @@ public class BloodMagicConfiguration
 		AlchemicalWizardry.omegaFlightBoost = (float) Math.max(0, config.get("Armour", "omegaFlightBoost", 0.075, "Additional speed of the Omega Armour in flight, read by the client. The game itself has 0.05, awakened ichorcloth adds 0.075.").getDouble(0.075));
 		AlchemicalWizardry.boundToolCost = Math.max(0, config.get("Bound Tools", "lpPerBlock", 8, "LP for every block taken by the right click of the bound pickaxe, axe and shovel.").getInt(8));
 
+		AlchemicalWizardry.bloodPackHealth = (float) Math.max(0.1, Math.min(1, config.get("Blood Pack in Armour", "health", 0.7, "Blood Letter's Pack inside worn Bound Armour: it takes health only above this part of the full health. 1 - never.").getDouble(0.7)));
+		AlchemicalWizardry.bloodPackPause = Math.max(0, config.get("Blood Pack in Armour", "pause", 200, "Ticks without a hit before the pack in the armour takes health again.").getInt(200));
+		AlchemicalWizardry.bloodPackRefund = (float) Math.max(0, Math.min(0.9, config.get("Blood Pack in Armour", "refund", 0.4, "Part of the LP price of a block that comes back: stone for the bound pickaxe, wood for the axe, earth, sand, clay and snow for the shovel.").getDouble(0.4)));
+		AlchemicalWizardry.bloodPackSwordLP = Math.max(0, config.get("Blood Pack in Armour", "swordLPPerDamage", 10, "LP for one point of damage of the bound sword to a hostile mob.").getInt(10));
+		AlchemicalWizardry.bloodPackSwordLimit = Math.max(0, config.get("Blood Pack in Armour", "swordLPPerMinute", 2000, "The most LP that the bound sword brings in a minute.").getInt(2000));
+
 		AlchemicalWizardry.ritualDisabledWater = config.get("Ritual Blacklist", "Ritual of the Full Spring", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledLava = config.get("Ritual Blacklist", "Serenade of the Nether", false).getBoolean(false);
 		AlchemicalWizardry.ritualDisabledGreenGrove = config.get("Ritual Blacklist", "Ritual of the Green Grove", false).getBoolean(false);

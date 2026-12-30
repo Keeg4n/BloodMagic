@@ -115,6 +115,7 @@ import WayofTime.alchemicalWizardry.common.harvest.PamHarvestCompatRegistry;
 import WayofTime.alchemicalWizardry.common.items.ItemIncense;
 import WayofTime.alchemicalWizardry.common.items.ItemMailOrderCatalogue;
 import WayofTime.alchemicalWizardry.common.items.ItemRitualDiviner;
+import WayofTime.alchemicalWizardry.common.items.armour.BloodPackLink;
 import WayofTime.alchemicalWizardry.common.items.armour.OmegaArmour;
 import WayofTime.alchemicalWizardry.common.items.forestry.ItemBloodFrame;
 import WayofTime.alchemicalWizardry.common.items.sigil.holding.HoldingPacketHandler;
@@ -514,6 +515,11 @@ public class AlchemicalWizardry
     public static int omegaFlightRetry;
     public static float omegaFlightBoost;
     public static int boundToolCost;
+    public static float bloodPackHealth;
+    public static int bloodPackPause;
+    public static float bloodPackRefund;
+    public static int bloodPackSwordLP;
+    public static int bloodPackSwordLimit;
 
     public static List<Class> wellBlacklist;
 
@@ -671,6 +677,7 @@ public class AlchemicalWizardry
         Object eventHook = new AlchemicalWizardryEventHooks();
         FMLCommonHandler.instance().bus().register(eventHook);
         MinecraftForge.EVENT_BUS.register(eventHook);
+        MinecraftForge.EVENT_BUS.register(new BloodPackLink());
         NewPacketHandler.INSTANCE.ordinal();
         HoldingPacketHandler.init();
         ClientToServerPacketHandler.init();

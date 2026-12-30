@@ -16,6 +16,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import WayofTime.alchemicalWizardry.AlchemicalWizardry;
 import WayofTime.alchemicalWizardry.api.items.interfaces.IBindable;
+import WayofTime.alchemicalWizardry.common.items.armour.BloodPackLink;
 import WayofTime.alchemicalWizardry.common.spell.complex.effect.SpellHelper;
 
 import cpw.mods.fml.relauncher.Side;
@@ -221,6 +222,10 @@ public class BoundPickaxe extends ItemPickaxe implements IBindable
         if (par7EntityLivingBase instanceof EntityPlayer)
         {
             EnergyItems.syphonBatteries(par1ItemStack, (EntityPlayer) par7EntityLivingBase, getEnergyUsed());
+            if (BloodPackLink.isOwnMaterial(this, par3.getMaterial()))
+            {
+                BloodPackLink.refund((EntityPlayer) par7EntityLivingBase, getEnergyUsed());
+            }
         }
         return true;
     }
